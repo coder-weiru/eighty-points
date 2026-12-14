@@ -76,7 +76,7 @@ type Combo =
 **Consecutive pairs (tractors).** Pairs connect only within one printed suit, using that suit's order with the level rank removed. Per the spec:
 
 - 4-4 and 6-6 connect when playing 5 (the gap left by the level rank closes).
-- A and 2 connect: K-K-A-A and A-A-2-2 both count. (Treated as a cycle within a suit; see open question 1.)
+- Pairs run only from lower to higher, with no wrap: K-K-A-A counts; A-A-2-2 and A-A-2-2-3-3 do not, because 2 is the lowest rank. (Exception to confirm: when 2 is the level, King-suit A-A and the King 2-2 are adjacent in strength; see open question 1.)
 - Jokers never form tractors.
 - Other-suit level pairs connect neither with the King suit's A-A nor with the King level pair.
 
@@ -198,4 +198,4 @@ Per ADR 0013:
 
 ## Open questions
 
-1. In the King suit, and in plain suits where 2 is not the level, does A-A-2-2 connect as the spec says, including A-A-2-2-3-3? The design treats suits as cycles.
+1. When the level is 2, do the King suit's A-A and the King 2-2 (both the King suit, adjacent in strength) form consecutive pairs?
