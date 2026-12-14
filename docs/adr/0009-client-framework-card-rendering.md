@@ -1,6 +1,6 @@
 # 0009. React client with DOM/CSS cards
 
-- Status: Proposed
+- Status: Superseded by [0016](0016-expo-react-native-client.md)
 - Date: 2026-12-13
 
 ## Context

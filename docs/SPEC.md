@@ -160,7 +160,7 @@ One player creates a table and shares an invite link; when four seats are filled
 
 1. The host creator opens the app, picks a display name, and taps **New table**.
 2. The app makes a short table code and an invite link, and opens the phone's share sheet so the link can go by text message, email, or any chat app. Picking from phone contacts happens through the share sheet too.
-3. A friend taps the link. It opens the game in the browser (or the app, if installed), asks for a name, and seats them.
+3. A friend taps the link. It opens the app if installed (or the web version as a fallback), asks for a name, and seats them.
 4. The lobby shows four seats around a table. Players can tap a seat to pick a partner (partners face each other). The creator can swap seats.
 5. When all four seats are full, the creator taps **Start**.
 
@@ -186,7 +186,7 @@ No accounts are needed for v1: a player is a name plus a device token, so a drop
 
 ## Technical design
 
-Recommended: a TypeScript web app that works as an installable phone app (a PWA), with a small server that is the only place the full deck lives. An invite link then opens straight into the table with nothing to install, which matters most for getting four friends seated.
+Recommended: a native phone app built with Expo (React Native, TypeScript), with a small server that is the only place the full deck lives. The app gives smooth gestures, haptics and sounds. It is shared with friends for free through Expo Go first; a $99-a-year Apple membership is needed only for iPhone push notifications or the App Store (see ADR 0016).
 
 ```mermaid
 flowchart LR
@@ -209,7 +209,7 @@ Phones send actions and receive their own view; the server checks every action a
 | --- | --- |
 | Rules engine | Pure TypeScript with no network or UI code: deck, shuffle, deal, declarations, legal-play checks, trick winner, scoring, level changes. Fully unit tested. |
 | Game server | One room per table. Holds the real game state, runs the rules engine on every action, and sends each player only what that seat may see. |
-| Phone client | React PWA. Renders the table, sends actions (declare, play cards), and shows the server's answer. Runs the same rules engine locally only to grey out illegal cards early. |
+| Phone client | Expo (React Native) app, with a web export as fallback. Renders the table, sends actions (declare, play cards), and shows the server's answer. Runs the same rules engine locally only to grey out illegal cards early. |
 | Invites | A table code plus a link such as `/t/K7QX`; the phone's native share sheet sends it by text, email or contacts. |
 
 ### Key decisions
@@ -253,7 +253,7 @@ Build from the rules outward, so each step is playable or testable before the ne
 
 1. **Rules settled.** Open questions answered and this spec updated.
 2. **Rules engine.** Deck, deal, declarations, legal plays, trick winner, scoring and levels, with tests for every rule above. No UI.
-3. **One-phone prototype.** One person plays all four seats in the browser (pass and play), to feel out the rules and the card layout.
+3. **One-phone prototype.** One person plays all four seats on one phone in Expo Go (pass and play), to feel out the rules and the card layout.
 4. **Online table.** Game server, lobby, invite link and share sheet; four phones play a full game together.
-5. **Polish.** Reconnect, animations, sounds, installable app icon, and a turn nudge.
-6. **Later, optional.** Computer players to fill an empty seat, game history, and native app store builds.
+5. **Polish.** Reconnect, animations, sounds, haptics, and a turn nudge.
+6. **Later, optional.** Computer players to fill an empty seat, game history, and App Store / Google Play builds with push notifications.
