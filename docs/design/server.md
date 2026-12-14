@@ -21,7 +21,7 @@ Hosts tables. One Durable Object (`TableRoom`) per table runs the rules engine, 
 
 | Route | Does |
 | --- | --- |
-| `POST /api/tables` | Creates a table: picks a code, calls `TableRoom.init(creatorName)`, returns `{ code, token, seat: 0 }`. |
+| `POST /api/tables` | Body `{ name, token }` (the phone's own device token). Picks a code, calls `TableRoom.init(code, name, token)`, returns `{ code, seat: 0 }`. |
 | `GET /api/tables/:code` | Lobby preview: names in seats, whether it has room. 404 if the code is unknown. |
 | `GET /api/tables/:code/ws` | WebSocket upgrade, forwarded to the room. |
 | `GET /t/:code` | The invite landing page (see the invites design). |

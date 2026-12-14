@@ -1,0 +1,45 @@
+/** The Worker: HTTP routes in front of one TableRoom per table. See docs/design/server.md. */
+import { TableRoom, type Env } from './table-room.js';
+import { CODE_PATTERN, newCode } from './codes.js';
+
+export { TableRoom };
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    const parts = url.pathname.split('/').filter(Boolean);
+
+    if (parts[0] !== 'api' || parts[1] !== 'tables') return json({ error: 'Not found' }, 404);
+
+    // POST /api/tables  { name, token }
+    if (parts.length === 2 && request.method === 'POST') {
+      const body = (await request.json().catch(() => null)) as { name?: unknown; token?: unknown } | null;
+      const name = typeof body?.name === 'string' ? body.name.trim() : '';
+      const token = typeof body?.token === 'string' ? body.token : '';
+      if (!name || name.length > 24 || token.length < 16 || token.length > 128) return json({ error: 'Name and token required' }, 400);
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const code = newCode();
+        if (await env.TABLES.get(env.TABLES.idFromName(code)).init(code, name, token)) return json({ code, seat: 0 }, 201);
+      }
+      return json({ error: 'Try again' }, 503);
+    }
+
+    const code = parts[2]?.toUpperCase();
+    if (!code || !CODE_PATTERN.test(code)) return json({ error: 'Not found' }, 404);
+    const stub = env.TABLES.get(env.TABLES.idFromName(code));
+
+    // GET /api/tables/:code
+    if (parts.length === 3 && request.method === 'GET') {
+      const preview = await stub.preview();
+      return preview ? json(preview) : json({ error: 'Not found' }, 404);
+    }
+
+    // GET /api/tables/:code/ws
+    if (parts.length === 4 && parts[3] === 'ws') return stub.fetch(request);
+
+    return json({ error: 'Not found' }, 404);
+  },
+} satisfies ExportedHandler<Env>;

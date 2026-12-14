@@ -16,3 +16,5 @@ pnpm typecheck   # type-check all packages
 Packages:
 
 - `packages/engine`: the rules engine (pure TypeScript), see [docs/design/engine.md](docs/design/engine.md).
+- `packages/protocol`: app-to-server messages with Zod validation, see [docs/design/protocol.md](docs/design/protocol.md).
+- `apps/server`: Cloudflare Worker with one `TableRoom` Durable Object per table, see [docs/design/server.md](docs/design/server.md). Run it locally with `pnpm --filter @eighty-points/server dev`.
