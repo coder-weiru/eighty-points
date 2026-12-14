@@ -1,0 +1,391 @@
+/**
+ * One table's room, independent of the Cloudflare runtime so it can be tested in Node.
+ * The Durable Object in table-room.ts adapts storage, sockets and alarms to these interfaces.
+ * See docs/design/server.md.
+ */
+import {
+  apply, decide, initialGame, replay, viewFor, SEATS,
+  type Action, type Event, type GameState, type Seat,
+} from '@eighty-points/engine';
+import {
+  CLOSE, PROTOCOL_VERSION, parseClientMessage, publicEvent,
+  type ClientMessage, type ErrorCode, type PublicEvent, type ServerMessage, type TableStatus, type TableView,
+} from '@eighty-points/protocol';
+
+export const DRAW_INTERVAL_MS = 300;
+export const RATE_LIMIT_PER_SECOND = 20;
+
+export type RoomMeta = {
+  code: string;
+  createdAt: number;
+  status: TableStatus;
+  creatorSeat: Seat;
+  warningLimit: 0 | 1 | 2;
+};
+
+export type SeatRecord = { seat: Seat; name: string; tokenHash: string; joinedAt: number };
+
+/** Synchronous storage (Durable Object SQLite is synchronous). */
+export interface RoomStorage {
+  getMeta(): RoomMeta | null;
+  setMeta(meta: RoomMeta): void;
+  getSeats(): SeatRecord[];
+  putSeat(record: SeatRecord): void;
+  deleteSeat(seat: Seat): void;
+  /** Appends events after the last stored one. */
+  appendEvents(events: readonly Event[]): void;
+  loadEvents(): Event[];
+  transaction(fn: () => void): void;
+}
+
+/** One phone's socket. `seat` is null until a valid hello. */
+export interface Conn {
+  seat: Seat | null;
+  send(text: string): void;
+  close(code: number, reason: string): void;
+}
+
+export interface RoomHost {
+  storage: RoomStorage;
+  /** Open sockets, including ones restored after hibernation. */
+  conns(): Conn[];
+  setSeat(conn: Conn, seat: Seat): void;
+  /** Schedules alarm() after ms, or cancels it with null. */
+  setAlarm(ms: number | null): void;
+  now(): number;
+  /** Hex seed of 16 random bytes. */
+  randomSeed(): string;
+  sha256(text: string): Promise<string>;
+}
+
+export class Room {
+  private meta: RoomMeta | null;
+  private seats: Map<Seat, SeatRecord>;
+  private game: GameState | null = null;
+  private seq = 0;
+  private rate = new WeakMap<Conn, { second: number; count: number }>();
+
+  constructor(private host: RoomHost) {
+    this.meta = host.storage.getMeta();
+    this.seats = new Map(host.storage.getSeats().map((r) => [r.seat, r]));
+    if (this.meta && this.meta.status !== 'lobby') {
+      const events = host.storage.loadEvents();
+      this.game = replay(events, { warningLimit: this.meta.warningLimit });
+      this.seq = events.length;
+    }
+  }
+
+  /** Read-only game state, for tests and admin replay. Never send it to a phone. */
+  get gameState(): GameState | null {
+    return this.game;
+  }
+
+  get exists(): boolean {
+    return this.meta !== null;
+  }
+
+  /** Creates the table with its creator in seat 0. False if the code is taken. */
+  async init(code: string, creatorName: string, token: string): Promise<boolean> {
+    if (this.meta) return false;
+    const tokenHash = await this.host.sha256(token);
+    this.meta = { code, createdAt: this.host.now(), status: 'lobby', creatorSeat: 0, warningLimit: 1 };
+    const record: SeatRecord = { seat: 0, name: creatorName, tokenHash, joinedAt: this.host.now() };
+    this.seats.set(0, record);
+    this.host.storage.transaction(() => {
+      this.host.storage.setMeta(this.meta!);
+      this.host.storage.putSeat(record);
+    });
+    return true;
+  }
+
+  /** Lobby preview for the invite page. */
+  preview(): { code: string; status: TableStatus; names: (string | null)[]; open: boolean } | null {
+    if (!this.meta) return null;
+    const names = SEATS.map((s) => this.seats.get(s)?.name ?? null);
+    return { code: this.meta.code, status: this.meta.status, names, open: this.meta.status === 'lobby' && this.seats.size < 4 };
+  }
+
+  async onMessage(conn: Conn, text: string): Promise<void> {
+    if (!this.meta) return conn.close(CLOSE.UNAUTHORIZED, 'No such table');
+    if (!this.withinRate(conn)) return conn.close(CLOSE.RATE, 'Too many messages');
+    const msg = parseClientMessage(text);
+    if (!msg) return this.error(conn, 'BAD_MESSAGE', 'That message was not understood.');
+    if (conn.seat === null) {
+      if (msg.t !== 'hello') return conn.close(CLOSE.UNAUTHORIZED, 'Say hello first');
+      return this.hello(conn, msg);
+    }
+    if (msg.t === 'hello') return this.error(conn, 'BAD_MESSAGE', 'Already joined.', msg.rid);
+    this.handle(conn, conn.seat, msg);
+  }
+
+  /** A socket closed. Pass the seat it held, after unseating it. */
+  onClose(seat: Seat | null): void {
+    if (seat === null) return;
+    this.broadcast();
+  }
+
+  /** The draw timer. */
+  alarm(): void {
+    if (!this.canDraw()) return this.host.setAlarm(null);
+    this.act({ type: 'drawNext' });
+    this.scheduleDraw();
+  }
+
+  // ---- connection ----
+
+  private async hello(conn: Conn, msg: Extract<ClientMessage, { t: 'hello' }>): Promise<void> {
+    if (msg.v !== PROTOCOL_VERSION) {
+      this.error(conn, 'UPGRADE_REQUIRED', 'Please update the app.', msg.rid);
+      return conn.close(CLOSE.UPGRADE, 'Upgrade required');
+    }
+    const tokenHash = await this.host.sha256(msg.token);
+    let record = [...this.seats.values()].find((r) => r.tokenHash === tokenHash);
+    if (!record) {
+      if (this.meta!.status !== 'lobby') {
+        this.error(conn, 'UNAUTHORIZED', 'This game has already started.', msg.rid);
+        return conn.close(CLOSE.UNAUTHORIZED, 'Game started');
+      }
+      if (!msg.name) return this.error(conn, 'BAD_MESSAGE', 'Choose a name to join.', msg.rid);
+      const free = SEATS.find((s) => !this.seats.has(s));
+      if (free === undefined) {
+        this.error(conn, 'TABLE_FULL', 'This table is full.', msg.rid);
+        return conn.close(CLOSE.UNAUTHORIZED, 'Table full');
+      }
+      record = { seat: free, name: msg.name, tokenHash, joinedAt: this.host.now() };
+      this.seats.set(free, record);
+      this.host.storage.putSeat(record);
+    }
+    // A newer socket for the same seat replaces the old one.
+    for (const other of this.host.conns()) {
+      if (other !== conn && other.seat === record.seat) {
+        other.seat = null;
+        other.close(CLOSE.REPLACED, 'Opened somewhere else');
+      }
+    }
+    this.host.setSeat(conn, record.seat);
+    conn.seat = record.seat;
+    this.send(conn, { t: 'welcome', seat: record.seat, isCreator: record.seat === this.meta!.creatorSeat, v: PROTOCOL_VERSION });
+    this.broadcast();
+    if (this.canDraw()) this.scheduleDraw();
+  }
+
+  // ---- messages ----
+
+  private handle(conn: Conn, seat: Seat, msg: ClientMessage): void {
+    const meta = this.meta!;
+    const creator = seat === meta.creatorSeat;
+    switch (msg.t) {
+      case 'sit': {
+        if (meta.status !== 'lobby') return this.error(conn, 'NOT_NOW', 'Seats are fixed once the game starts.', msg.rid);
+        if (this.seats.has(msg.seat)) return this.error(conn, 'SEAT_TAKEN', 'That seat is taken.', msg.rid);
+        this.moveSeat(seat, msg.seat, conn);
+        return this.broadcast();
+      }
+      case 'swap': {
+        if (!creator) return this.error(conn, 'NOT_CREATOR', 'Only the table creator can swap seats.', msg.rid);
+        if (meta.status !== 'lobby') return this.error(conn, 'NOT_NOW', 'Seats are fixed once the game starts.', msg.rid);
+        this.swapSeats(msg.a, msg.b);
+        return this.broadcast();
+      }
+      case 'config': {
+        if (!creator) return this.error(conn, 'NOT_CREATOR', 'Only the table creator can change settings.', msg.rid);
+        if (meta.status !== 'lobby') return this.error(conn, 'NOT_NOW', 'Settings are fixed once the game starts.', msg.rid);
+        this.setMeta({ ...meta, warningLimit: msg.warningLimit });
+        return this.broadcast();
+      }
+      case 'start': {
+        if (!creator) return this.error(conn, 'NOT_CREATOR', 'Only the table creator can start.', msg.rid);
+        if (meta.status !== 'lobby') return this.error(conn, 'NOT_NOW', 'The game has already started.', msg.rid);
+        if (this.seats.size < 4) return this.error(conn, 'NOT_NOW', 'Waiting for four players.', msg.rid);
+        this.game = initialGame({ warningLimit: meta.warningLimit });
+        this.setMeta({ ...meta, status: 'playing' });
+        return this.startHand(conn, msg.rid);
+      }
+      case 'nextHand': {
+        if (meta.status !== 'playing' || this.game?.phase !== 'scored') return this.error(conn, 'NOT_NOW', 'The hand is not over.', msg.rid);
+        return this.startHand(conn, msg.rid);
+      }
+      case 'pause':
+      case 'resume':
+      case 'abandon': {
+        if (!creator) return this.error(conn, 'NOT_CREATOR', 'Only the table creator can do that.', msg.rid);
+        const next: TableStatus = msg.t === 'pause' ? 'paused' : msg.t === 'resume' ? 'playing' : 'abandoned';
+        const allowed = msg.t === 'pause' ? meta.status === 'playing' : msg.t === 'resume' ? meta.status === 'paused' : meta.status !== 'over';
+        if (!allowed) return this.error(conn, 'NOT_NOW', 'Not now.', msg.rid);
+        this.setMeta({ ...meta, status: next });
+        this.broadcast();
+        if (next === 'playing' && this.canDraw()) this.scheduleDraw();
+        return;
+      }
+      case 'hello':
+        return;
+      default: {
+        if (meta.status === 'paused') return this.error(conn, 'PAUSED', 'The game is paused.', msg.rid);
+        if (meta.status !== 'playing') return this.error(conn, 'NOT_NOW', 'The game is not in progress.', msg.rid);
+        const action = toAction(seat, msg);
+        const d = decide(this.game!, action);
+        if (!d.ok) return this.error(conn, 'RULE', d.error.message, msg.rid, d.error.code);
+        this.commit(d.events);
+        // A redeal starts at once with a new shuffle.
+        if (this.game!.phase === 'redealPending') this.startHand(conn);
+        if (this.canDraw()) this.scheduleDraw();
+      }
+    }
+  }
+
+  private startHand(conn: Conn, rid?: string): void {
+    const d = decide(this.game!, { type: 'startHand', seed: this.host.randomSeed() });
+    if (!d.ok) return this.error(conn, 'RULE', d.error.message, rid, d.error.code);
+    this.commit(d.events);
+    this.scheduleDraw();
+  }
+
+  /** Server-driven actions (the draw timer). */
+  private act(action: Action): void {
+    const d = decide(this.game!, action);
+    if (d.ok) this.commit(d.events);
+  }
+
+  private commit(events: readonly Event[]): void {
+    if (events.length === 0) return;
+    const before = this.game!;
+    const after = events.reduce(apply, before);
+    const meta = after.phase === 'over' ? { ...this.meta!, status: 'over' as const } : null;
+    this.host.storage.transaction(() => {
+      this.host.storage.appendEvents(events);
+      if (meta) this.host.storage.setMeta(meta);
+    });
+    this.game = after;
+    if (meta) this.meta = meta;
+    this.seq += events.length;
+    this.broadcast(events[events.length - 1]);
+  }
+
+  // ---- draw timer ----
+
+  private canDraw(): boolean {
+    const h = this.game?.hand;
+    if (!this.meta || this.meta.status !== 'playing' || this.game?.phase !== 'hand' || !h) return false;
+    if (h.phase !== 'drawing' || h.pendingOverturn) return false;
+    // Pause the draw while anyone is away, so nobody misses a chance to declare.
+    return SEATS.every((s) => this.connected(s));
+  }
+
+  private scheduleDraw(): void {
+    this.host.setAlarm(this.canDraw() ? DRAW_INTERVAL_MS : null);
+  }
+
+  // ---- seats ----
+
+  private moveSeat(from: Seat, to: Seat, conn: Conn): void {
+    const record = { ...this.seats.get(from)!, seat: to };
+    this.seats.delete(from);
+    this.seats.set(to, record);
+    let meta = this.meta!;
+    if (meta.creatorSeat === from) meta = { ...meta, creatorSeat: to };
+    this.host.storage.transaction(() => {
+      this.host.storage.deleteSeat(from);
+      this.host.storage.putSeat(record);
+      this.host.storage.setMeta(meta);
+    });
+    this.meta = meta;
+    this.host.setSeat(conn, to);
+    conn.seat = to;
+  }
+
+  private swapSeats(a: Seat, b: Seat): void {
+    const ra = this.seats.get(a);
+    const rb = this.seats.get(b);
+    let meta = this.meta!;
+    if (meta.creatorSeat === a) meta = { ...meta, creatorSeat: b };
+    else if (meta.creatorSeat === b) meta = { ...meta, creatorSeat: a };
+    this.seats.delete(a);
+    this.seats.delete(b);
+    if (ra) this.seats.set(b, { ...ra, seat: b });
+    if (rb) this.seats.set(a, { ...rb, seat: a });
+    this.host.storage.transaction(() => {
+      this.host.storage.deleteSeat(a);
+      this.host.storage.deleteSeat(b);
+      if (ra) this.host.storage.putSeat({ ...ra, seat: b });
+      if (rb) this.host.storage.putSeat({ ...rb, seat: a });
+      this.host.storage.setMeta(meta);
+    });
+    this.meta = meta;
+    const conns = this.host.conns();
+    for (const c of conns) {
+      if (c.seat === a) { this.host.setSeat(c, b); c.seat = b; }
+      else if (c.seat === b) { this.host.setSeat(c, a); c.seat = a; }
+    }
+  }
+
+  private setMeta(meta: RoomMeta): void {
+    this.meta = meta;
+    this.host.storage.setMeta(meta);
+  }
+
+  private connected(seat: Seat): boolean {
+    return this.host.conns().some((c) => c.seat === seat);
+  }
+
+  // ---- output ----
+
+  private tableView(seat: Seat): TableView {
+    const meta = this.meta!;
+    const view: TableView = {
+      code: meta.code,
+      status: meta.status,
+      creatorSeat: meta.creatorSeat,
+      warningLimit: meta.warningLimit,
+      seats: SEATS.map((s) => ({ seat: s, name: this.seats.get(s)?.name ?? null, connected: this.connected(s) })),
+    };
+    if (this.game) view.game = viewFor(this.game, seat);
+    return view;
+  }
+
+  private broadcast(last?: Event): void {
+    for (const conn of this.host.conns()) {
+      if (conn.seat === null) continue;
+      const msg: ServerMessage = { t: 'view', seq: this.seq, table: this.tableView(conn.seat) };
+      if (last) msg.last = publicEvent(last, conn.seat) satisfies PublicEvent;
+      this.send(conn, msg);
+    }
+  }
+
+  private send(conn: Conn, msg: ServerMessage): void {
+    try {
+      conn.send(JSON.stringify(msg));
+    } catch {
+      // The socket is closing; its close handler will update the others.
+    }
+  }
+
+  private error(conn: Conn, code: ErrorCode, message: string, rid?: string, rule?: string): void {
+    const msg: ServerMessage = { t: 'error', code, message };
+    if (rid !== undefined) msg.rid = rid;
+    if (rule !== undefined) msg.rule = rule;
+    this.send(conn, msg);
+  }
+
+  private withinRate(conn: Conn): boolean {
+    const second = Math.floor(this.host.now() / 1000);
+    const r = this.rate.get(conn);
+    if (!r || r.second !== second) {
+      this.rate.set(conn, { second, count: 1 });
+      return true;
+    }
+    r.count++;
+    return r.count <= RATE_LIMIT_PER_SECOND;
+  }
+}
+
+type GameMessage = Extract<ClientMessage, { t: 'declare' | 'strengthen' | 'pass' | 'rebel' | 'bury' | 'play' | 'forgive' | 'claim' }>;
+
+function toAction(seat: Seat, msg: GameMessage): Action {
+  switch (msg.t) {
+    case 'declare': return { type: 'declare', seat, cardIds: msg.cardIds };
+    case 'strengthen': return { type: 'strengthen', seat, cardId: msg.cardId };
+    case 'bury': return { type: 'bury', seat, cardIds: msg.cardIds };
+    case 'play': return { type: 'play', seat, cardIds: msg.cardIds };
+    default: return { type: msg.t, seat };
+  }
+}

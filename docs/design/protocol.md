@@ -31,6 +31,8 @@ Defines every message between the app and a table's room over WebSocket, as Type
 | `declare` | `cardIds` (1 or 2) | During the draw (or redeal announce). |
 | `strengthen` | `cardId` | Original declarer, when asked after an overturn attempt. |
 | `pass` | | Declines a strengthen prompt, or passes in the final call. |
+| `claim` | | The other team takes a warning loss instead of forgiving it. |
+| `nextHand` | | Any seat, after a hand is scored: deals the next hand. |
 | `rebel` | | Before the bottom is buried. |
 | `bury` | `cardIds` (8) | Host, bottom phase. |
 | `play` | `cardIds` | On your turn. |

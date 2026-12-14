@@ -1,0 +1,206 @@
+import { describe, expect, it } from 'vitest';
+import { botAction, replay, type Action, type Seat } from '@eighty-points/engine';
+import { CLOSE } from '@eighty-points/protocol';
+import { Room } from '../src/room.js';
+import { newCode, CODE_PATTERN } from '../src/codes.js';
+import { FakeHost, fullTable, runDraw, send, token } from './fakes.js';
+
+function toMessage(a: Action): object {
+  const { type, ...rest } = a as Action & { seat?: Seat };
+  delete (rest as { seat?: Seat }).seat;
+  return { t: type, ...rest };
+}
+
+/** Plays the current hand to the end, sending each bot move through its own socket. */
+async function playHandWithBots(ctx: Awaited<ReturnType<typeof fullTable>>) {
+  const { host, room, conns } = ctx;
+  for (let guard = 0; guard < 3000; guard++) {
+    runDraw(host, room);
+    const s = room.gameState!;
+    if (s.phase !== 'hand') return;
+    const seat = ([0, 1, 2, 3] as Seat[]).find((x) => botAction(s, x));
+    if (seat === undefined) throw new Error(`Stuck in ${s.hand!.phase}`);
+    host.clock += 200; // players act at human speed, under the rate limit
+    await send(room, conns[seat]!, toMessage(botAction(s, seat)!));
+    const err = conns[seat]!.inbox.at(-1);
+    if (err?.t === 'error') throw new Error(`${err.code} ${err.message}`);
+  }
+  throw new Error('Hand did not finish');
+}
+
+describe('Joining a table', () => {
+  it('seats four players in order, then refuses a fifth', async () => {
+    const { host, room, conns } = await fullTable();
+    expect(conns.map((c) => c.last('welcome')!.seat)).toEqual([0, 1, 2, 3]);
+    expect(conns[0]!.last('welcome')!.isCreator).toBe(true);
+    expect(conns[0]!.last('view')!.table.seats.map((s) => s.name)).toEqual(['Ann', 'Bo', 'Cy', 'Di']);
+    const fifth = host.open();
+    await send(room, fifth, { t: 'hello', v: 1, token: token(9), name: 'Eve' });
+    expect(fifth.last('error')!.code).toBe('TABLE_FULL');
+    expect(fifth.closed).not.toBeNull();
+  });
+
+  it('requires hello first and the current protocol version', async () => {
+    const host = new FakeHost();
+    const room = new Room(host);
+    await room.init('K7QXRM', 'Ann', token(0));
+    const a = host.open();
+    await send(room, a, { t: 'start' });
+    expect(a.closed?.code).toBe(CLOSE.UNAUTHORIZED);
+    const b = host.open();
+    await send(room, b, { t: 'hello', v: 99, token: token(0) });
+    expect(b.last('error')!.code).toBe('UPGRADE_REQUIRED');
+    expect(b.closed?.code).toBe(CLOSE.UPGRADE);
+    const c = host.open();
+    await room.onMessage(c, 'not json');
+    expect(c.last('error')!.code).toBe('BAD_MESSAGE');
+  });
+
+  it('gives a returning phone its own seat back and closes the old socket', async () => {
+    const { host, room, conns } = await fullTable();
+    const again = host.open();
+    await send(room, again, { t: 'hello', v: 1, token: token(2) });
+    expect(again.last('welcome')!.seat).toBe(2);
+    expect(conns[2]!.closed?.code).toBe(CLOSE.REPLACED);
+  });
+
+  it('closes a socket that floods the room', async () => {
+    const { room, conns } = await fullTable();
+    for (let i = 0; i < 25; i++) await send(room, conns[1]!, { t: 'pass' });
+    expect(conns[1]!.closed?.code).toBe(CLOSE.RATE);
+  });
+});
+
+describe('Lobby', () => {
+  it('lets only the creator start, and only with four players', async () => {
+    const host = new FakeHost();
+    const room = new Room(host);
+    await room.init('K7QXRM', 'Ann', token(0));
+    const ann = host.open();
+    await send(room, ann, { t: 'hello', v: 1, token: token(0) });
+    await send(room, ann, { t: 'start' });
+    expect(ann.last('error')!.message).toMatch(/four players/);
+
+    const { room: full, conns } = await fullTable();
+    await send(full, conns[1]!, { t: 'start' });
+    expect(conns[1]!.last('error')!.code).toBe('NOT_CREATOR');
+    await send(full, conns[0]!, { t: 'start' });
+    expect(full.gameState!.phase).toBe('hand');
+  });
+
+  it('swaps seats and keeps each socket on its player', async () => {
+    const { room, conns } = await fullTable();
+    await send(room, conns[0]!, { t: 'swap', a: 1, b: 2 });
+    expect(conns[1]!.seat).toBe(2);
+    expect(conns[2]!.seat).toBe(1);
+    expect(conns[0]!.last('view')!.table.seats.map((s) => s.name)).toEqual(['Ann', 'Cy', 'Bo', 'Di']);
+  });
+});
+
+describe('Playing', () => {
+  it('draws on the timer and pauses the draw while a player is away', async () => {
+    const ctx = await fullTable();
+    const { host, room, conns } = ctx;
+    await send(room, conns[0]!, { t: 'start' });
+    expect(host.alarmMs).toBe(300);
+    for (let i = 0; i < 10; i++) room.alarm();
+    expect(room.gameState!.hand!.drawn).toBe(10);
+
+    host.sockets.delete(conns[3]!);
+    conns[3]!.seat = null;
+    room.onClose(3);
+    room.alarm();
+    expect(room.gameState!.hand!.drawn).toBe(10);
+    expect(host.alarmMs).toBeNull();
+    expect(conns[0]!.last('view')!.table.seats[3]!.connected).toBe(false);
+
+    const back = host.open();
+    await send(room, back, { t: 'hello', v: 1, token: token(3) });
+    expect(host.alarmMs).toBe(300);
+  });
+
+  it('plays a whole hand through the sockets and never shows a player another hand', async () => {
+    const ctx = await fullTable();
+    const { room, conns } = ctx;
+    await send(room, conns[0]!, { t: 'start' });
+    await playHandWithBots(ctx);
+    expect(room.gameState!.phase === 'scored' || room.gameState!.phase === 'over').toBe(true);
+
+    const state = room.gameState!;
+    for (const c of conns) {
+      for (const m of c.inbox) {
+        if (m.t !== 'view' || !m.table.game?.table) continue;
+        const json = JSON.stringify(m.table.game);
+        expect(json).not.toContain('"seed"');
+        expect(json).not.toContain('"deck"');
+      }
+    }
+    // At the end, each seat's last view shows its own (empty) hand and the scored result.
+    const last = conns[1]!.last('view')!;
+    expect(last.table.game!.hand).toEqual(state.hand!.hands[1]);
+    expect(last.table.game!.lastResult).not.toBeNull();
+  });
+
+  it('hides other hands during the draw', async () => {
+    const ctx = await fullTable();
+    const { host, room, conns } = ctx;
+    await send(room, conns[0]!, { t: 'start' });
+    runDraw(host, room);
+    const h = room.gameState!.hand!;
+    const view = JSON.stringify(conns[0]!.last('view')!.table.game);
+    const declared = new Set(h.declaration?.cardIds ?? []);
+    for (const other of [1, 2, 3] as const) {
+      for (const id of h.hands[other]) if (!declared.has(id)) expect(view).not.toContain(`"${id}"`);
+    }
+    for (const id of h.bottom) expect(h.hands[h.hostSeat!].includes(id) || !view.includes(`"${id}"`)).toBe(true);
+  });
+
+  it('starts the next hand on request', async () => {
+    const ctx = await fullTable();
+    const { room, conns } = ctx;
+    await send(room, conns[0]!, { t: 'start' });
+    await playHandWithBots(ctx);
+    if (room.gameState!.phase === 'over') return;
+    await send(room, conns[2]!, { t: 'nextHand' });
+    expect(room.gameState!.phase).toBe('hand');
+    expect(room.gameState!.hand!.number).toBe(2);
+  });
+
+  it('refuses game moves while paused', async () => {
+    const { room, conns } = await fullTable();
+    await send(room, conns[0]!, { t: 'start' });
+    await send(room, conns[0]!, { t: 'pause' });
+    await send(room, conns[1]!, { t: 'rebel' });
+    expect(conns[1]!.last('error')!.code).toBe('PAUSED');
+    await send(room, conns[0]!, { t: 'resume' });
+    expect(conns[0]!.last('view')!.table.status).toBe('playing');
+  });
+});
+
+describe('Persistence', () => {
+  it('rebuilds the game from the event log after the room is evicted', async () => {
+    const ctx = await fullTable();
+    const { host, room, conns } = ctx;
+    await send(room, conns[0]!, { t: 'start' });
+    await playHandWithBots(ctx);
+
+    const revived = new Room(new FakeHost(host.storage));
+    expect(revived.gameState).toEqual(room.gameState);
+    expect(revived.gameState).toEqual(replay(host.storage.loadEvents(), { warningLimit: 1 }));
+    expect(revived.preview()!.names).toEqual(['Ann', 'Bo', 'Cy', 'Di']);
+  });
+
+  it('refuses to create a table twice with the same code', async () => {
+    const room = new Room(new FakeHost());
+    expect(await room.init('K7QXRM', 'Ann', token(0))).toBe(true);
+    expect(await room.init('K7QXRM', 'Bo', token(1))).toBe(false);
+  });
+});
+
+describe('Table codes', () => {
+  it('uses six characters without look-alikes', () => {
+    for (let i = 0; i < 200; i++) expect(newCode()).toMatch(CODE_PATTERN);
+    expect(CODE_PATTERN.test('K7QXR0')).toBe(false);
+    expect(CODE_PATTERN.test('K7QXRI')).toBe(false);
+  });
+});
