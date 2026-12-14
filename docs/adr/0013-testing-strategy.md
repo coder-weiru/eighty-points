@@ -1,6 +1,6 @@
 # 0013. Testing strategy for the rules engine
 
-- Status: Proposed
+- Status: Accepted (2026-12-14, as recommended below)
 - Date: 2026-12-13
 
 ## Context

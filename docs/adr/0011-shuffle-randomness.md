@@ -1,6 +1,6 @@
 # 0011. Secure shuffle with a stored seed
 
-- Status: Proposed
+- Status: Accepted (2026-12-14, as recommended below)
 - Date: 2026-12-13
 
 ## Context

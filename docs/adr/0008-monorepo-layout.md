@@ -1,6 +1,6 @@
 # 0008. Monorepo with pnpm workspaces
 
-- Status: Proposed
+- Status: Accepted (2026-12-14, as recommended below)
 - Date: 2026-12-13
 
 ## Context
