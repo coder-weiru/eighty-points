@@ -39,7 +39,7 @@ Each hand, the host team defends and the opposing team tries to capture 80 of th
 
 ### Cards
 
-- Two standard 54-card decks including jokers: 104 cards in total.
+- Two standard 54-card decks including jokers: 108 cards in total (4 players x 25, plus 8 in the bottom).
 - After shuffling, each player receives 25 cards. The last 8 cards are the bottom, which goes to the host.
 - Point cards: each 5 is worth 5 points, each 10 is worth 10, each K is worth 10. With two decks that is 8 fives, 8 tens and 8 kings, so 200 points in all.
 
