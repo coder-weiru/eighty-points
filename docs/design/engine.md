@@ -27,7 +27,7 @@ type Rank = 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14; // 11 J, 12 
 type Card =
   | { id: CardId; kind: 'normal'; suit: Suit; rank: Rank; copy: 0 | 1 }
   | { id: CardId; kind: 'joker'; size: 'small' | 'big'; copy: 0 | 1 };
-type CardId = string; // e.g. "S10-0", "HA-1", "BJ-0"
+type CardId = string; // e.g. "S10-0", "HA-1", "SJ-0" (jack of spades), "BJK-0" (big joker)
 ```
 
 Points: rank 5 is 5 points, ranks 10 and 13 (K) are 10 points. A full deck pair holds 200 points.
