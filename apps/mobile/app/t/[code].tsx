@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../src/components/Button';
+import { Felt } from '../../src/components/Felt';
 import { Game } from '../../src/components/Game';
 import { Lobby } from '../../src/components/Lobby';
 import { normalizeCode } from '../../src/lib/api';
@@ -69,6 +70,7 @@ export default function TableScreen() {
   }
 
   return (
+    <Felt>
     <SafeAreaView style={styles.screen}>
       {t.status !== 'open' && (
         <View style={styles.banner}>
@@ -86,15 +88,20 @@ export default function TableScreen() {
         </View>
       )}
     </SafeAreaView>
+    </Felt>
   );
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
-  return <SafeAreaView style={[styles.screen, styles.centered]}>{children}</SafeAreaView>;
+  return (
+    <Felt>
+      <SafeAreaView style={[styles.screen, styles.centered]}>{children}</SafeAreaView>
+    </Felt>
+  );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.felt },
+  screen: { flex: 1 },
   centered: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
   panel: { backgroundColor: colors.feltDark, borderRadius: radius, padding: 16, gap: 12, width: '100%', maxWidth: 420 },
   heading: { color: colors.white, fontSize: 20, fontWeight: '700' },

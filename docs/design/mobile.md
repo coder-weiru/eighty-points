@@ -107,7 +107,9 @@ The same app exported with `expo export --platform web`, served by the Worker. I
 
 Built: Home (new table, join by code, resume), the table screen with lobby (invite, seats, swaps, warning setting, start), the game (top bar, seats placed around you, trick area, declaration, status line, action buttons for every prompt, tap-to-select hand, bury count, result panel, next hand, pause), reconnect with backoff, the device token, and haptics on phones.
 
-Not yet: Reanimated card motion and gestures (swipe to play), sounds, SVG card art (cards are drawn with plain views for now), the rules screen, and a Declare picker (each option is its own button). Pure logic (`src/lib`: sorting, seats, declare options, controls, connection) is tested with Vitest rather than jest-expo; screens were checked by playing a full hand in the web build against `wrangler dev`.
+Look (second app PR): our own SVG card faces and backs (corner index with a crown on King cards, centre suit, star jokers, lattice back), a felt gradient table with seat avatars (initials, team-colour rings, host crown, card count, a pulsing glow for whoever must act), a scoreboard with team levels and a King chip, a curved hand fan, cards that slide in from the player who played them, and tricks that are gathered to the winner and turned face down. Motion uses React Native's Animated API, which runs in Expo Go and on web.
+
+Not yet: swipe-to-play gestures, sounds, the rules screen, and a Declare picker (each option is its own button). Pure logic (`src/lib`: sorting, seats, declare options, controls, connection) is tested with Vitest rather than jest-expo; screens were checked by playing a full hand in the web build against `wrangler dev`.
 
 ## Open questions
 
