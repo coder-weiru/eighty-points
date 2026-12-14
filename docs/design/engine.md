@@ -124,7 +124,7 @@ DRAWING --(all 100 drawn)--> BOTTOM --(bury)--> PLAYING --(25 tricks)--> SCORED
 
 1. If `|H| >= n`: all n cards must come from H.
 2. If `|H| < n`: all of H must be played, plus any other cards.
-3. Shape: for each pair in the lead, the follower must play a pair of S while they still have one. For a tractor lead, they must play pairs up to the lead's pair count (open question 3 asks whether tractors must be followed with tractors).
+3. Shape: for each pair in the lead, the follower must play a pair of S while they still have one. For a tractor lead, a follower holding a tractor of suit S must play it (up to the lead's length); otherwise they must play as many pairs of S as they have, up to the lead's pair count.
 4. A seat out of S chooses freely: King cards (including jokers) to try to win, or any cards.
 
 **Trick winner** (`trickWinner`): start with the leader. Each later play replaces the current winner only if it is the same shape (single, pair, tractor of the same length, or a throw with the same part structure) and either:
@@ -198,5 +198,4 @@ Per ADR 0013:
 ## Open questions
 
 1. In the King suit, and in plain suits where 2 is not the level, does A-A-2-2 connect as the spec says, including A-A-2-2-3-3? The design treats suits as cycles.
-2. For a tractor lead, must a follower who holds a tractor of the same suit play it, or are any pairs enough?
-3. Who draws first in the very first hand: the table creator?
+2. Who draws first in the very first hand: the table creator?

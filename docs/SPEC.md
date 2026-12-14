@@ -84,7 +84,7 @@ The host's main advantage is 8 extra cards to choose from.
 ### Following rules
 
 - Followers must play the same suit as the lead. King cards and jokers together count as one suit for this purpose: when King cards are led, a player with no other King cards must follow with jokers.
-- If the lead is a pair (for example two 4s), followers must play a pair of that suit if they have one. Without a pair, they must still play two cards of that suit if they have them. Only when the suit runs out may they play other cards.
+- If the lead is a pair (for example two 4s), followers must play a pair of that suit if they have one. Without a pair, they must still play two cards of that suit if they have them. Only when the suit runs out may they play other cards. If the lead is consecutive pairs, a follower who has consecutive pairs in that suit must play them; otherwise any pairs of that suit, then other cards of the suit.
 - A player who has run out of the led suit chooses freely: play King cards or jokers to try to win the trick, or discard any other cards.
 - To beat a pair or consecutive pairs with King cards, the King cards must have the same shape: a King pair beats a pair, King consecutive pairs beat consecutive pairs.
 
