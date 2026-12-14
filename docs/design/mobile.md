@@ -69,6 +69,7 @@ No custom native code and no push notifications in phase 1. Everything above als
 
 | Moment | Animation | Haptic | Sound |
 | --- | --- | --- | --- |
+| First hand starts | a dice roll picks who draws first | light | dice rattle |
 | Card dealt to you | slides from the deck into the fan | light | soft tick |
 | Your turn | your fan lifts slightly, a pulse on the seat | medium | chime |
 | Card selected | card rises 12 pt | selection | none |
