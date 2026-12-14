@@ -118,7 +118,7 @@ DRAWING --(all 100 drawn)--> BOTTOM --(bury)--> PLAYING --(25 tricks)--> SCORED
 1. All cards share one effective suit.
 2. If `classify` gives a single, pair or tractor: legal.
 3. Otherwise it is a throw. For each part, check every other seat's hand for a same-suit combination of the same shape and higher strength. The engine can do this because the server's state holds every hand.
-4. If any part can be beaten, the throw fails: emit `ThrowFailed { seat, attempted, forced }`. `forced` is the failing part with the lowest strength (open question 2). The leader plays `forced` instead, and a `WarningIssued` follows.
+4. If any part can be beaten, the throw fails: emit `ThrowFailed { seat, attempted, forced }`. The leader plays `forced` instead, and a `WarningIssued` follows. `forced` is chosen among the failing parts: the smallest shape first (a single before a pair, a pair before a tractor), then the lowest strength within that shape (of two failing pairs, the lower pair).
 
 **Follow validation** (`validateFollow`): given the lead of n cards in effective suit S, and the follower's cards of suit S (call them H):
 
@@ -198,6 +198,5 @@ Per ADR 0013:
 ## Open questions
 
 1. In the King suit, and in plain suits where 2 is not the level, does A-A-2-2 connect as the spec says, including A-A-2-2-3-3? The design treats suits as cycles.
-2. When a throw fails in more than one part, which part must the leader play: the lowest, or the leader's choice?
-3. For a tractor lead, must a follower who holds a tractor of the same suit play it, or are any pairs enough?
-4. Who draws first in the very first hand: the table creator?
+2. For a tractor lead, must a follower who holds a tractor of the same suit play it, or are any pairs enough?
+3. Who draws first in the very first hand: the table creator?

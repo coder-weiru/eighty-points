@@ -99,7 +99,7 @@ The host's main advantage is 8 extra cards to choose from.
 ### Throws
 
 - A leader may play several top combinations of one suit at once, such as A and K-K of spades, when they believe no other player holds anything stronger in that suit. Followers must play the same number of cards.
-- If any part of the throw can be beaten by a card another player holds, the throw fails. The leader takes it back, plays only the part that failed (in the example, the single A), and gets a warning.
+- If any part of the throw can be beaten by a card another player holds, the throw fails. The leader takes it back, plays only the part that failed (in the example, the single A), and gets a warning. If several parts fail, the leader plays the smallest one: a single before a pair, and the lower of two pairs.
 - Before the game, the table sets a warning limit: 0, 1 or 2. A team that goes over the limit loses that hand, unless the other team chooses to forgive it and play on (for example, hoping to score more). If the host team loses this way, it scores as if the opponents reached 80: the opponents host, with no level change. If the opponents lose this way, the host team goes up 1.
 - The app knows every hand, so it checks each throw automatically and applies the warning.
 
