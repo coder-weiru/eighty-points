@@ -29,7 +29,8 @@ Defines every message between the app and a table's room over WebSocket, as Type
 | `config` | `warningLimit` | Lobby, creator only. |
 | `start` | | Lobby, creator only, all four seats filled. |
 | `declare` | `cardIds` (1 or 2) | During the draw (or redeal announce). |
-| `strengthen` | `cardId` | During an open overturn window. |
+| `strengthen` | `cardId` | Original declarer, when asked after an overturn attempt. |
+| `pass` | | Declines a strengthen prompt, or passes in the final call. |
 | `rebel` | | Before the bottom is buried. |
 | `bury` | `cardIds` (8) | Host, bottom phase. |
 | `play` | `cardIds` | On your turn. |
@@ -45,7 +46,7 @@ Every client message may carry `rid` (a request id). The server echoes `rid` in 
 | `welcome` | `seat`, `isCreator`, `v` | After a valid `hello`. |
 | `view` | `seq`, `view: SeatView`, `last?: PublicEvent` | After every event. Full snapshot for this seat. |
 | `error` | `code`, `message`, `rid?` | Rule or protocol error. `message` is shown to the player. |
-| `overturnWindow` | `bySeat`, `untilMs` | Only to the original declarer: they may strengthen now. |
+| `prompt` | `kind: 'strengthen' \| 'finalCall'`, `bySeat?` | Asks this seat to act before the draw continues. |
 
 ## SeatView
 

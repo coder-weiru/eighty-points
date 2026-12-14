@@ -99,9 +99,10 @@ DRAWING --(all 100 drawn)--> BOTTOM --(bury)--> PLAYING --(25 tricks)--> SCORED
   - `Declare { seat, cardIds }` with one level card: legal if no declaration exists and the seat has not declared before.
   - With two identical level cards: legal if the current declaration is a single, and is not the seat's own. It overturns.
   - A pair declaration is final.
-  - `Strengthen { seat, cardId }`: the original single declarer adds an identical card in response to an overturn attempt. The server holds an overturn attempt open for a short window (see the server design) so the declarer can strengthen. If they do, the overturn is rejected and the call becomes a pair.
+  - `Strengthen { seat, cardId }`: the original single declarer adds an identical card in response to an overturn attempt. An overturn attempt pauses the draw and asks the original declarer to strengthen or pass (`StrengthenPassed`). If they strengthen, the overturn is rejected and the call becomes a locked pair. If they pass, the overturn stands. At a real table this window lasts until the next card is drawn; in the app the draw waits for the answer.
   - Jokers can never declare.
-- At the end of the draw with no declaration: `BottomRevealed`. The first level card in bottom order sets the King suit; with none, the highest-strength card's suit (first shown on a tie). Jokers in the bottom are skipped for this.
+- **Final call:** after the last card is drawn, every seat is asked whether it wants to declare or overturn. The hand moves on only when all four have passed (`FinalCallPassed`) or a declaration has locked the suit.
+- At the end of the draw (after the final call) with no declaration: `BottomRevealed`. The first level card in bottom order sets the King suit; with none, the highest-strength card's suit (first shown on a tie). Jokers in the bottom are skipped for this.
 
 ### Phase BOTTOM
 
@@ -182,7 +183,7 @@ type RulesConfig = {
 
 ## Events (initial list)
 
-`GameCreated`, `SeatTaken`, `HandStarted`, `CardDrawn`, `Declared`, `Overturned`, `Strengthened`, `BottomRevealed`, `HostAssigned`, `BottomTaken`, `RedealCalled`, `Buried`, `CardsPlayed`, `ThrowFailed`, `WarningIssued`, `WarningForgiven`, `TrickWon`, `HandScored`, `GameWon`.
+`GameCreated`, `SeatTaken`, `HandStarted`, `CardDrawn`, `Declared`, `Overturned`, `Strengthened`, `StrengthenPassed`, `FinalCallPassed`, `BottomRevealed`, `HostAssigned`, `BottomTaken`, `RedealCalled`, `Buried`, `CardsPlayed`, `ThrowFailed`, `WarningIssued`, `WarningForgiven`, `TrickWon`, `HandScored`, `GameWon`.
 
 Each event carries `v` (engine event version). The engine refuses to replay a log with an unknown major version.
 

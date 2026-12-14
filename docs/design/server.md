@@ -69,7 +69,6 @@ A Durable Object has one alarm at a time. The room keeps a small queue of due ta
 | Task | Due | Does |
 | --- | --- | --- |
 | Draw next card | every 300 ms while drawing | Emits `CardDrawn` for the next seat. |
-| Close overturn window | 1.5 s after an overturn attempt on a single | Accepts the overturn if the declarer did not strengthen. |
 | Turn nudge | 30 s after a turn starts | Sends a nudge flag in the view (no auto-play). |
 | Storage cleanup | 30 days after the game ends | Deletes the room's data. |
 
@@ -77,16 +76,18 @@ A Durable Object has one alarm at a time. The room keeps a small queue of due ta
 
 The object stays awake during the draw (alarms every 300 ms, about 30 seconds a hand) and hibernates while players think.
 
-## Overturn and strengthen
+## Overturn, strengthen and the final call
 
-The spec says the original declarer may strengthen "at the same time" someone overturns. A server needs a concrete window:
+At a real table, the original declarer can strengthen until the next card is drawn. The app makes this explicit instead of using a timer:
 
 1. Seat B sends `declare` with a pair while seat A's single declaration stands.
-2. The room records a pending overturn and sends seat A `overturnWindow { bySeat: B, untilMs }`.
-3. If A sends `strengthen` before the window closes and holds an identical level card, A's call becomes a locked pair and B's attempt is rejected.
-4. Otherwise the alarm accepts B's overturn.
+2. The room pauses the draw and sends seat A `prompt { kind: 'strengthen', bySeat: B }`. Everyone else sees "Waiting for A".
+3. A answers `strengthen` (with an identical level card) or `pass`. Strengthen: A's call becomes a locked pair and B's attempt is rejected. Pass: B's overturn stands.
+4. The draw resumes.
 
-The window length (default 1.5 s) is a config value to tune by feel.
+After the last card is drawn, the room sends every seat `prompt { kind: 'finalCall' }`: "Anyone want to declare or overturn?" It moves on only when all four have passed, or the suit is locked by a pair.
+
+A turn nudge (30 seconds) reminds a seat that hasn't answered a prompt; there is no automatic answer.
 
 ## Seat views and secrecy
 
@@ -115,5 +116,4 @@ One hand is about 120 incoming messages per table. With hibernation, 20 incoming
 
 ## Open questions
 
-1. Overturn window length: start at 1.5 seconds?
-2. Should a seat be reassignable by the creator mid-game if a friend's phone dies for good?
+1. Should a seat be reassignable by the creator mid-game if a friend's phone dies for good?

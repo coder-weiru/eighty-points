@@ -60,7 +60,7 @@ No custom native code and no push notifications in phase 1. Everything above als
 - **Hand fan:** up to 25 cards (33 when burying), sorted by effective suit then strength, King family on the right. Cards overlap to fit the width; a long press magnifies.
 - **Selection:** tap toggles a card, drag across cards selects a run, swipe up on the selection plays it. A Play button does the same for players who prefer buttons.
 - **Trick area:** each seat's played cards near that seat; the winning play is highlighted as it's decided.
-- **Declare button** lights up when you hold a level card that can declare or overturn; it opens a small picker if several suits are possible. During an overturn window it becomes **Strengthen**.
+- **Declare button** lights up when you hold a level card that can declare or overturn; it opens a small picker if several suits are possible. When someone tries to overturn your call, a prompt asks you to **Strengthen** or **Let it go**; the draw waits for your answer. After the last card, everyone gets a **Last call to declare** prompt with a Pass button.
 - **Bury screen:** the host sees 33 cards, selects 8 and confirms. A running count shows points being buried, with a warning that they count double (or more) if the opponents take the last trick.
 - **Rebel button** appears only when your hand holds under 20 points.
 - **Warnings and forgive:** a banner when a throw fails; the other team gets a Forgive or Take the win choice when a warning loss happens.
