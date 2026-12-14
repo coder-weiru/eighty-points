@@ -94,6 +94,7 @@ The host's main advantage is 8 extra cards to choose from.
 - Two or more pairs of the same suit with adjacent ranks, such as 2-2-3-3. They beat any lead of the same size that is not consecutive pairs: if the lead is 2-2-3-3 and a follower has only 8-8 and 10-10, the lead still wins.
 - When the level rank leaves its suit, the ranks on either side become adjacent: playing 5, 4-4-6-6 counts as consecutive.
 - Pairs run only from lower to higher, with no wrap-around: K-K-A-A counts, but A-A-2-2 and A-A-2-2-3-3 do not.
+- Level-card pairs never join consecutive pairs, not even the King level pair with the King suit's A-A.
 - Jokers never form consecutive pairs.
 - Pairs must be the same suit to connect. Among King cards, other-suit level pairs connect neither with the King suit's A-A nor with the King level pair.
 
