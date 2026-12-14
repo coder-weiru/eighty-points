@@ -9,7 +9,7 @@ There are three pieces: the rules engine, the game server (Durable Object), and 
 
 ## Options
 
-1. **One repo, pnpm workspaces**: `packages/engine`, `packages/protocol`, `apps/server`, `apps/client`.
+1. **One repo, pnpm workspaces**: `packages/engine`, `packages/protocol`, `apps/server`, `apps/mobile` (Expo, ADR 0016).
 2. Separate repos per piece, sharing the engine as a published package.
 3. One repo, one package, with folders.
 

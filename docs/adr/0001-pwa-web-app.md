@@ -1,6 +1,6 @@
 # 0001. Ship as a web app (PWA), not native apps
 
-- Status: Accepted
+- Status: Superseded by [0016](0016-expo-react-native-client.md)
 - Date: 2026-12-13
 
 ## Context
