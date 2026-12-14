@@ -333,6 +333,7 @@ export class Room {
     const meta = this.meta!;
     const view: TableView = {
       code: meta.code,
+      you: seat,
       status: meta.status,
       creatorSeat: meta.creatorSeat,
       warningLimit: meta.warningLimit,

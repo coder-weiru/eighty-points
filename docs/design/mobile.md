@@ -30,8 +30,7 @@ No custom native code and no push notifications in phase 1. Everything above als
 | Route | Screen |
 | --- | --- |
 | `/` | Home: New table, Join with code, Resume (tables saved on this phone). |
-| `/join/[code]` | Enter your name, then join the lobby. |
-| `/t/[code]` | The table. Shows the lobby, game or result depending on `view.table.phase`. |
+| `/t/[code]` | The table. Asks for your name the first time, then shows the lobby, game or result depending on the view. (This also replaces a separate `/join/[code]` screen.) |
 | `/rules` | Rules summary from SPEC.md. |
 
 `/t/[code]` is one screen with sub-views, so a reconnect lands in the right place without navigation logic.
@@ -103,6 +102,12 @@ The same app exported with `expo export --platform web`, served by the Worker. I
 - Component tests with `jest-expo` and React Native Testing Library: hand sorting, selection, the Declare and Rebel button states, the bury screen.
 - A fake server (in-process `TableRoom` with the real engine) for screen tests of a full hand.
 - Manual play-testing in Expo Go on one iPhone and one Android phone before each release.
+
+## Implementation status (first app PR)
+
+Built: Home (new table, join by code, resume), the table screen with lobby (invite, seats, swaps, warning setting, start), the game (top bar, seats placed around you, trick area, declaration, status line, action buttons for every prompt, tap-to-select hand, bury count, result panel, next hand, pause), reconnect with backoff, the device token, and haptics on phones.
+
+Not yet: Reanimated card motion and gestures (swipe to play), sounds, SVG card art (cards are drawn with plain views for now), the rules screen, and a Declare picker (each option is its own button). Pure logic (`src/lib`: sorting, seats, declare options, controls, connection) is tested with Vitest rather than jest-expo; screens were checked by playing a full hand in the web build against `wrangler dev`.
 
 ## Open questions
 

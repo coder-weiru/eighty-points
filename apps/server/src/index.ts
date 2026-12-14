@@ -4,8 +4,15 @@ import { CODE_PATTERN, newCode } from './codes.js';
 
 export { TableRoom };
 
+// The web build may be served from another origin (Expo dev server, preview hosts). No cookies are used.
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, POST, OPTIONS',
+  'access-control-allow-headers': 'content-type',
+};
+
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...CORS } });
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -13,6 +20,7 @@ export default {
     const parts = url.pathname.split('/').filter(Boolean);
 
     if (parts[0] !== 'api' || parts[1] !== 'tables') return json({ error: 'Not found' }, 404);
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 
     // POST /api/tables  { name, token }
     if (parts.length === 2 && request.method === 'POST') {
