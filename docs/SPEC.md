@@ -57,7 +57,7 @@ Each hand, the host team defends and the opposing team tries to capture 80 of th
 - A single-card declaration can be overturned by another player showing a pair: two identical level cards (same suit and rank).
 - A pair declaration is final. A later pair cannot overturn it.
 - **Strengthening:** when someone tries to overturn, the original declarer may, at that same moment, show a second identical level card. Their call becomes a pair and stands. This works only with a card already in hand at that moment, not one drawn later. At a table the chance lasts until the next card is drawn; in the app, the draw pauses and asks the declarer to strengthen or pass.
-- **Last call:** after the final card is drawn, the app asks every player whether they want to declare or overturn, and moves on only when all four pass.
+- **Last call:** after the final card is drawn, the app asks every player once whether they want to declare or overturn. Each player gets one turn only: a declaration or overturn there does not give players who already passed another chance.
 - A player who has already declared loses the right to declare again (strengthening aside).
 - Jokers cannot be used to declare.
 - Once the draw ends, the host and King suit are fixed for the rest of the hand.

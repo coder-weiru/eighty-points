@@ -6,3 +6,6 @@ export * from './trick.js';
 export * from './scoring.js';
 export * from './levels.js';
 export * from './shuffle.js';
+export * from './game.js';
+export * from './view.js';
+export * from './bot.js';

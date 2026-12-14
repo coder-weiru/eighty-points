@@ -1,0 +1,82 @@
+/** What one seat may see. Never includes other hands, the undealt stack, the seed, or the bottom (until scored). */
+import type { CardId, Rank, Suit } from './cards.js';
+import { teamOf, type GamePhase, type GameState, type HandPhase, type HandResult, type RulesConfig, type SeatPlay, type Team } from './game.js';
+import type { Seat } from './shuffle.js';
+
+export type SeatView = {
+  seat: Seat;
+  phase: GamePhase;
+  config: RulesConfig;
+  teams: { level: Rank; played: Rank[] }[];
+  winner: Team | null;
+  hand: CardId[];
+  table?: {
+    number: number;
+    phase: HandPhase;
+    redeal: boolean;
+    level: Rank | null;
+    kingSuit: Suit | null;
+    hostSeat: Seat | null;
+    cardCounts: number[];
+    drawn: number;
+    declaration: { seat: Seat; cardIds: CardId[]; locked: boolean } | null;
+    /** Set when someone tries to overturn: the declarer must answer. */
+    pendingOverturn: { seat: Seat; cardIds: CardId[] } | null;
+    finalCallPassed: Seat[];
+    turn: Seat | null;
+    trick: SeatPlay[];
+    lastTrick: { winner: Seat; plays: SeatPlay[] } | null;
+    opponentsPoints: number;
+    warnings: [number, number];
+    pendingWarningLoss: Team | null;
+    /** The 8 bottom cards: only to the host, only while burying. */
+    bottom?: CardId[];
+  };
+  lastResult: HandResult | null;
+  /** What this seat is being asked to do right now, if anything. */
+  prompt?: 'strengthen' | 'finalCall' | 'bury' | 'play' | 'forgiveOrClaim';
+};
+
+export function viewFor(state: GameState, seat: Seat): SeatView {
+  const h = state.hand;
+  const view: SeatView = {
+    seat,
+    phase: state.phase,
+    config: state.config,
+    teams: state.teams.map((t) => ({ level: t.level, played: [...t.played] })),
+    winner: state.winner,
+    hand: h ? [...h.hands[seat]] : [],
+    lastResult: state.lastResult,
+  };
+  if (!h) return view;
+  view.table = {
+    number: h.number,
+    phase: h.phase,
+    redeal: h.redeal,
+    level: h.level,
+    kingSuit: h.kingSuit,
+    hostSeat: h.hostSeat,
+    cardCounts: h.hands.map((x) => x.length),
+    drawn: h.drawn,
+    declaration: h.declaration,
+    pendingOverturn: h.pendingOverturn,
+    finalCallPassed: [...h.finalCallPassed],
+    turn: h.turn,
+    trick: h.trick,
+    lastTrick: h.lastTrick,
+    opponentsPoints: h.opponentsPoints,
+    warnings: h.warnings,
+    pendingWarningLoss: h.pendingWarningLoss,
+  };
+  if (state.phase !== 'hand') return view;
+  if (h.phase === 'bottom' && seat === h.hostSeat) view.table.bottom = [...h.bottom];
+
+  if (h.pendingOverturn && h.declaration?.seat === seat) view.prompt = 'strengthen';
+  else if (h.phase === 'finalCall' && !h.pendingOverturn && !h.finalCallPassed.includes(seat)) view.prompt = 'finalCall';
+  else if (h.phase === 'bottom' && seat === h.hostSeat) view.prompt = 'bury';
+  else if (h.phase === 'playing' && h.turn === seat) view.prompt = 'play';
+  else if (h.phase === 'warningDecision' && h.pendingWarningLoss !== null && teamOf(seat) !== h.pendingWarningLoss) {
+    view.prompt = 'forgiveOrClaim';
+  }
+  return view;
+}
