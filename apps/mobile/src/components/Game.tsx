@@ -145,7 +145,7 @@ function TopBar({ table, me }: { table: TableView; me: Seat }) {
           {t?.level ? rankLabel(t.level) : '?'} {t?.kingSuit ? SUIT_SYMBOL[t.kingSuit] : '–'}
         </Text>
       </View>
-      <Text style={styles.topText}>Points {t?.opponentsPoints ?? 0}</Text>
+      {t?.opponentsPoints != null && <Text style={styles.topText}>Points {t.opponentsPoints}</Text>}
     </View>
   );
 }
@@ -170,11 +170,22 @@ function SeatBadge({ pos, seat, table, me }: { pos: Position; seat: Seat; table:
   );
 }
 
+/** How long a finished trick stays face up before it is turned over (SPEC: Playing tricks). */
+const TRICK_FACE_UP_MS = 2000;
+
 function TrickArea({ table, me }: { table: TableView; me: Seat }) {
   const t = table.game!.table;
+  const finished = t && t.trick.length === 0 ? t.lastTrick : null;
+  const key = finished ? JSON.stringify(finished.plays) : '';
+  const [flipped, setFlipped] = useState<string | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    const timer = setTimeout(() => setFlipped(key), TRICK_FACE_UP_MS);
+    return () => clearTimeout(timer);
+  }, [key]);
   if (!t) return null;
-  const showing = t.trick.length > 0 ? t.trick : (t.lastTrick?.plays ?? []);
-  const faded = t.trick.length === 0;
+  const faceDown = finished !== null && flipped === key;
+  const showing = t.trick.length > 0 ? t.trick : faceDown ? [] : (finished?.plays ?? []);
   return (
     <View style={styles.trick} pointerEvents="none">
       {t.declaration && (t.phase === 'drawing' || t.phase === 'finalCall' || t.phase === 'bottom') && (
@@ -185,8 +196,14 @@ function TrickArea({ table, me }: { table: TableView; me: Seat }) {
           </View>
         </View>
       )}
+      {finished && faceDown && (
+        <View style={[styles.play, styles[`play_${positionOf(finished.winner, me)}`]]} accessibilityLabel={`${table.seats[finished.winner]!.name} took the trick`}>
+          <CardBack small />
+          <Text style={styles.trickLabel}>{table.seats[finished.winner]!.name} took it</Text>
+        </View>
+      )}
       {showing.map((p) => (
-        <View key={p.seat} style={[styles.play, styles[`play_${positionOf(p.seat, me)}`], faded && styles.faded]}>
+        <View key={p.seat} style={[styles.play, styles[`play_${positionOf(p.seat, me)}`], finished !== null && p.seat === finished.winner && styles.winner]}>
           <View style={styles.playRow}>
             {p.cardIds.map((id) => <Card key={id} id={id} level={t.level} kingSuit={t.kingSuit} small />)}
           </View>
@@ -249,7 +266,7 @@ const styles = StyleSheet.create({
   play_left: { left: 100, top: '40%' },
   play_right: { right: 100, top: '40%' },
   playRow: { flexDirection: 'row', gap: 2, flexWrap: 'wrap', justifyContent: 'center' },
-  faded: { opacity: 0.5 },
+  winner: { borderWidth: 2, borderColor: colors.gold, borderRadius: 8, padding: 2 },
   controls: { paddingHorizontal: 10, gap: 6 },
   status: { color: colors.white, fontWeight: '600', textAlign: 'center' },
   buttons: { gap: 8, paddingVertical: 4, flexGrow: 1, justifyContent: 'center' },
