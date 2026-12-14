@@ -39,14 +39,14 @@ Each hand, the host team defends and the opposing team tries to capture 80 of th
 
 ### Cards
 
-- Two standard 54-card decks including jokers: 104 cards in total.
+- Two standard 54-card decks including jokers: 108 cards in total (4 players x 25, plus 8 in the bottom).
 - After shuffling, each player receives 25 cards. The last 8 cards are the bottom, which goes to the host.
 - Point cards: each 5 is worth 5 points, each 10 is worth 10, each K is worth 10. With two decks that is 8 fives, 8 tens and 8 kings, so 200 points in all.
 
 ### Dealing and choosing the first host
 
 - Players draw one card at a time from the shuffled stack, in counter-clockwise order, until each holds 25. The last 8 cards stay face down as the bottom. The app simulates this draw so it feels like the table.
-- For the very first hand, the first player to draw a 2 becomes the host.
+- For the very first hand, a random pick decides who draws first (a dice roll at a real table), and the first player to draw a 2 becomes the host. In later hands, the host draws first.
 - After that, the host is always a player of the team that won the hand, and it is the one who sits next to the previous host. In practice:
   - If the host team wins again, the host passes to their partner, so the two partners alternate.
   - If the opponents take over, the opponent next counter-clockwise from the previous host becomes host.
@@ -56,7 +56,8 @@ Each hand, the host team defends and the opposing team tries to capture 80 of th
 - At any time during the draw, a player holding a card of the current level may show it to declare that card's suit as the King suit. It does not have to be the card just drawn.
 - A single-card declaration can be overturned by another player showing a pair: two identical level cards (same suit and rank).
 - A pair declaration is final. A later pair cannot overturn it.
-- **Strengthening:** when someone tries to overturn, the original declarer may, at that same moment, show a second identical level card. Their call becomes a pair and stands. This works only with a card already in hand at that moment, not one drawn later.
+- **Strengthening:** when someone tries to overturn, the original declarer may, at that same moment, show a second identical level card. Their call becomes a pair and stands. This works only with a card already in hand at that moment, not one drawn later. At a table the chance lasts until the next card is drawn; in the app, the draw pauses and asks the declarer to strengthen or pass.
+- **Last call:** after the final card is drawn, the app asks every player whether they want to declare or overturn, and moves on only when all four pass.
 - A player who has already declared loses the right to declare again (strengthening aside).
 - Jokers cannot be used to declare.
 - Once the draw ends, the host and King suit are fixed for the rest of the hand.
@@ -84,7 +85,7 @@ The host's main advantage is 8 extra cards to choose from.
 ### Following rules
 
 - Followers must play the same suit as the lead. King cards and jokers together count as one suit for this purpose: when King cards are led, a player with no other King cards must follow with jokers.
-- If the lead is a pair (for example two 4s), followers must play a pair of that suit if they have one. Without a pair, they must still play two cards of that suit if they have them. Only when the suit runs out may they play other cards.
+- If the lead is a pair (for example two 4s), followers must play a pair of that suit if they have one. Without a pair, they must still play two cards of that suit if they have them. Only when the suit runs out may they play other cards. If the lead is consecutive pairs, a follower who has consecutive pairs in that suit must play them; otherwise any pairs of that suit, then other cards of the suit.
 - A player who has run out of the led suit chooses freely: play King cards or jokers to try to win the trick, or discard any other cards.
 - To beat a pair or consecutive pairs with King cards, the King cards must have the same shape: a King pair beats a pair, King consecutive pairs beat consecutive pairs.
 
@@ -92,14 +93,15 @@ The host's main advantage is 8 extra cards to choose from.
 
 - Two or more pairs of the same suit with adjacent ranks, such as 2-2-3-3. They beat any lead of the same size that is not consecutive pairs: if the lead is 2-2-3-3 and a follower has only 8-8 and 10-10, the lead still wins.
 - When the level rank leaves its suit, the ranks on either side become adjacent: playing 5, 4-4-6-6 counts as consecutive.
-- A and 2 connect: K-K-A-A and A-A-2-2 both count.
+- Pairs run only from lower to higher, with no wrap-around: K-K-A-A counts, but A-A-2-2 and A-A-2-2-3-3 do not.
+- Level-card pairs never join consecutive pairs, not even the King level pair with the King suit's A-A.
 - Jokers never form consecutive pairs.
 - Pairs must be the same suit to connect. Among King cards, other-suit level pairs connect neither with the King suit's A-A nor with the King level pair.
 
 ### Throws
 
 - A leader may play several top combinations of one suit at once, such as A and K-K of spades, when they believe no other player holds anything stronger in that suit. Followers must play the same number of cards.
-- If any part of the throw can be beaten by a card another player holds, the throw fails. The leader takes it back, plays only the part that failed (in the example, the single A), and gets a warning.
+- If any part of the throw can be beaten by a card another player holds, the throw fails. The leader takes it back, plays only the part that failed (in the example, the single A), and gets a warning. If several parts fail, the leader plays the smallest one: a single before a pair, and the lower of two pairs.
 - Before the game, the table sets a warning limit: 0, 1 or 2. A team that goes over the limit loses that hand, unless the other team chooses to forgive it and play on (for example, hoping to score more). If the host team loses this way, it scores as if the opponents reached 80: the opponents host, with no level change. If the opponents lose this way, the host team goes up 1.
 - The app knows every hand, so it checks each throw automatically and applies the warning.
 
