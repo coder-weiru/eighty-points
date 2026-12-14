@@ -66,8 +66,8 @@ type SeatView = {
     declaration?: { seat: Seat; cardIds: CardId[]; locked: boolean };
     turn?: Seat;
     trick?: { leader: Seat; plays: { seat: Seat; cardIds: CardId[] }[] };
-    lastTrick?: { winner: Seat; plays: { seat: Seat; cardIds: CardId[] }[] };
-    opponentsPoints: number;
+    lastTrick?: { winner: Seat; plays: { seat: Seat; cardIds: CardId[] }[] }; // only until the next lead
+    opponentsPoints: number | null;  // null while the hand is played
     bottom?: CardId[];             // host only, bottom phase
     pending?: { kind: 'forgive'; team: 0 | 1 };
   };
@@ -75,7 +75,7 @@ type SeatView = {
 };
 ```
 
-Card faces in `trick`, `lastTrick` and the final `bottom` are public. Card ids encode the face, so the app needs no lookup table.
+Card faces in `trick`, `lastTrick` and the final `bottom` are public. Finished tricks are turned face down (SPEC: Playing tricks): `lastTrick` is sent only until the winner leads again, and the opponents' running points are withheld until the hand is scored, so the app cannot show a running count. Card ids encode the face, so the app needs no lookup table.
 
 ## PublicEvent
 

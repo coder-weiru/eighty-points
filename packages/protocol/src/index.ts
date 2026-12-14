@@ -48,6 +48,8 @@ export type TableStatus = 'lobby' | 'playing' | 'paused' | 'over' | 'abandoned';
 
 export type TableView = {
   code: string;
+  /** The seat this view is for (it can change when the creator swaps seats). */
+  you: Seat;
   status: TableStatus;
   creatorSeat: Seat;
   warningLimit: 0 | 1 | 2;

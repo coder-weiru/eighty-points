@@ -66,6 +66,20 @@ describe('Seat views', () => {
     expect(v).not.toContain(s.hand!.seed);
   });
 
+  it('turns a finished trick face down once the next trick is led, and hides the running points', () => {
+    let s = handWith({ hands: [ids('H9', 'C3'), ids('HK', 'C4'), ids('H10', 'C5'), ids('H5', 'C6')] });
+    for (const [seat, card] of [[0, 'H9'], [1, 'HK'], [2, 'H10'], [3, 'H5']] as const) {
+      s = act(s, { type: 'play', seat, cardIds: ids(card) }).state;
+    }
+    const between = viewFor(s, 2).table!;
+    expect(between.lastTrick?.winner).toBe(1);
+    expect(between.opponentsPoints).toBeNull();
+    s = act(s, { type: 'play', seat: 1, cardIds: ids('C4') }).state;
+    const next = JSON.stringify(viewFor(s, 2).table);
+    expect(viewFor(s, 2).table!.lastTrick).toBeNull();
+    for (const card of ['H9', 'HK', 'H10', 'H5']) expect(next).not.toContain(`"${ids(card)[0]}"`);
+  });
+
   it('prompts the seat whose turn it is', () => {
     const s = handWith({ hands: [ids('H9'), ids('HK'), ids('H10'), ids('H5')] });
     expect(viewFor(s, 0).prompt).toBe('play');

@@ -25,8 +25,13 @@ export type SeatView = {
     finalCallPassed: Seat[];
     turn: Seat | null;
     trick: SeatPlay[];
+    /**
+     * The trick just finished, only until the winner leads the next one: tricks are turned
+     * face down once collected, so players must remember them (SPEC: Playing tricks).
+     */
     lastTrick: { winner: Seat; plays: SeatPlay[] } | null;
-    opponentsPoints: number;
+    /** Hidden (null) while the hand is played, for the same reason; see lastResult afterwards. */
+    opponentsPoints: number | null;
     warnings: [number, number];
     pendingWarningLoss: Team | null;
     /** The 8 bottom cards: only to the host, only while burying. */
@@ -63,8 +68,8 @@ export function viewFor(state: GameState, seat: Seat): SeatView {
     finalCallPassed: [...h.finalCallPassed],
     turn: h.turn,
     trick: h.trick,
-    lastTrick: h.lastTrick,
-    opponentsPoints: h.opponentsPoints,
+    lastTrick: h.trick.length === 0 ? h.lastTrick : null,
+    opponentsPoints: state.phase === 'hand' ? null : h.opponentsPoints,
     warnings: h.warnings,
     pendingWarningLoss: h.pendingWarningLoss,
   };
