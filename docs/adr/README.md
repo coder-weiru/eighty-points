@@ -11,14 +11,14 @@ Each file records one decision: the context, what was decided, and what follows 
 | [0005](0005-typescript-shared-rules-engine.md) | TypeScript with a pure, shared rules engine | Accepted |
 | [0006](0006-no-accounts-device-tokens.md) | No accounts in v1: names, device tokens, invite links | Accepted |
 | [0007](0007-app-enforces-rules.md) | The app enforces every rule call | Accepted |
-| [0008](0008-monorepo-layout.md) | Monorepo with pnpm workspaces | Proposed |
+| [0008](0008-monorepo-layout.md) | Monorepo with pnpm workspaces | Accepted |
 | [0009](0009-client-framework-card-rendering.md) | React client with DOM/CSS cards | Superseded by 0016 |
-| [0010](0010-message-protocol.md) | Typed message protocol with per-seat snapshots | Proposed |
-| [0011](0011-shuffle-randomness.md) | Secure shuffle with a stored seed | Proposed |
-| [0012](0012-timeouts-disconnects.md) | Timeouts and disconnects | Proposed |
-| [0013](0013-testing-strategy.md) | Testing strategy for the rules engine | Proposed |
-| [0014](0014-configurable-house-rules.md) | Configurable house rules per table | Proposed |
-| [0015](0015-deployment-environments.md) | Deployment and environments | Proposed |
+| [0010](0010-message-protocol.md) | Typed message protocol with per-seat snapshots | Accepted |
+| [0011](0011-shuffle-randomness.md) | Secure shuffle with a stored seed | Accepted |
+| [0012](0012-timeouts-disconnects.md) | Timeouts and disconnects | Accepted |
+| [0013](0013-testing-strategy.md) | Testing strategy for the rules engine | Accepted |
+| [0014](0014-configurable-house-rules.md) | Configurable house rules per table | Accepted |
+| [0015](0015-deployment-environments.md) | Deployment and environments | Accepted |
 | [0016](0016-expo-react-native-client.md) | Native phone app with Expo (React Native), free distribution first | Accepted |
 
 New ADRs copy [template.md](template.md) and take the next number. An accepted ADR is not edited to change its decision; a new ADR supersedes it.
