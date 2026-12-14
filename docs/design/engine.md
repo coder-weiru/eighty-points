@@ -92,7 +92,7 @@ DRAWING --(all 100 drawn)--> BOTTOM --(bury)--> PLAYING --(25 tricks)--> SCORED
 
 ### Phase DRAWING
 
-- `HandStarted { seed, level, firstDrawSeat, hostSeat | null }` starts a hand. The deck order comes from `shuffle(seed)` (Fisher-Yates with a seeded generator, ADR 0011). Cards 0 to 99 are drawn; cards 100 to 107 are the bottom. In the first hand, `firstDrawSeat` is picked at random from the same seed, like a dice roll at the table. In later hands the host draws first (assumed).
+- `HandStarted { seed, level, firstDrawSeat, hostSeat | null }` starts a hand. The deck order comes from `shuffle(seed)` (Fisher-Yates with a seeded generator, ADR 0011). Cards 0 to 99 are drawn; cards 100 to 107 are the bottom. In the first hand, `firstDrawSeat` is picked at random from the same seed, like a dice roll at the table. In later hands the host draws first.
 - `CardDrawn { seat, cardId }` is emitted by the server's timer, one at a time, seat order counter-clockwise from `firstDrawSeat`.
 - First hand only: the first seat to draw a 2 becomes host (`HostAssigned`).
 - Declarations, allowed any time during the draw:
@@ -199,4 +199,3 @@ Per ADR 0013:
 ## Open questions
 
 1. In the King suit, and in plain suits where 2 is not the level, does A-A-2-2 connect as the spec says, including A-A-2-2-3-3? The design treats suits as cycles.
-2. In hands after the first, does the host draw first, or is the first drawer picked at random each hand?
