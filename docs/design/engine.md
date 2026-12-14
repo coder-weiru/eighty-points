@@ -102,7 +102,7 @@ DRAWING --(all 100 drawn)--> BOTTOM --(bury)--> PLAYING --(25 tricks)--> SCORED
   - A pair declaration is final.
   - `Strengthen { seat, cardId }`: the original single declarer adds an identical card in response to an overturn attempt. An overturn attempt pauses the draw and asks the original declarer to strengthen or pass (`StrengthenPassed`). If they strengthen, the overturn is rejected and the call becomes a locked pair. If they pass, the overturn stands. At a real table this window lasts until the next card is drawn; in the app the draw waits for the answer.
   - Jokers can never declare.
-- **Final call:** after the last card is drawn, every seat is asked whether it wants to declare or overturn. The hand moves on only when all four have passed (`FinalCallPassed`) or a declaration has locked the suit.
+- **Final call:** after the last card is drawn, every seat is asked once whether it wants to declare or overturn. Each seat gets exactly one turn: passing, declaring or overturning uses it, and earlier passes stand. The hand moves on when all four seats have used their turn or a declaration has locked the suit (the original declarer may still answer an overturn with Strengthen).
 - At the end of the draw (after the final call) with no declaration: `BottomRevealed`. The first level card in bottom order sets the King suit; with none, the highest-strength card's suit (first shown on a tie). Jokers in the bottom are skipped for this.
 
 ### Phase BOTTOM

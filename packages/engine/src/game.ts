@@ -259,7 +259,7 @@ export function apply(state: GameState, event: Event): GameState {
         declaration: { seat: event.seat, cardIds: event.cardIds, locked: event.cardIds.length === 2 },
         declaredSeats: [...h.declaredSeats, event.seat],
         kingSuit: first.kind === 'normal' ? first.suit : h.kingSuit,
-        finalCallPassed: [],
+        finalCallPassed: usedTurn(h, event.seat),
       }));
     }
     case 'OverturnRequested':
@@ -267,7 +267,7 @@ export function apply(state: GameState, event: Event): GameState {
         ...h,
         pendingOverturn: { seat: event.seat, cardIds: event.cardIds },
         declaredSeats: [...h.declaredSeats, event.seat],
-        finalCallPassed: [],
+        finalCallPassed: usedTurn(h, event.seat),
       }));
     case 'Strengthened':
       return mapHand(state, (h) => ({
@@ -416,6 +416,9 @@ export function decide(state: GameState, action: Action): Decision {
     case 'declare': {
       if (h.phase !== 'drawing' && h.phase !== 'finalCall') return err('NOT_NOW', 'You can only declare during the draw.');
       if (h.pendingOverturn) return err('WAITING', 'Waiting for the declarer to answer.');
+      if (h.phase === 'finalCall' && h.finalCallPassed.includes(action.seat)) {
+        return err('ALREADY_PASSED', 'You have had your one turn in the last call.');
+      }
       const ids = action.cardIds;
       if (ids.length !== 1 && ids.length !== 2) return err('BAD_DECLARE', 'Declare with one or two cards.');
       if (!holdsAll(h.hands[action.seat], ids)) return err('NOT_IN_HAND', 'That card is not in your hand.');
@@ -448,7 +451,7 @@ export function decide(state: GameState, action: Action): Decision {
         return err('NOT_MATCHING', 'Strengthen with the identical card.');
       }
       emit({ type: 'Strengthened', seat: action.seat, cardId: action.cardId });
-      if (s.hand!.phase === 'finalCall') finishDraw(s, emit);
+      finishLastCallIfDone(s, emit);
       return result();
     }
 
@@ -456,13 +459,13 @@ export function decide(state: GameState, action: Action): Decision {
       if (h.pendingOverturn) {
         if (h.declaration?.seat !== action.seat) return err('NOT_YOU', 'Waiting for the declarer to answer.');
         emit({ type: 'StrengthenPassed', seat: action.seat });
-        if (s.hand!.phase === 'finalCall') finishDraw(s, emit);
+        finishLastCallIfDone(s, emit);
         return result();
       }
       if (h.phase !== 'finalCall') return err('NOT_NOW', 'Nothing to pass.');
       if (h.finalCallPassed.includes(action.seat)) return err('ALREADY_PASSED', 'You have already passed.');
       emit({ type: 'FinalCallPassed', seat: action.seat });
-      if (s.hand!.finalCallPassed.length === 4) finishDraw(s, emit);
+      finishLastCallIfDone(s, emit);
       return result();
     }
 
@@ -499,6 +502,19 @@ export function decide(state: GameState, action: Action): Decision {
       return result();
     }
   }
+}
+
+/**
+ * In the last call each seat gets exactly one turn (pass, declare or overturn).
+ * A declaration or overturn there uses up that seat's turn; earlier passes stand.
+ */
+function usedTurn(h: HandState, seat: Seat): Seat[] {
+  return h.phase === 'finalCall' && !h.finalCallPassed.includes(seat) ? [...h.finalCallPassed, seat] : h.finalCallPassed;
+}
+
+function finishLastCallIfDone(s: GameState, emit: (e: Event) => void): void {
+  const h = s.hand!;
+  if (h.phase === 'finalCall' && !h.pendingOverturn && (h.declaration?.locked || h.finalCallPassed.length === 4)) finishDraw(s, emit);
 }
 
 /** Ends the draw: fixes the host and the King suit, then hands the bottom to the host. */

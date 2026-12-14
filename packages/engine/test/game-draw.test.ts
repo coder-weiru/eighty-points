@@ -92,6 +92,22 @@ describe('Last call and the bottom (SPEC: The bottom)', () => {
     expect(h.hands[h.hostSeat!]).toHaveLength(33);
   });
 
+  it('gives each player one turn in the last call: a late declaration does not reopen it', () => {
+    let s = act(initialGame(), { type: 'startHand', seed: SEED }).state;
+    while (s.hand!.drawn < 100) s = act(s, { type: 'drawNext' }).state;
+    const h = s.hand!;
+    s = { ...s, hand: { ...h, level: 2, declaration: null, hands: [ids('D2'), ids('H2'), [], []] as typeof h.hands } };
+    s = act(s, { type: 'pass', seat: 0 }).state;
+    s = act(s, { type: 'declare', seat: 1, cardIds: ids('H2') }).state;
+    expect(s.hand!.phase).toBe('finalCall');
+    expect(refused(s, { type: 'declare', seat: 0, cardIds: ids('D2') })).toBe('ALREADY_PASSED');
+    expect(refused(s, { type: 'pass', seat: 1 })).toBe('ALREADY_PASSED');
+    s = act(s, { type: 'pass', seat: 2 }).state;
+    s = act(s, { type: 'pass', seat: 3 }).state;
+    expect(s.hand!.phase).toBe('bottom');
+    expect(s.hand!.kingSuit).toBe('H');
+  });
+
   it('sets the suit from the first level card in the bottom, else the highest card', () => {
     expect(suitFromBottom(ids('H9', 'D2', 'C2', 'SA', 'H3', 'H4', 'H5', 'H6'), 2)).toBe('D');
     expect(suitFromBottom(ids('H9', 'DK', 'CA', "SA'", 'BJK', 'H4', 'H5', 'H6'), 2)).toBe('C');
