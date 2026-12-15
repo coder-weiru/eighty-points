@@ -25,3 +25,14 @@ describe('announcements', () => {
     expect(announcement(pending, stood)).toBeNull();
   });
 });
+
+describe('nudges', () => {
+  it('teases the slow player by name, with Christmas lines in the Christmas look', async () => {
+    const { nudgeLine } = await import('../src/lib/announce');
+    expect(nudgeLine('Wei', 0, false)).toBe('Wake up, Wei! Are you still playing?');
+    expect(nudgeLine('Wei', 0, true)).toContain('Santa');
+    const lines = new Set(Array.from({ length: 9 }, (_, i) => nudgeLine('Wei', i, true)));
+    expect(lines.size).toBe(9);
+    for (const l of lines) expect(l).toContain('Wei');
+  });
+});

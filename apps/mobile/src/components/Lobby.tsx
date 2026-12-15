@@ -46,6 +46,7 @@ export function Lobby({ table, me, isCreator, send }: Props) {
     setDraft(null);
   };
   const mine = table.seats[me]?.figure ?? null;
+  const figureName = mine ? FIGURE_INFO[mine].name : 'your figure';
   const takenBy = new Map(table.seats.filter((s) => s.seat !== me && s.figure).map((s) => [s.figure!, s.name ?? '']));
 
   const place = { bottom: styles.bottom, top: styles.top, left: styles.left, right: styles.right };
@@ -91,18 +92,19 @@ export function Lobby({ table, me, isCreator, send }: Props) {
         <View style={styles.nameRow}>
           <TextInput
             style={styles.nameInput}
-            value={draft ?? ''}
+            value={draft ?? table.seats[me]?.name ?? ''}
             onChangeText={setDraft}
-            placeholder={table.seats[me]?.name ?? 'Your name'}
+            selectTextOnFocus
+            placeholder={figureName}
             placeholderTextColor="#8a9"
             maxLength={24}
             autoCapitalize="words"
             onSubmitEditing={rename}
-            accessibilityLabel="Your name. Leave empty to go by your figure's name."
+            accessibilityLabel="Your name. Tap to change it, or clear it to go by your figure's name."
           />
-          {draft !== null && <Button small title="Save" onPress={rename} />}
+          {draft !== null && draft.trim() !== (table.seats[me]?.name ?? '') && <Button small title="Save" onPress={rename} />}
         </View>
-        <Text style={styles.nameHint}>Leave it empty to go by your figure's name.</Text>
+        <Text style={styles.nameHint}>✏️ Tap your name to change it. Clear it to go back to {figureName}.</Text>
         <Text style={styles.option}>Pick your figure</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.figures}>
           {FIGURES.map((f) => {
