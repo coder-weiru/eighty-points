@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { botAction, replay, type Action, type Seat } from '@eighty-points/engine';
 import { CLOSE } from '@eighty-points/protocol';
-import { DRAW_INTERVAL_MS, Room } from '../src/room.js';
+import { DRAW_INTERVAL_MS, RETENTION_MS, Room } from '../src/room.js';
 import { newCode, CODE_PATTERN } from '../src/codes.js';
 import { FakeHost, fullTable, runDraw, send, token } from './fakes.js';
 
@@ -211,6 +211,25 @@ describe('Names', () => {
     await send(room, b, { t: 'rename', name: '' });
     expect(names()[1]).toBe('Owl');
     expect(room.preview()!.names).toEqual(['Bear', 'Owl', null, null]);
+  });
+});
+
+describe('Retention', () => {
+  it('deletes an abandoned table a year after it ended, and keeps games in progress', async () => {
+    const { host, room, conns } = await fullTable();
+    await send(room, conns[0]!, { t: 'start' });
+    expect(host.alarmMs).toBe(DRAW_INTERVAL_MS);
+    host.clock += 200;
+    await send(room, conns[0]!, { t: 'abandon' });
+    expect(host.alarmMs).toBe(RETENTION_MS);
+    host.clock += RETENTION_MS - 1000;
+    room.alarm();
+    expect(host.deleted).toBe(false);
+    host.clock += 1000;
+    room.alarm();
+    expect(host.deleted).toBe(true);
+    expect(room.preview()).toBeNull();
+    expect(conns[1]!.closed).not.toBeNull();
   });
 });
 

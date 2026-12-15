@@ -38,7 +38,7 @@ CREATE TABLE secrets(hand INTEGER PRIMARY KEY, seed BLOB);        -- never sent 
 
 - The in-memory `GameState` is rebuilt from `events` when the object starts (after eviction or hibernation), then kept in memory.
 - Every write is `INSERT` of events plus a `meta` update in one transaction (`ctx.storage.transactionSync`).
-- A finished game stays readable for 30 days for replays, then an alarm deletes the room's storage.
+- A finished or abandoned game stays readable for 1 year, then an alarm deletes the room's data. A table that never started is deleted 1 year after it was made. Games in progress are kept.
 
 ## Connection lifecycle
 
@@ -70,7 +70,7 @@ A Durable Object has one alarm at a time. The room keeps a small queue of due ta
 | --- | --- | --- |
 | Draw next card | every 750 ms while drawing | Emits `CardDrawn` for the next seat. |
 | Turn nudge | 30 s after a turn starts | Sends a nudge flag in the view (no auto-play). |
-| Storage cleanup | 30 days after the game ends | Deletes the room's data. |
+| Storage cleanup | 1 year after the game ends (or after creation, if it never started) | Deletes the room's data. |
 
 **Pausing:** if any seat disconnects while drawing, the draw timer stops and resumes when all four are back (proposed ADR 0012). During play the table simply waits.
 

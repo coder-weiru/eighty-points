@@ -18,6 +18,8 @@ export const DRAW_INTERVAL_MS = 750;
 export const BOT_DELAY_MS = 900;
 const BOT_NAMES = ['Bolt', 'Gizmo', 'Sprocket', 'Widget'] as const;
 export const RATE_LIMIT_PER_SECOND = 20;
+/** A finished, abandoned or never-started table is deleted this long after it ended (or was created). */
+export const RETENTION_MS = 365 * 24 * 60 * 60 * 1000;
 
 export type RoomMeta = {
   code: string;
@@ -25,6 +27,8 @@ export type RoomMeta = {
   status: TableStatus;
   creatorSeat: Seat;
   warningLimit: 0 | 1 | 2;
+  /** When the game finished or was abandoned. */
+  endedAt?: number;
 };
 
 export type SeatRecord = { seat: Seat; name: string; tokenHash: string; joinedAt: number; figure?: Figure | null; bot?: boolean };
@@ -54,6 +58,8 @@ export interface RoomHost {
   /** Open sockets, including ones restored after hibernation. */
   conns(): Conn[];
   setSeat(conn: Conn, seat: Seat): void;
+  /** Deletes everything this table stored. */
+  deleteAll(): void;
   /** Schedules alarm() after ms, or cancels it with null. */
   setAlarm(ms: number | null): void;
   now(): number;
@@ -99,6 +105,7 @@ export class Room {
       this.host.storage.setMeta(this.meta!);
       this.host.storage.putSeat(record);
     });
+    this.schedule();
     return true;
   }
 
@@ -128,8 +135,10 @@ export class Room {
     this.broadcast();
   }
 
-  /** The timer: bots move first, then the draw goes on. */
+  /** The timer: bots move first, then the draw goes on. A table past its retention is deleted. */
   alarm(): void {
+    const expires = this.expiresAt();
+    if (expires !== null && this.host.now() >= expires) return this.purge();
     const bot = this.botMove();
     if (bot) this.act(bot);
     else if (this.canDraw()) this.act({ type: 'drawNext' });
@@ -241,7 +250,7 @@ export class Room {
         const next: TableStatus = msg.t === 'pause' ? 'paused' : msg.t === 'resume' ? 'playing' : 'abandoned';
         const allowed = msg.t === 'pause' ? meta.status === 'playing' : msg.t === 'resume' ? meta.status === 'paused' : meta.status !== 'over';
         if (!allowed) return this.error(conn, 'NOT_NOW', 'Not now.', msg.rid);
-        this.setMeta({ ...meta, status: next });
+        this.setMeta({ ...meta, status: next, ...(next === 'abandoned' ? { endedAt: this.host.now() } : {}) });
         this.broadcast();
         this.schedule();
         return;
@@ -279,7 +288,7 @@ export class Room {
     if (events.length === 0) return;
     const before = this.game!;
     const after = events.reduce(apply, before);
-    const meta = after.phase === 'over' ? { ...this.meta!, status: 'over' as const } : null;
+    const meta = after.phase === 'over' ? { ...this.meta!, status: 'over' as const, endedAt: this.host.now() } : null;
     this.host.storage.transaction(() => {
       this.host.storage.appendEvents(events);
       if (meta) this.host.storage.setMeta(meta);
@@ -312,7 +321,26 @@ export class Room {
   }
 
   private schedule(): void {
-    this.host.setAlarm(this.botMove() ? BOT_DELAY_MS : this.canDraw() ? DRAW_INTERVAL_MS : null);
+    const expires = this.expiresAt();
+    this.host.setAlarm(this.botMove() ? BOT_DELAY_MS : this.canDraw() ? DRAW_INTERVAL_MS : expires === null ? null : Math.max(0, expires - this.host.now()));
+  }
+
+  /** When this table's data should be deleted: a year after it ended, or after it was made if it never started. */
+  private expiresAt(): number | null {
+    const m = this.meta;
+    if (!m) return null;
+    if (m.status === 'over' || m.status === 'abandoned') return (m.endedAt ?? m.createdAt) + RETENTION_MS;
+    if (m.status === 'lobby') return m.createdAt + RETENTION_MS;
+    return null;
+  }
+
+  private purge(): void {
+    for (const c of this.host.conns()) c.close(CLOSE.UNAUTHORIZED, 'Table expired');
+    this.host.deleteAll();
+    this.meta = null;
+    this.seats.clear();
+    this.game = null;
+    this.host.setAlarm(null);
   }
 
   // ---- seats ----

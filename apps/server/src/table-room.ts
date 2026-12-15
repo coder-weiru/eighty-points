@@ -63,6 +63,11 @@ export class TableRoom extends DurableObject<Env> {
         const ws = ctx.getWebSockets().find((w) => this.conns.get(w) === conn);
         ws?.serializeAttachment({ seat } satisfies Attachment);
       },
+      // Rows only: the empty tables stay, so the code could be used again.
+      deleteAll: () => {
+        sql.exec(`DELETE FROM events; DELETE FROM seats; DELETE FROM meta;`);
+        void ctx.storage.deleteAlarm();
+      },
       setAlarm: (ms) => {
         if (ms === null) void ctx.storage.deleteAlarm();
         else void ctx.storage.setAlarm(Date.now() + ms);
