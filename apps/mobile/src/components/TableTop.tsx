@@ -1,5 +1,5 @@
 import { useFestive } from '../lib/theme';
-import { ClothSnowflakes, HollyWreath } from './festive';
+import { ChristmasCloth, LaceBobbles } from './festive';
 import { Circle, Defs, G, Path, RadialGradient, Stop, Svg } from 'react-native-svg';
 
 /** Scalloped edge of a round cloth: `n` bumps around a circle of radius r centred at c. */
@@ -57,7 +57,8 @@ export function TableTop({ size }: { size: number }) {
       {/* The cloth: lace edge, burgundy field, gold embroidery. */}
       <Path d={scallops(c, 74, 30, 6.5)} fill={festive ? '#ffffff' : '#efe3c6'} />
       <Path d={scallops(c, 74, 30, 6.5)} fill="none" stroke="#cdbb93" strokeWidth={0.8} />
-      <G fill="#d8c8a2">
+      {festive && <LaceBobbles c={c} r={78} n={30} />}
+      <G fill="#d8c8a2" fillOpacity={festive ? 0 : 1}>
         {Array.from({ length: 30 }, (_, i) => {
           const a = ((i + 0.5) / 30) * Math.PI * 2;
           return <Circle key={i} cx={c + 76 * Math.cos(a)} cy={c + 76 * Math.sin(a)} r={1.4} />;
@@ -66,8 +67,7 @@ export function TableTop({ size }: { size: number }) {
       <Circle cx={c} cy={c} r={70} fill="url(#cloth)" />
       <Circle cx={c} cy={c} r={64} fill="none" stroke="#d9a845" strokeWidth={1.2} strokeOpacity={0.75} />
       <Circle cx={c} cy={c} r={61} fill="none" stroke="#d9a845" strokeWidth={0.6} strokeDasharray="2 2.5" strokeOpacity={0.6} />
-      {festive && <ClothSnowflakes c={c} r={58} />}
-      {festive && <HollyWreath c={c} r={64} />}
+      {festive && <ChristmasCloth c={c} r={70} />}
       <G fill="#d9a845" fillOpacity={festive ? 0 : 0.55}>
         {Array.from({ length: 16 }, (_, i) => {
           const a = (i / 16) * Math.PI * 2;

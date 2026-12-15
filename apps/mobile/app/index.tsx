@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../src/components/Button';
 import { Card } from '../src/components/Card';
 import { Felt } from '../src/components/Felt';
 import { Lights } from '../src/components/festive';
-import { inSeason, setLook, useFestive } from '../src/lib/theme';
+import { autoTheme, setThemeChoice, THEMES, useFestive, useThemeChoice, useThemeId } from '../src/lib/theme';
 import { createTable, normalizeCode } from '../src/lib/api';
 import { tablePath } from '../src/lib/config';
 import { deviceToken, savedTables, saveTable, type SavedTable } from '../src/lib/storage';
@@ -21,6 +21,10 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [recent, setRecent] = useState<SavedTable[]>([]);
   const festive = useFestive();
+  const choice = useThemeChoice();
+  const themeId = useThemeId();
+  const [picking, setPicking] = useState(false);
+  const themeLabel = choice === 'auto' ? `Auto (${THEMES.find((t) => t.id === themeId)!.name})` : THEMES.find((t) => t.id === choice)!.name;
   const { width } = useWindowDimensions();
 
   useEffect(() => {
@@ -66,12 +70,28 @@ export default function Home() {
           </View>
           <Text style={styles.title}>80 Points</Text>
           <Text style={styles.subtitle}>{festive ? 'Merry Christmas! ' : ''}The card game for four friends, two teams and one King suit.</Text>
-          {inSeason(new Date()) && (
-            <View style={styles.lookRow}>
-              <Text style={styles.lookText}>🎄 Christmas look</Text>
-              <Switch value={festive} onValueChange={(on) => setLook(on ? 'christmas' : 'classic')} trackColor={{ true: '#d62f3a', false: '#667' }} thumbColor="#ffffff" accessibilityLabel="Christmas look" />
-            </View>
-          )}
+          <View style={styles.themeWrap}>
+            <Pressable style={styles.themeButton} onPress={() => setPicking((p) => !p)} accessibilityRole="button" accessibilityLabel={`Theme: ${themeLabel}. Change theme`}>
+              <Text style={styles.themeButtonText}>🎨 Theme: {themeLabel}  {picking ? '▴' : '▾'}</Text>
+            </Pressable>
+            {picking && (
+              <View style={styles.themeOptions}>
+                {[{ id: 'auto' as const, name: `Auto (${THEMES.find((t) => t.id === autoTheme(new Date()))!.name})`, emoji: '✨' }, ...THEMES].map((t) => (
+                  <Pressable
+                    key={t.id}
+                    style={[styles.themeChip, choice === t.id && styles.themeChipOn]}
+                    onPress={() => { setThemeChoice(t.id); setPicking(false); }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: choice === t.id }}
+                    accessibilityLabel={t.name}
+                  >
+                    <Text style={[styles.themeChipText, choice === t.id && styles.themeChipTextOn]}>{t.emoji} {t.name}</Text>
+                  </Pressable>
+                ))}
+                <Text style={styles.hint}>More themes are coming. Auto picks the seasonal one when there is one.</Text>
+              </View>
+            )}
+          </View>
 
           <View style={styles.panel}>
             <Text style={styles.label}>Your name</Text>
@@ -138,8 +158,14 @@ const styles = StyleSheet.create({
   resumeMain: { flex: 1, flexDirection: 'row', justifyContent: 'space-between' },
   historyLink: { color: colors.gold, fontWeight: '800' },
   hint: { color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: -4 },
-  lookRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
-  lookText: { color: colors.white, fontWeight: '700', fontSize: 15 },
+  themeWrap: { alignItems: 'center', gap: 8 },
+  themeButton: { backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
+  themeButtonText: { color: colors.white, fontWeight: '800', fontSize: 15 },
+  themeOptions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: radius + 4, padding: 12 },
+  themeChip: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1.5, borderColor: 'transparent' },
+  themeChipOn: { backgroundColor: colors.paper, borderColor: colors.gold },
+  themeChipText: { color: colors.white, fontWeight: '700' },
+  themeChipTextOn: { color: colors.ink },
   resumeCode: { color: colors.white, fontWeight: '800', letterSpacing: 2, fontSize: 16 },
   resumeName: { color: 'rgba(255,255,255,0.75)' },
 });
