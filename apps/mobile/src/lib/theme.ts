@@ -1,48 +1,49 @@
 /**
- * The look of the app: classic, or Christmas. Christmas is on by default during the season (Dec 1 to Jan 6) and
- * can be turned off on the home screen; that choice is saved per phone for the current season only, so the
- * decorations always come down after Jan 6.
+ * The app's theme. A player picks one on the home screen; until they do, "Auto" is used, which means the
+ * seasonal theme when one is in season (Christmas from Dec 1 to Jan 6) and Classic otherwise. The choice is
+ * saved per phone. To add a theme: add it to THEMES, then read `useThemeId()` where its art differs.
  */
 import { useSyncExternalStore } from 'react';
 import { getItem, setItem } from './storage';
+import { isTheme, resolveTheme, type ThemeChoice, type ThemeId } from './themes';
 
-export type Look = 'classic' | 'christmas';
-const KEY = 'look';
+export * from './themes';
 
-/** Christmas season: Dec 1 to Jan 6. */
-export function inSeason(d: Date): boolean {
-  const m = d.getMonth();
-  return m === 11 || (m === 0 && d.getDate() <= 6);
-}
+const KEY = 'theme';
 
-/** The year the current season started in (Jan 1–6 belongs to the previous December). */
-const seasonYear = (d: Date) => (d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear());
-
-let current: Look = inSeason(new Date()) ? 'christmas' : 'classic';
+let choice: ThemeChoice = 'auto';
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
 
-void getItem(KEY).then((v) => {
-  const now = new Date();
-  const [look, year] = (v ?? '').split(':');
-  if (inSeason(now) && Number(year) === seasonYear(now) && (look === 'classic' || look === 'christmas')) {
-    current = look;
-    emit();
-  }
-}).catch(() => {});
+void getItem(KEY)
+  .then((v) => {
+    if (v === 'auto' || isTheme(v)) {
+      choice = v;
+      emit();
+    }
+  })
+  .catch(() => {});
 
-export function setLook(look: Look): void {
-  current = look;
+export function setThemeChoice(next: ThemeChoice): void {
+  choice = next;
   emit();
-  void setItem(KEY, `${look}:${seasonYear(new Date())}`).catch(() => {});
+  void setItem(KEY, next).catch(() => {});
 }
 
-export function useLook(): Look {
-  return useSyncExternalStore(
-    (l) => { listeners.add(l); return () => listeners.delete(l); },
-    () => current,
-    () => current,
-  );
+/** The player's choice, including "auto". */
+export function useThemeChoice(): ThemeChoice {
+  return useSyncExternalStore(subscribe, () => choice, () => choice);
 }
 
-export const useFestive = () => useLook() === 'christmas';
+/** The theme to draw now. */
+export function useThemeId(): ThemeId {
+  return resolveTheme(useThemeChoice(), new Date());
+}
+
+export const useFestive = () => useThemeId() === 'christmas';
