@@ -8,8 +8,8 @@ import {
   type Action, type Event, type GameState, type Seat,
 } from '@eighty-points/engine';
 import {
-  CLOSE, FIGURES, PROTOCOL_VERSION, parseClientMessage, publicEvent,
-  type ClientMessage, type ErrorCode, type Figure, type PublicEvent, type ServerMessage, type TableStatus, type TableView,
+  CLOSE, FIGURES, PROTOCOL_VERSION, historyEvent, parseClientMessage, publicEvent,
+  type ClientMessage, type ErrorCode, type Figure, type PublicEvent, type ServerMessage, type TableHistory, type TableStatus, type TableView,
 } from '@eighty-points/protocol';
 
 /** One card every 0.75 s (about 75 s for the draw), slow enough to notice a level card and call it. */
@@ -107,6 +107,30 @@ export class Room {
     });
     this.schedule();
     return true;
+  }
+
+  /**
+   * The finished hands of this table for one seated player (the token proves the seat), or null.
+   * Events after the last scored hand are left out, so the hand being played stays hidden.
+   */
+  async history(token: string): Promise<TableHistory | null> {
+    if (!this.meta || !token) return null;
+    const tokenHash = await this.host.sha256(token);
+    const record = [...this.seats.values()].find((r) => !r.bot && r.tokenHash === tokenHash);
+    if (!record) return null;
+    const all = this.host.storage.loadEvents();
+    let end = 0;
+    all.forEach((e, i) => { if (e.type === 'HandScored' || e.type === 'GameWon') end = i + 1; });
+    return {
+      code: this.meta.code,
+      you: record.seat,
+      status: this.meta.status,
+      seats: SEATS.map((s) => {
+        const r = this.seats.get(s);
+        return { seat: s, name: this.nameOf(s), figure: r?.figure ?? null, ...(r?.bot ? { bot: true } : {}) };
+      }),
+      events: all.slice(0, end).map((e) => historyEvent(e, record.seat)),
+    };
   }
 
   /** Lobby preview for the invite page. */

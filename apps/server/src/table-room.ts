@@ -87,6 +87,11 @@ export class TableRoom extends DurableObject<Env> {
   }
 
   /** RPC from the Worker. */
+  history(token: string) {
+    return this.room.history(token);
+  }
+
+  /** RPC from the Worker. */
   preview() {
     return this.room.preview();
   }

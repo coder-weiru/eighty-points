@@ -24,6 +24,7 @@ Hosts tables. One Durable Object (`TableRoom`) per table runs the rules engine, 
 | `POST /api/tables` | Body `{ name, token }` (the phone's own device token). Picks a code, calls `TableRoom.init(code, name, token)`, returns `{ code, seat: 0 }`. |
 | `GET /api/tables/:code` | Lobby preview: names in seats, whether it has room. 404 if the code is unknown. |
 | `GET /api/tables/:code/ws` | WebSocket upgrade, forwarded to the room. |
+| `GET /api/tables/:code/history` | Header `Authorization: Bearer <token>`. For a player seated at the table: seats plus the events of every finished hand, filtered by `historyEvent` (other seats' draws stay hidden, and the bottom shows only in the hand result, as it does at the table; trick points, level and King suit are shown). Events after the last scored hand are left out. 404 for anyone else. The app's History screen, replay and JSON export use it. |
 | `GET /t/:code` | The invite landing page (see the invites design). |
 | `GET /*` | The web fallback build (Expo web export) as static assets. |
 

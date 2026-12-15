@@ -91,10 +91,15 @@ export default function Home() {
             <View style={styles.panel}>
               <Text style={styles.label}>Your tables</Text>
               {recent.map((item) => (
-                <Pressable key={item.code} style={styles.resume} onPress={() => router.push(tablePath(item.code))} accessibilityRole="button" accessibilityLabel={`Resume table ${item.code}${item.name ? ` as ${item.name}` : ''}`}>
-                  <Text style={styles.resumeCode}>{item.code.slice(0, 3)} {item.code.slice(3)}</Text>
-                  <Text style={styles.resumeName}>{item.name ? `as ${item.name}` : 'Resume'}  ›</Text>
-                </Pressable>
+                <View key={item.code} style={styles.resume}>
+                  <Pressable style={styles.resumeMain} onPress={() => router.push(tablePath(item.code))} accessibilityRole="button" accessibilityLabel={`Resume table ${item.code}${item.name ? ` as ${item.name}` : ''}`}>
+                    <Text style={styles.resumeCode}>{item.code.slice(0, 3)} {item.code.slice(3)}</Text>
+                    <Text style={styles.resumeName}>{item.name ? `as ${item.name}` : 'Resume'}  ›</Text>
+                  </Pressable>
+                  <Pressable onPress={() => router.push(`/history/${item.code}`)} accessibilityRole="button" accessibilityLabel={`History of table ${item.code}`} hitSlop={8}>
+                    <Text style={styles.historyLink}>History</Text>
+                  </Pressable>
+                </View>
               ))}
             </View>
           )}
@@ -117,7 +122,9 @@ const styles = StyleSheet.create({
   joinRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   codeInput: { flex: 1, minWidth: 0, width: 0, letterSpacing: 3, fontWeight: '700' },
   error: { color: '#ffd7d4', fontWeight: '700', textAlign: 'center' },
-  resume: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' },
+  resume: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' },
+  resumeMain: { flex: 1, flexDirection: 'row', justifyContent: 'space-between' },
+  historyLink: { color: colors.gold, fontWeight: '800' },
   resumeCode: { color: colors.white, fontWeight: '800', letterSpacing: 2, fontSize: 16 },
   resumeName: { color: 'rgba(255,255,255,0.75)' },
 });
