@@ -105,7 +105,7 @@ export class Room {
   /** Lobby preview for the invite page. */
   preview(): { code: string; status: TableStatus; names: (string | null)[]; open: boolean } | null {
     if (!this.meta) return null;
-    const names = SEATS.map((s) => this.seats.get(s)?.name ?? null);
+    const names = SEATS.map((s) => this.nameOf(s));
     return { code: this.meta.code, status: this.meta.status, names, open: this.meta.status === 'lobby' && this.seats.size < 4 };
   }
 
@@ -150,13 +150,12 @@ export class Room {
         this.error(conn, 'UNAUTHORIZED', 'This game has already started.', msg.rid);
         return conn.close(CLOSE.UNAUTHORIZED, 'Game started');
       }
-      if (!msg.name) return this.error(conn, 'BAD_MESSAGE', 'Choose a name to join.', msg.rid);
       const free = SEATS.find((s) => !this.seats.has(s));
       if (free === undefined) {
         this.error(conn, 'TABLE_FULL', 'This table is full.', msg.rid);
         return conn.close(CLOSE.UNAUTHORIZED, 'Table full');
       }
-      record = { seat: free, name: msg.name, tokenHash, joinedAt: this.host.now(), figure: this.freeFigure() };
+      record = { seat: free, name: msg.name ?? '', tokenHash, joinedAt: this.host.now(), figure: this.freeFigure() };
       this.seats.set(free, record);
       this.host.storage.putSeat(record);
     }
@@ -184,6 +183,12 @@ export class Room {
         if (meta.status !== 'lobby') return this.error(conn, 'NOT_NOW', 'Seats are fixed once the game starts.', msg.rid);
         if (this.seats.has(msg.seat)) return this.error(conn, 'SEAT_TAKEN', 'That seat is taken.', msg.rid);
         this.moveSeat(seat, msg.seat, conn);
+        return this.broadcast();
+      }
+      case 'rename': {
+        const record = { ...this.seats.get(seat)!, name: msg.name };
+        this.seats.set(seat, record);
+        this.host.storage.putSeat(record);
         return this.broadcast();
       }
       case 'figure': {
@@ -312,6 +317,15 @@ export class Room {
 
   // ---- seats ----
 
+  /** A player's name: the one they typed, or else their figure's name ("Bear"). Null for an empty seat. */
+  private nameOf(seat: Seat): string | null {
+    const r = this.seats.get(seat);
+    if (!r) return null;
+    if (r.name) return r.name;
+    const f = r.figure ?? FIGURES[seat]!;
+    return f[0]!.toUpperCase() + f.slice(1);
+  }
+
   /** Seats a bot in every empty seat. Every bot is a robot, named and coloured by its seat. */
   private addBots(): void {
     const added: SeatRecord[] = [];
@@ -397,7 +411,7 @@ export class Room {
       status: meta.status,
       creatorSeat: meta.creatorSeat,
       warningLimit: meta.warningLimit,
-      seats: SEATS.map((s) => ({ seat: s, name: this.seats.get(s)?.name ?? null, connected: this.connected(s), figure: this.seats.get(s)?.figure ?? null, bot: !!this.seats.get(s)?.bot })),
+      seats: SEATS.map((s) => ({ seat: s, name: this.nameOf(s), connected: this.connected(s), figure: this.seats.get(s)?.figure ?? null, bot: !!this.seats.get(s)?.bot })),
     };
     if (this.game) view.game = viewFor(this.game, seat);
     return view;

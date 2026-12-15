@@ -20,6 +20,8 @@ export const ClientMessage = z.discriminatedUnion('t', [
   z.object({ t: z.literal('hello'), v: z.number().int(), token: z.string().min(16).max(128), name: z.string().trim().min(1).max(24).optional(), ...rid }),
   z.object({ t: z.literal('sit'), seat, ...rid }),
   z.object({ t: z.literal('figure'), figure: z.enum(FIGURES), ...rid }),
+  /** An empty name goes back to the figure's name. */
+  z.object({ t: z.literal('rename'), name: z.string().trim().max(24), ...rid }),
   z.object({ t: z.literal('swap'), a: seat, b: seat, ...rid }),
   z.object({ t: z.literal('addBots'), ...rid }),
   z.object({ t: z.literal('removeBots'), ...rid }),

@@ -27,7 +27,6 @@ export default function Home() {
   }, []);
 
   const newTable = async () => {
-    if (!name.trim()) return setError('Enter your name first.');
     setBusy(true);
     setError(null);
     try {
@@ -45,7 +44,7 @@ export default function Home() {
   const join = async () => {
     const c = normalizeCode(code);
     if (c.length !== 6) return setError('Table codes have 6 characters.');
-    if (name.trim()) await saveTable(c, name.trim());
+    await saveTable(c, name.trim());
     router.push(tablePath(c));
   };
 
@@ -65,7 +64,7 @@ export default function Home() {
 
           <View style={styles.panel}>
             <Text style={styles.label}>Your name</Text>
-            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Name" placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
+            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Your name (optional)" placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
             <Button title={busy ? 'Creating…' : 'New table'} onPress={newTable} disabled={busy} />
           </View>
 
@@ -92,9 +91,9 @@ export default function Home() {
             <View style={styles.panel}>
               <Text style={styles.label}>Your tables</Text>
               {recent.map((item) => (
-                <Pressable key={item.code} style={styles.resume} onPress={() => router.push(tablePath(item.code))} accessibilityRole="button" accessibilityLabel={`Resume table ${item.code} as ${item.name}`}>
+                <Pressable key={item.code} style={styles.resume} onPress={() => router.push(tablePath(item.code))} accessibilityRole="button" accessibilityLabel={`Resume table ${item.code}${item.name ? ` as ${item.name}` : ''}`}>
                   <Text style={styles.resumeCode}>{item.code.slice(0, 3)} {item.code.slice(3)}</Text>
-                  <Text style={styles.resumeName}>as {item.name}  ›</Text>
+                  <Text style={styles.resumeName}>{item.name ? `as ${item.name}` : 'Resume'}  ›</Text>
                 </Pressable>
               ))}
             </View>

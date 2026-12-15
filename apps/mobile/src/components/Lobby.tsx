@@ -2,7 +2,8 @@ import type { Seat } from '@eighty-points/engine';
 import type { TableView } from '@eighty-points/protocol';
 import { useState } from 'react';
 import { FIGURES } from '@eighty-points/protocol';
-import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { saveTable } from '../lib/storage';
 import { inviteLink } from '../lib/config';
 import type { TableConnection } from '../lib/connection';
 import { isPartner, positionOf } from '../lib/seats';
@@ -35,6 +36,14 @@ export function Lobby({ table, me, isCreator, send }: Props) {
     }
     await globalThis.navigator?.clipboard?.writeText(`${text}: ${link}`).catch(() => undefined);
     setCopied(true);
+  };
+  const [draft, setDraft] = useState<string | null>(null);
+  const rename = () => {
+    if (draft === null) return;
+    const name = draft.trim();
+    send({ t: 'rename', name });
+    void saveTable(table.code, name);
+    setDraft(null);
   };
   const mine = table.seats[me]?.figure ?? null;
   const takenBy = new Map(table.seats.filter((s) => s.seat !== me && s.figure).map((s) => [s.figure!, s.name ?? '']));
@@ -78,6 +87,22 @@ export function Lobby({ table, me, isCreator, send }: Props) {
       <Text style={styles.hint}>Your partner sits across from you.</Text>
 
       <View style={styles.picker}>
+        <Text style={styles.option}>Your name</Text>
+        <View style={styles.nameRow}>
+          <TextInput
+            style={styles.nameInput}
+            value={draft ?? ''}
+            onChangeText={setDraft}
+            placeholder={table.seats[me]?.name ?? 'Your name'}
+            placeholderTextColor="#8a9"
+            maxLength={24}
+            autoCapitalize="words"
+            onSubmitEditing={rename}
+            accessibilityLabel="Your name. Leave empty to go by your figure's name."
+          />
+          {draft !== null && <Button small title="Save" onPress={rename} />}
+        </View>
+        <Text style={styles.nameHint}>Leave it empty to go by your figure's name.</Text>
         <Text style={styles.option}>Pick your figure</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.figures}>
           {FIGURES.map((f) => {
@@ -140,6 +165,9 @@ const styles = StyleSheet.create({
   tableTop: { position: 'absolute', top: 117, width: TABLE, height: TABLE, alignItems: 'center', justifyContent: 'center', gap: 2 },
   picker: { gap: 6, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: radius + 4, paddingVertical: 10, paddingHorizontal: 12 },
   figures: { gap: 6, paddingTop: 6 },
+  nameRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  nameInput: { flex: 1, minWidth: 0, backgroundColor: colors.white, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, fontSize: 16 },
+  nameHint: { color: 'rgba(255,255,255,0.7)', fontSize: 12, marginBottom: 6 },
   figureChoice: { alignItems: 'center', paddingHorizontal: 6, paddingTop: 10, paddingBottom: 4, borderRadius: 12, borderWidth: 2, borderColor: 'transparent' },
   figureOn: { borderColor: colors.gold, backgroundColor: 'rgba(242,193,78,0.15)' },
   figureTaken: { opacity: 0.35 },

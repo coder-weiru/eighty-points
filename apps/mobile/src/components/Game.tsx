@@ -224,6 +224,19 @@ function TableArea({ table, me, children }: { table: TableView; me: Seat; childr
           </View>
         );
       })}
+      {/* Me, in the bottom-left corner, clear of the cards played in front of me. */}
+      <View style={[styles.seat, { left: 4, bottom: 0 }]}>
+        <Avatar
+          name={table.seats[me]?.name ?? '?'}
+          label="You"
+          figure={table.seats[me]?.figure}
+          seat={me}
+          team="us"
+          host={t?.hostSeat === me}
+          active={game.phase === 'hand' && !!t && ((t.phase === 'playing' && t.turn === me) || (t.phase === 'bottom' && t.hostSeat === me))}
+          size={40}
+        />
+      </View>
       {drawing && t && <DrawCenter table={table} cx={cx} cy={cy} />}
       {t && !drawing && <TrickArea table={table} me={me} cx={cx} cy={cy} />}
       {children && <View style={styles.overlay}>{children}</View>}

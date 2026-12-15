@@ -23,7 +23,7 @@ export default function TableScreen() {
     void (async () => {
       setToken(await deviceToken());
       const saved = (await savedTables()).find((t) => t.code === code);
-      if (saved) setName(saved.name);
+      if (saved) setName(saved.name); // '' = go by my figure's name
       setLoaded(true);
     })();
   }, [code]);
@@ -32,15 +32,14 @@ export default function TableScreen() {
 
   if (!loaded) return <Centered><ActivityIndicator color={colors.white} /></Centered>;
 
-  if (!name) {
+  if (name === null) {
     return (
       <Centered>
         <View style={styles.panel}>
           <Text style={styles.heading}>Join table {code.slice(0, 3)} {code.slice(3)}</Text>
-          <TextInput style={styles.input} value={draft} onChangeText={setDraft} placeholder="Your name" maxLength={24} autoFocus />
+          <TextInput style={styles.input} value={draft} onChangeText={setDraft} placeholder="Your name (optional)" maxLength={24} autoFocus />
           <Button
             title="Join"
-            disabled={!draft.trim()}
             onPress={() => {
               const n = draft.trim();
               void saveTable(code, n).then(() => setName(n));

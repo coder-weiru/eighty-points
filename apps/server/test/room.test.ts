@@ -190,6 +190,30 @@ describe('Playing', () => {
   });
 });
 
+describe('Names', () => {
+  it('goes by the figure name until a player types their own', async () => {
+    const host = new FakeHost();
+    const room = new Room(host);
+    await room.init('K7QXRM', '', token(0));
+    const a = host.open();
+    await send(room, a, { t: 'hello', v: 1, token: token(0) });
+    const b = host.open();
+    await send(room, b, { t: 'hello', v: 1, token: token(1) });
+    const names = () => a.last('view')!.table.seats.map((s) => s.name);
+    expect(names()).toEqual(['Bear', 'Fox', null, null]);
+    host.clock += 200;
+    await send(room, b, { t: 'figure', figure: 'owl' });
+    expect(names()[1]).toBe('Owl');
+    host.clock += 200;
+    await send(room, b, { t: 'rename', name: '  Lin ' });
+    expect(names()[1]).toBe('Lin');
+    host.clock += 200;
+    await send(room, b, { t: 'rename', name: '' });
+    expect(names()[1]).toBe('Owl');
+    expect(room.preview()!.names).toEqual(['Bear', 'Owl', null, null]);
+  });
+});
+
 describe('Bots', () => {
   it('fills the empty seats with bots that play a whole hand with the people', async () => {
     const host = new FakeHost();
