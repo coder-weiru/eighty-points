@@ -6,12 +6,12 @@ import { Platform } from 'react-native';
 const TOKEN_KEY = 'device_token';
 const TABLES_KEY = 'tables';
 
-async function getItem(key: string): Promise<string | null> {
+export async function getItem(key: string): Promise<string | null> {
   if (Platform.OS === 'web') return globalThis.localStorage?.getItem(key) ?? null;
   return SecureStore.getItemAsync(key);
 }
 
-async function setItem(key: string, value: string): Promise<void> {
+export async function setItem(key: string, value: string): Promise<void> {
   if (Platform.OS === 'web') return globalThis.localStorage?.setItem(key, value);
   return SecureStore.setItemAsync(key, value);
 }

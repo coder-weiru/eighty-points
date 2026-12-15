@@ -37,7 +37,7 @@ export default function TableScreen() {
       <Centered>
         <View style={styles.panel}>
           <Text style={styles.heading}>Join table {code.slice(0, 3)} {code.slice(3)}</Text>
-          <TextInput style={styles.input} value={draft} onChangeText={setDraft} placeholder="Your name (optional)" maxLength={24} autoFocus />
+          <TextInput style={styles.input} value={draft} onChangeText={setDraft} placeholder="Your name (optional: Bear, Fox…)" maxLength={24} autoFocus />
           <Button
             title="Join"
             onPress={() => {

@@ -4,6 +4,8 @@ import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Ellipse, Svg } from 'react-native-svg';
 import { colors, nativeDriver } from '../theme';
 import { CrownIcon } from './art';
+import { SantaHat, Scarf } from './festive';
+import { useFestive } from '../lib/theme';
 import { FigureBody, FigureHead } from './figures';
 
 type Props = {
@@ -52,6 +54,7 @@ export function FigureView({ figure, tint, size, active = false, still = false, 
   const squash = useRef(new Animated.Value(0)).current;
   const bob = useRef(new Animated.Value(0.5)).current;
   const [blink, setBlink] = useState(false);
+  const festive = useFestive();
 
   useEffect(() => {
     if (still) return;
@@ -139,6 +142,7 @@ export function FigureView({ figure, tint, size, active = false, still = false, 
         <View style={{ position: 'absolute', top: headH - neck, left: 0 }}>
           <Svg width={size} height={bodyH} viewBox="0 0 64 36">
             <FigureBody figure={figure} {...(tint !== undefined ? { tint } : {})} />
+            {festive && <Scarf seat={tint ?? 0} />}
           </Svg>
         </View>
         <Animated.View
@@ -152,9 +156,10 @@ export function FigureView({ figure, tint, size, active = false, still = false, 
         >
           <Svg width={size} height={headH} viewBox="0 0 64 56">
             <FigureHead figure={figure} blink={blink} {...(tint !== undefined ? { tint } : {})} />
+            {festive && <SantaHat />}
           </Svg>
           {host && (
-            <View style={[styles.crown, { top: -size * 0.16, left: size / 2 - 10 }]}>
+            <View style={[styles.crown, { top: festive ? -size * 0.3 : -size * 0.16, left: size / 2 - 10 }]}>
               <CrownIcon size={20} />
             </View>
           )}

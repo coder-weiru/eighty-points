@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../src/components/Button';
 import { Card } from '../src/components/Card';
 import { Felt } from '../src/components/Felt';
+import { Lights } from '../src/components/festive';
+import { inSeason, setLook, useFestive } from '../src/lib/theme';
 import { createTable, normalizeCode } from '../src/lib/api';
 import { tablePath } from '../src/lib/config';
 import { deviceToken, savedTables, saveTable, type SavedTable } from '../src/lib/storage';
@@ -18,6 +20,8 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [recent, setRecent] = useState<SavedTable[]>([]);
+  const festive = useFestive();
+  const { width } = useWindowDimensions();
 
   useEffect(() => {
     void savedTables().then((list) => {
@@ -51,6 +55,7 @@ export default function Home() {
   return (
     <Felt>
       <SafeAreaView style={styles.screen}>
+        {festive && <Lights width={width} />}
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.hero} accessibilityElementsHidden>
             {HERO.map((id, i) => (
@@ -60,11 +65,18 @@ export default function Home() {
             ))}
           </View>
           <Text style={styles.title}>80 Points</Text>
-          <Text style={styles.subtitle}>The card game for four friends, two teams and one King suit.</Text>
+          <Text style={styles.subtitle}>{festive ? 'Merry Christmas! ' : ''}The card game for four friends, two teams and one King suit.</Text>
+          {inSeason(new Date()) && (
+            <View style={styles.lookRow}>
+              <Text style={styles.lookText}>🎄 Christmas look</Text>
+              <Switch value={festive} onValueChange={(on) => setLook(on ? 'christmas' : 'classic')} trackColor={{ true: '#d62f3a', false: '#667' }} thumbColor="#ffffff" accessibilityLabel="Christmas look" />
+            </View>
+          )}
 
           <View style={styles.panel}>
             <Text style={styles.label}>Your name</Text>
-            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Your name (optional)" placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
+            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Your name (optional: Bear, Fox…)" placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
+            <Text style={styles.hint}>Leave it empty to go by your figure's name. You can change it later in the lobby.</Text>
             <Button title={busy ? 'Creating…' : 'New table'} onPress={newTable} disabled={busy} />
           </View>
 
@@ -125,6 +137,9 @@ const styles = StyleSheet.create({
   resume: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' },
   resumeMain: { flex: 1, flexDirection: 'row', justifyContent: 'space-between' },
   historyLink: { color: colors.gold, fontWeight: '800' },
+  hint: { color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: -4 },
+  lookRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
+  lookText: { color: colors.white, fontWeight: '700', fontSize: 15 },
   resumeCode: { color: colors.white, fontWeight: '800', letterSpacing: 2, fontSize: 16 },
   resumeName: { color: 'rgba(255,255,255,0.75)' },
 });

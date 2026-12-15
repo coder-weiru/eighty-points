@@ -1,3 +1,5 @@
+import { useFestive } from '../lib/theme';
+import { ClothSnowflakes, HollyWreath } from './festive';
 import { Circle, Defs, G, Path, RadialGradient, Stop, Svg } from 'react-native-svg';
 
 /** Scalloped edge of a round cloth: `n` bumps around a circle of radius r centred at c. */
@@ -21,6 +23,7 @@ function scallops(c: number, r: number, n: number, depth: number): string {
  */
 export function TableTop({ size }: { size: number }) {
   const c = 100;
+  const festive = useFestive();
   return (
     <Svg width={size} height={size} viewBox="0 0 200 200">
       <Defs>
@@ -30,9 +33,9 @@ export function TableTop({ size }: { size: number }) {
           <Stop offset="1" stopColor="#3f1d0a" />
         </RadialGradient>
         <RadialGradient id="cloth" cx="45%" cy="40%" r="70%">
-          <Stop offset="0" stopColor="#9b2c3a" />
-          <Stop offset="0.75" stopColor="#6e1726" />
-          <Stop offset="1" stopColor="#4f0f1b" />
+          <Stop offset="0" stopColor={festive ? '#c8283a' : '#9b2c3a'} />
+          <Stop offset="0.75" stopColor={festive ? '#951a29' : '#6e1726'} />
+          <Stop offset="1" stopColor={festive ? '#6c111d' : '#4f0f1b'} />
         </RadialGradient>
         <RadialGradient id="shine" cx="38%" cy="30%" r="50%">
           <Stop offset="0" stopColor="#ffffff" stopOpacity="0.16" />
@@ -52,7 +55,7 @@ export function TableTop({ size }: { size: number }) {
       <Circle cx={c} cy={c} r={92.5} fill="none" stroke="#2a1205" strokeWidth={1} strokeOpacity={0.5} />
 
       {/* The cloth: lace edge, burgundy field, gold embroidery. */}
-      <Path d={scallops(c, 74, 30, 6.5)} fill="#efe3c6" />
+      <Path d={scallops(c, 74, 30, 6.5)} fill={festive ? '#ffffff' : '#efe3c6'} />
       <Path d={scallops(c, 74, 30, 6.5)} fill="none" stroke="#cdbb93" strokeWidth={0.8} />
       <G fill="#d8c8a2">
         {Array.from({ length: 30 }, (_, i) => {
@@ -63,7 +66,9 @@ export function TableTop({ size }: { size: number }) {
       <Circle cx={c} cy={c} r={70} fill="url(#cloth)" />
       <Circle cx={c} cy={c} r={64} fill="none" stroke="#d9a845" strokeWidth={1.2} strokeOpacity={0.75} />
       <Circle cx={c} cy={c} r={61} fill="none" stroke="#d9a845" strokeWidth={0.6} strokeDasharray="2 2.5" strokeOpacity={0.6} />
-      <G fill="#d9a845" fillOpacity={0.55}>
+      {festive && <ClothSnowflakes c={c} r={58} />}
+      {festive && <HollyWreath c={c} r={64} />}
+      <G fill="#d9a845" fillOpacity={festive ? 0 : 0.55}>
         {Array.from({ length: 16 }, (_, i) => {
           const a = (i / 16) * Math.PI * 2;
           const x = c + 64 * Math.cos(a);

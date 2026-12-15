@@ -1,7 +1,6 @@
 import type { CardId, Rank, Seat, SeatPlay, Suit } from '@eighty-points/engine';
 import { parseCard, pointsIn, rankLabel } from '@eighty-points/engine';
 import type { PublicEvent, TableView } from '@eighty-points/protocol';
-import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Platform, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
@@ -16,7 +15,9 @@ import { Button } from './Button';
 import { Card, CardBack, CARD_H, CARD_W } from './Card';
 import { Hand } from './Hand';
 import { TableTop } from './TableTop';
-import { useAnnouncer } from './useAnnouncer';
+import { buzz } from '../lib/buzz';
+import { useFestive } from '../lib/theme';
+import { useAnnouncer, useNudges } from './useAnnouncer';
 
 type Props = { table: TableView; me: Seat; isCreator: boolean; last: PublicEvent | null; send: TableConnection['send'] };
 
@@ -24,10 +25,6 @@ const SEATS: Seat[] = [0, 1, 2, 3];
 const TRICK_SCALE = 0.82;
 /** How long a finished trick stays face up before it is collected and turned over (SPEC: Playing tricks). */
 const TRICK_FACE_UP_MS = 1800;
-
-const haptic = (style: Haptics.ImpactFeedbackStyle) => {
-  if (Platform.OS !== 'web') void Haptics.impactAsync(style);
-};
 
 export function Game({ table, me, isCreator, last, send }: Props) {
   const game = table.game!;
@@ -44,24 +41,26 @@ export function Game({ table, me, isCreator, last, send }: Props) {
     setSelected((sel) => new Set([...sel].filter((id) => game.hand.includes(id))));
   }, [game.hand]);
   useEffect(() => {
-    if (game.prompt) haptic(Haptics.ImpactFeedbackStyle.Medium);
+    if (game.prompt) buzz('medium');
   }, [game.prompt]);
   // A strong buzz the moment I can call, so a level card drawn mid-draw isn't missed.
   const canCall = controls.declare.length > 0;
   const callable = useMemo(() => new Set(controls.declare.flat()), [controls.declare.map((o) => o.join()).join('|')]);
   const [muted, setMuted] = useState(false);
   useAnnouncer(table, muted);
+  const festive = useFestive();
+  useNudges(table, muted, festive);
   useEffect(() => {
-    if (canCall) haptic(Haptics.ImpactFeedbackStyle.Heavy);
+    if (canCall) buzz('strong');
   }, [canCall]);
   useEffect(() => {
-    if (last?.type === 'Declared' || last?.type === 'Overturned' || last?.type === 'StrengthenPassed') haptic(Haptics.ImpactFeedbackStyle.Heavy);
+    if (last?.type === 'Declared' || last?.type === 'Overturned' || last?.type === 'StrengthenPassed') buzz('strong');
   }, [last]);
 
   const select = (id: CardId, on: boolean) => {
     setSelected((sel) => {
       if (sel.has(id) === on) return sel;
-      if (Platform.OS !== 'web') void Haptics.selectionAsync();
+      buzz('tick');
       const next = new Set(sel);
       if (on) next.add(id);
       else next.delete(id);
@@ -143,7 +142,7 @@ export function Game({ table, me, isCreator, last, send }: Props) {
           level={level}
           kingSuit={kingSuit}
           selected={selected}
-          onHover={() => Platform.OS !== 'web' && void Haptics.selectionAsync()}
+          onHover={() => buzz('tick')}
           glow={callable}
           {...(controls.play || controls.bury ? { onSelect: select, onSwipeUp: submit } : {})}
         />

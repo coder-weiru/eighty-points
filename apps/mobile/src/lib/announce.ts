@@ -29,3 +29,27 @@ export function announcement(prev: CallState, next: CallState): { seat: Seat; te
   if (p.seat !== n.seat && prev?.pendingOverturn?.seat !== n.seat) return { seat: n.seat, text: `Overturn! A pair of ${suitOf(n.cardIds)}!` };
   return null;
 }
+
+/** How long a player may think before the table teases them, and how many times it does. */
+export const NUDGE_AFTER_MS = 20_000;
+export const NUDGE_TIMES = 3;
+
+const NUDGES = [
+  'Wake up, {name}! Are you still playing?',
+  'Hello? Earth to {name}!',
+  'Yoo-hoo, {name}! Your turn, dude!',
+  '{name}, the cards will not play themselves!',
+  'Did {name} fall asleep? Somebody poke them!',
+  'Any day now, {name}!',
+];
+const FESTIVE_NUDGES = [
+  'Tick tock, {name}! Santa is waiting!',
+  'Hey {name}, no napping by the fireplace!',
+  'Ho ho hold on, {name}, is it your turn?',
+];
+
+/** A teasing line for a slow player. `n` picks the line, so repeats vary. */
+export function nudgeLine(name: string, n: number, festive: boolean): string {
+  const lines = festive ? [...FESTIVE_NUDGES, ...NUDGES] : NUDGES;
+  return lines[Math.abs(n) % lines.length]!.replace('{name}', name);
+}
