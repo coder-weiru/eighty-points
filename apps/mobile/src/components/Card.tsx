@@ -5,8 +5,8 @@ import { cardLabel, isKingCard } from '../lib/cards';
 import { colors } from '../theme';
 import { CardBackArt, CrownShape, StarShape, SuitShape, suitColor } from './art';
 
-export const CARD_W = 52;
-export const CARD_H = 74;
+import { CARD_H, CARD_W } from '../lib/cardSize';
+export { CARD_H, CARD_W };
 const FONT = Platform.select({ web: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif', ios: 'Helvetica Neue', default: 'sans-serif' });
 
 type Props = {
@@ -15,6 +15,8 @@ type Props = {
   kingSuit: Suit | null;
   selected?: boolean;
   dim?: boolean;
+  /** Boxed in gold and raised, to say "you can call with this". */
+  glow?: boolean;
   /** 1 is full size. */
   scale?: number;
   onPress?: () => void;
@@ -24,7 +26,7 @@ type Props = {
  * A card face. The index (rank, suit, and a crown on King cards) sits in the left strip,
  * which is all that shows when cards overlap in a hand.
  */
-export function Card({ id, level, kingSuit, selected, dim, scale = 1, onPress }: Props) {
+export function Card({ id, level, kingSuit, selected, dim, glow, scale = 1, onPress }: Props) {
   const w = CARD_W * scale;
   const h = CARD_H * scale;
   return (
@@ -34,7 +36,7 @@ export function Card({ id, level, kingSuit, selected, dim, scale = 1, onPress }:
       accessibilityRole={onPress ? 'button' : 'image'}
       accessibilityLabel={cardLabel(id, level, kingSuit)}
       accessibilityState={{ selected: !!selected }}
-      style={[styles.card, { width: w, height: h, transform: [{ translateY: selected ? -14 * scale : 0 }] }, selected && styles.selected, dim && styles.dim]}
+      style={[styles.card, { width: w, height: h, transform: [{ translateY: selected ? -14 * scale : glow ? -10 * scale : 0 }] }, selected && styles.selected, glow && styles.glow, dim && styles.dim]}
     >
       <Svg width={w} height={h} viewBox={`0 0 ${CARD_W} ${CARD_H}`}>
         <CardFace id={id} king={isKingCard(id, level, kingSuit)} selected={!!selected} />
@@ -98,4 +100,5 @@ const styles = StyleSheet.create({
   },
   selected: { shadowColor: colors.gold, shadowOpacity: 0.8, shadowRadius: 6 },
   dim: { opacity: 0.45 },
+  glow: { borderWidth: 3, borderColor: colors.gold, borderRadius: 7, shadowColor: colors.gold, shadowOpacity: 1, shadowRadius: 10, elevation: 8 },
 });

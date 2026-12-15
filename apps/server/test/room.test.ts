@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { botAction, replay, type Action, type Seat } from '@eighty-points/engine';
 import { CLOSE } from '@eighty-points/protocol';
-import { Room } from '../src/room.js';
+import { DRAW_INTERVAL_MS, Room } from '../src/room.js';
 import { newCode, CODE_PATTERN } from '../src/codes.js';
 import { FakeHost, fullTable, runDraw, send, token } from './fakes.js';
 
@@ -88,6 +88,19 @@ describe('Lobby', () => {
     expect(full.gameState!.phase).toBe('hand');
   });
 
+  it('gives each player a different figure and lets them pick another free one', async () => {
+    const { host, room, conns } = await fullTable();
+    const figures = () => conns[0]!.last('view')!.table.seats.map((s) => s.figure);
+    expect(figures()).toEqual(['bear', 'fox', 'frog', 'bunny']);
+    host.clock += 200;
+    await send(room, conns[1]!, { t: 'figure', figure: 'owl' });
+    expect(figures()).toEqual(['bear', 'owl', 'frog', 'bunny']);
+    host.clock += 200;
+    await send(room, conns[2]!, { t: 'figure', figure: 'bear' });
+    expect(conns[2]!.last('error')!.message).toMatch(/picked that figure/);
+    expect(figures()[2]).toBe('frog');
+  });
+
   it('swaps seats and keeps each socket on its player', async () => {
     const { room, conns } = await fullTable();
     await send(room, conns[0]!, { t: 'swap', a: 1, b: 2 });
@@ -102,7 +115,7 @@ describe('Playing', () => {
     const ctx = await fullTable();
     const { host, room, conns } = ctx;
     await send(room, conns[0]!, { t: 'start' });
-    expect(host.alarmMs).toBe(300);
+    expect(host.alarmMs).toBe(DRAW_INTERVAL_MS);
     for (let i = 0; i < 10; i++) room.alarm();
     expect(room.gameState!.hand!.drawn).toBe(10);
 
@@ -116,7 +129,7 @@ describe('Playing', () => {
 
     const back = host.open();
     await send(room, back, { t: 'hello', v: 1, token: token(3) });
-    expect(host.alarmMs).toBe(300);
+    expect(host.alarmMs).toBe(DRAW_INTERVAL_MS);
   });
 
   it('plays a whole hand through the sockets and never shows a player another hand', async () => {
@@ -174,6 +187,42 @@ describe('Playing', () => {
     expect(conns[1]!.last('error')!.code).toBe('PAUSED');
     await send(room, conns[0]!, { t: 'resume' });
     expect(conns[0]!.last('view')!.table.status).toBe('playing');
+  });
+});
+
+describe('Bots', () => {
+  it('fills the empty seats with bots that play a whole hand with the people', async () => {
+    const host = new FakeHost();
+    const room = new Room(host);
+    await room.init('K7QXRM', 'Ann', token(0));
+    const conns = [];
+    for (const [i, name] of ['Ann', 'Bo'].entries()) {
+      const c = host.open();
+      await send(room, c, { t: 'hello', v: 1, token: token(i), name });
+      conns.push(c);
+    }
+    host.clock += 200;
+    await send(room, conns[1]!, { t: 'addBots' });
+    expect(conns[1]!.last('error')!.code).toBe('NOT_CREATOR');
+    await send(room, conns[0]!, { t: 'addBots' });
+    const seats = conns[0]!.last('view')!.table.seats;
+    expect(seats.map((s) => s.bot)).toEqual([false, false, true, true]);
+    expect(seats[2]!.name).toBe('Sprocket');
+    expect(seats.map((s) => s.figure)).toEqual(['bear', 'fox', 'robot', 'robot']);
+    expect(seats.every((s) => s.connected)).toBe(true);
+    await send(room, conns[0]!, { t: 'start' });
+    for (let guard = 0; guard < 5000 && room.gameState!.phase === 'hand'; guard++) {
+      const s = room.gameState!;
+      const human = ([0, 1] as Seat[]).find((x) => botAction(s, x));
+      if (human !== undefined) {
+        host.clock += 200;
+        await send(room, conns[human]!, toMessage(botAction(s, human)!));
+      } else if (host.alarmMs !== null) {
+        host.clock += host.alarmMs;
+        room.alarm();
+      } else throw new Error(`Stuck in ${s.hand!.phase}`);
+    }
+    expect(room.gameState!.phase).toBe('scored');
   });
 });
 

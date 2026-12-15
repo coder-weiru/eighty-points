@@ -11,10 +11,18 @@ const seat = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
 const cardId = z.string().regex(/^(?:[SHDC](?:[2-9]|10|[JQKA])|BJK|SJK)-[01]$/) as unknown as z.ZodType<CardId>;
 const rid = { rid: z.string().max(64).optional() };
 
+/** The cartoon figures a person can pick to sit at the table as. Each seat gets a different one. */
+export const FIGURES = ['bear', 'fox', 'frog', 'bunny', 'panda', 'cat', 'owl'] as const;
+/** Bots always sit as a robot, so nobody mistakes one for a person. */
+export type Figure = (typeof FIGURES)[number] | 'robot';
+
 export const ClientMessage = z.discriminatedUnion('t', [
   z.object({ t: z.literal('hello'), v: z.number().int(), token: z.string().min(16).max(128), name: z.string().trim().min(1).max(24).optional(), ...rid }),
   z.object({ t: z.literal('sit'), seat, ...rid }),
+  z.object({ t: z.literal('figure'), figure: z.enum(FIGURES), ...rid }),
   z.object({ t: z.literal('swap'), a: seat, b: seat, ...rid }),
+  z.object({ t: z.literal('addBots'), ...rid }),
+  z.object({ t: z.literal('removeBots'), ...rid }),
   z.object({ t: z.literal('config'), warningLimit: z.union([z.literal(0), z.literal(1), z.literal(2)]), ...rid }),
   z.object({ t: z.literal('start'), ...rid }),
   z.object({ t: z.literal('nextHand'), ...rid }),
@@ -53,7 +61,7 @@ export type TableView = {
   status: TableStatus;
   creatorSeat: Seat;
   warningLimit: 0 | 1 | 2;
-  seats: { seat: Seat; name: string | null; connected: boolean }[];
+  seats: { seat: Seat; name: string | null; connected: boolean; figure: Figure | null; bot?: boolean }[];
   /** The game as this seat may see it, once started. */
   game?: SeatView;
 };
@@ -80,6 +88,7 @@ export function publicEvent(e: Event, viewer: Seat): PublicEvent {
       return e.seat === viewer ? { type: e.type, seat: e.seat, cardIds: [e.cardId] } : { type: e.type, seat: e.seat };
     case 'Declared':
     case 'OverturnRequested':
+    case 'Overturned':
     case 'CardsPlayed':
       return { type: e.type, seat: e.seat, cardIds: [...e.cardIds] };
     case 'Strengthened':

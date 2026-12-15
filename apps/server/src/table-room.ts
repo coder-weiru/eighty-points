@@ -1,6 +1,7 @@
 /** The Durable Object for one table: adapts SQLite storage, hibernating WebSockets and alarms to Room. */
 import { DurableObject } from 'cloudflare:workers';
 import type { Event, Seat } from '@eighty-points/engine';
+import type { Figure } from '@eighty-points/protocol';
 import { Room, type Conn, type RoomMeta, type RoomStorage, type SeatRecord } from './room.js';
 
 export interface Env {
@@ -21,6 +22,10 @@ export class TableRoom extends DurableObject<Env> {
     sql.exec(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS seats (seat INTEGER PRIMARY KEY, name TEXT NOT NULL, token_hash TEXT NOT NULL, joined_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, at INTEGER NOT NULL, type TEXT NOT NULL, body TEXT NOT NULL);`);
+    // Added after the first deploy: tables created before it have no figure column yet.
+    const columns = sql.exec<{ name: string }>(`PRAGMA table_info(seats)`).toArray().map((c) => c.name);
+    if (!columns.includes('figure')) sql.exec(`ALTER TABLE seats ADD COLUMN figure TEXT`);
+    if (!columns.includes('bot')) sql.exec(`ALTER TABLE seats ADD COLUMN bot INTEGER NOT NULL DEFAULT 0`);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
 
     const storage: RoomStorage = {
@@ -32,11 +37,11 @@ export class TableRoom extends DurableObject<Env> {
         sql.exec(`INSERT OR REPLACE INTO meta (key, value) VALUES ('room', ?)`, JSON.stringify(meta));
       },
       getSeats: () =>
-        sql.exec<{ seat: number; name: string; token_hash: string; joined_at: number }>(`SELECT * FROM seats`)
+        sql.exec<{ seat: number; name: string; token_hash: string; joined_at: number; figure: string | null; bot: number }>(`SELECT * FROM seats`)
           .toArray()
-          .map((r): SeatRecord => ({ seat: r.seat as Seat, name: r.name, tokenHash: r.token_hash, joinedAt: r.joined_at })),
+          .map((r): SeatRecord => ({ seat: r.seat as Seat, name: r.name, tokenHash: r.token_hash, joinedAt: r.joined_at, figure: (r.figure as Figure | null) ?? null, bot: r.bot === 1 })),
       putSeat: (r) => {
-        sql.exec(`INSERT OR REPLACE INTO seats (seat, name, token_hash, joined_at) VALUES (?, ?, ?, ?)`, r.seat, r.name, r.tokenHash, r.joinedAt);
+        sql.exec(`INSERT OR REPLACE INTO seats (seat, name, token_hash, joined_at, figure, bot) VALUES (?, ?, ?, ?, ?, ?)`, r.seat, r.name, r.tokenHash, r.joinedAt, r.figure ?? null, r.bot ? 1 : 0);
       },
       deleteSeat: (seat) => {
         sql.exec(`DELETE FROM seats WHERE seat = ?`, seat);

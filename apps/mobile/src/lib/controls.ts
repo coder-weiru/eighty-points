@@ -55,7 +55,9 @@ export function controlsFor(game: SeatView, me: Seat, nameOf: (s: Seat) => strin
     c.status = c.strengthenPrompt
       ? `${nameOf(t.pendingOverturn.seat)} wants to overturn your call.`
       : `Waiting for ${nameOf(t.declaration!.seat)} to answer an overturn.`;
-  } else if (t.phase === 'drawing') c.status = `Drawing… ${t.drawn}/100`;
+  } else if (t.phase === 'drawing') {
+    c.status = c.declare.length > 0 ? `You can call! Tap ${t.declaration ? 'Pair to overturn' : 'Declare'}. (${t.drawn}/100)` : `Drawing… ${t.drawn}/100`;
+  }
   else if (t.phase === 'finalCall') c.status = c.lastCall ? 'Last call: declare or pass.' : 'Waiting for the last call.';
   else if (t.phase === 'bottom') c.status = c.bury ? 'Pick 8 cards to bury.' : `${nameOf(t.hostSeat!)} is burying the bottom.`;
   else if (t.phase === 'warningDecision') c.status = c.forgiveOrClaim ? 'The other team broke a rule. Forgive or take the win?' : 'Waiting for the other team to decide.';

@@ -68,13 +68,13 @@ A Durable Object has one alarm at a time. The room keeps a small queue of due ta
 
 | Task | Due | Does |
 | --- | --- | --- |
-| Draw next card | every 300 ms while drawing | Emits `CardDrawn` for the next seat. |
+| Draw next card | every 750 ms while drawing | Emits `CardDrawn` for the next seat. |
 | Turn nudge | 30 s after a turn starts | Sends a nudge flag in the view (no auto-play). |
 | Storage cleanup | 30 days after the game ends | Deletes the room's data. |
 
 **Pausing:** if any seat disconnects while drawing, the draw timer stops and resumes when all four are back (proposed ADR 0012). During play the table simply waits.
 
-The object stays awake during the draw (alarms every 300 ms, about 30 seconds a hand) and hibernates while players think.
+The object stays awake during the draw (alarms every 750 ms, about 75 seconds a hand) and hibernates while players think.
 
 ## Overturn, strengthen and the final call
 

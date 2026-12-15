@@ -53,8 +53,18 @@ describe('Declaring the King suit (SPEC: Declaring the King suit)', () => {
     expect(refused(after, { type: 'declare', seat: 0, cardIds: ids('D2') })).toBe('ALREADY_DECLARED');
   });
 
-  it('overturns a single with a pair if the declarer lets it go', () => {
-    let s = withHands([['H2'], ['D2', "D2'"], [], []]);
+  it('overturns a single with a pair at once when the declarer cannot strengthen', () => {
+    let s = withHands([['H2'], ['D2', "D2'"], ['S2', "S2'"], []]);
+    s = act(s, { type: 'declare', seat: 0, cardIds: ids('H2') }).state;
+    s = act(s, { type: 'declare', seat: 1, cardIds: ids('D2', "D2'") }).state;
+    expect(s.hand!.pendingOverturn).toBeNull();
+    expect(s.hand!.kingSuit).toBe('D');
+    expect(s.hand!.declaration).toMatchObject({ seat: 1, locked: true });
+    expect(refused(s, { type: 'declare', seat: 2, cardIds: ids('S2', "S2'") })).toBe('LOCKED');
+  });
+
+  it('asks a declarer who holds the identical card, and overturns if they let it go', () => {
+    let s = withHands([['H2', "H2'"], ['D2', "D2'"], [], []]);
     s = act(s, { type: 'declare', seat: 0, cardIds: ids('H2') }).state;
     s = act(s, { type: 'declare', seat: 1, cardIds: ids('D2', "D2'") }).state;
     expect(s.hand!.pendingOverturn?.seat).toBe(1);
