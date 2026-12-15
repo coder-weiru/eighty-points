@@ -16,6 +16,8 @@ import {
 export const DRAW_INTERVAL_MS = 750;
 /** How long a bot "thinks" before each move. */
 export const BOT_DELAY_MS = 900;
+/** A bot host holds the bottom this long before burying, so everyone sees the bottom being taken. */
+export const BOT_BURY_DELAY_MS = 4000;
 const BOT_NAMES = ['Bolt', 'Gizmo', 'Sprocket', 'Widget'] as const;
 export const RATE_LIMIT_PER_SECOND = 20;
 /** A finished, abandoned or never-started table is deleted this long after it ended (or was created). */
@@ -346,7 +348,8 @@ export class Room {
 
   private schedule(): void {
     const expires = this.expiresAt();
-    this.host.setAlarm(this.botMove() ? BOT_DELAY_MS : this.canDraw() ? DRAW_INTERVAL_MS : expires === null ? null : Math.max(0, expires - this.host.now()));
+    const bot = this.botMove();
+    this.host.setAlarm(bot ? (bot.type === 'bury' ? BOT_BURY_DELAY_MS : BOT_DELAY_MS) : this.canDraw() ? DRAW_INTERVAL_MS : expires === null ? null : Math.max(0, expires - this.host.now()));
   }
 
   /** When this table's data should be deleted: a year after it ended, or after it was made if it never started. */
