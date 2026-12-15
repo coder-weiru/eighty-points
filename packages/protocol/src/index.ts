@@ -16,6 +16,23 @@ export const FIGURES = ['bear', 'fox', 'frog', 'bunny', 'panda', 'cat', 'owl'] a
 /** Bots always sit as a robot, so nobody mistakes one for a person. */
 export type Figure = (typeof FIGURES)[number] | 'robot';
 
+/** The name a player goes by until they give their own: their figure's, e.g. "Fox". */
+export const FIGURE_NAMES: Record<Figure, string> = {
+  bear: 'Bear',
+  fox: 'Fox',
+  frog: 'Frog',
+  bunny: 'Bunny',
+  panda: 'Panda',
+  cat: 'Cat',
+  owl: 'Owl',
+  robot: 'Robot',
+};
+
+/** A seat's shown name: the player's own if they gave one, else their figure's (so it follows a figure change). */
+export function displayName(name: string, figure: Figure | null | undefined): string {
+  return name.trim() || FIGURE_NAMES[figure ?? FIGURES[0]];
+}
+
 export const ClientMessage = z.discriminatedUnion('t', [
   z.object({ t: z.literal('hello'), v: z.number().int(), token: z.string().min(16).max(128), name: z.string().trim().min(1).max(24).optional(), ...rid }),
   z.object({ t: z.literal('sit'), seat, ...rid }),

@@ -8,7 +8,7 @@ import {
   type Action, type Event, type GameState, type Seat,
 } from '@eighty-points/engine';
 import {
-  CLOSE, FIGURES, PROTOCOL_VERSION, parseClientMessage, publicEvent,
+  CLOSE, displayName, FIGURES, PROTOCOL_VERSION, parseClientMessage, publicEvent,
   type ClientMessage, type ErrorCode, type Figure, type PublicEvent, type ServerMessage, type TableStatus, type TableView,
 } from '@eighty-points/protocol';
 
@@ -105,7 +105,7 @@ export class Room {
   /** Lobby preview for the invite page. */
   preview(): { code: string; status: TableStatus; names: (string | null)[]; open: boolean } | null {
     if (!this.meta) return null;
-    const names = SEATS.map((s) => this.seats.get(s)?.name ?? null);
+    const names = SEATS.map((s) => this.nameOf(s));
     return { code: this.meta.code, status: this.meta.status, names, open: this.meta.status === 'lobby' && this.seats.size < 4 };
   }
 
@@ -150,13 +150,12 @@ export class Room {
         this.error(conn, 'UNAUTHORIZED', 'This game has already started.', msg.rid);
         return conn.close(CLOSE.UNAUTHORIZED, 'Game started');
       }
-      if (!msg.name) return this.error(conn, 'BAD_MESSAGE', 'Choose a name to join.', msg.rid);
       const free = SEATS.find((s) => !this.seats.has(s));
       if (free === undefined) {
         this.error(conn, 'TABLE_FULL', 'This table is full.', msg.rid);
         return conn.close(CLOSE.UNAUTHORIZED, 'Table full');
       }
-      record = { seat: free, name: msg.name, tokenHash, joinedAt: this.host.now(), figure: this.freeFigure() };
+      record = { seat: free, name: msg.name ?? '', tokenHash, joinedAt: this.host.now(), figure: this.freeFigure() };
       this.seats.set(free, record);
       this.host.storage.putSeat(record);
     }
@@ -330,6 +329,12 @@ export class Room {
     this.host.storage.transaction(() => bots.forEach((r) => this.host.storage.deleteSeat(r.seat)));
   }
 
+  /** A seat's shown name, or null if it is empty. Players who gave no name go by their figure's. */
+  private nameOf(s: Seat): string | null {
+    const r = this.seats.get(s);
+    return r ? displayName(r.name, r.figure) : null;
+  }
+
   /** The first figure nobody at the table has. */
   private freeFigure(): Figure {
     const taken = new Set([...this.seats.values()].map((r) => r.figure));
@@ -397,7 +402,7 @@ export class Room {
       status: meta.status,
       creatorSeat: meta.creatorSeat,
       warningLimit: meta.warningLimit,
-      seats: SEATS.map((s) => ({ seat: s, name: this.seats.get(s)?.name ?? null, connected: this.connected(s), figure: this.seats.get(s)?.figure ?? null, bot: !!this.seats.get(s)?.bot })),
+      seats: SEATS.map((s) => ({ seat: s, name: this.nameOf(s), connected: this.connected(s), figure: this.seats.get(s)?.figure ?? null, bot: !!this.seats.get(s)?.bot })),
     };
     if (this.game) view.game = viewFor(this.game, seat);
     return view;

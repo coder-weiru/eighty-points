@@ -34,12 +34,12 @@ export default {
     if (parts[0] !== 'api' || parts[1] !== 'tables') return json({ error: 'Not found' }, 404);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 
-    // POST /api/tables  { name, token }
+    // POST /api/tables  { name?, token }  (no name: the creator goes by their figure's)
     if (parts.length === 2 && request.method === 'POST') {
       const body = (await request.json().catch(() => null)) as { name?: unknown; token?: unknown } | null;
       const name = typeof body?.name === 'string' ? body.name.trim() : '';
       const token = typeof body?.token === 'string' ? body.token : '';
-      if (!name || name.length > 24 || token.length < 16 || token.length > 128) return json({ error: 'Name and token required' }, 400);
+      if (name.length > 24 || token.length < 16 || token.length > 128) return json({ error: 'Token required, name up to 24 characters' }, 400);
       for (let attempt = 0; attempt < 5; attempt++) {
         const code = newCode();
         if (await env.TABLES.get(env.TABLES.idFromName(code)).init(code, name, token)) return json({ code, seat: 0 }, 201);

@@ -32,15 +32,15 @@ export default function TableScreen() {
 
   if (!loaded) return <Centered><ActivityIndicator color={colors.white} /></Centered>;
 
-  if (!name) {
+  if (name === null) {
     return (
       <Centered>
         <View style={styles.panel}>
           <Text style={styles.heading}>Join table {code.slice(0, 3)} {code.slice(3)}</Text>
-          <TextInput style={styles.input} value={draft} onChangeText={setDraft} placeholder="Your name" maxLength={24} autoFocus />
+          <TextInput style={styles.input} value={draft} onChangeText={setDraft} placeholder="Your name (optional)" maxLength={24} autoFocus />
+          <Text style={styles.hint}>Leave it blank to go by your figure's name, like Fox or Panda.</Text>
           <Button
             title="Join"
-            disabled={!draft.trim()}
             onPress={() => {
               const n = draft.trim();
               void saveTable(code, n).then(() => setName(n));
@@ -105,6 +105,7 @@ const styles = StyleSheet.create({
   centered: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
   panel: { backgroundColor: colors.feltDark, borderRadius: radius, padding: 16, gap: 12, width: '100%', maxWidth: 420 },
   heading: { color: colors.white, fontSize: 20, fontWeight: '700' },
+  hint: { color: 'rgba(255,255,255,0.75)', fontSize: 13 },
   input: { backgroundColor: colors.white, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
   message: { color: colors.white, fontSize: 16, textAlign: 'center' },
   banner: { backgroundColor: '#7a5c00', padding: 6, alignItems: 'center' },

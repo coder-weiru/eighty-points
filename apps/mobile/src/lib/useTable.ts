@@ -21,7 +21,7 @@ export function useTable(code: string, token: string | null, name: string | null
   const conn = useRef<TableConnection | null>(null);
 
   useEffect(() => {
-    if (!token || !name) return;
+    if (!token || name === null) return;
     const c = new TableConnection({
       url: wsUrl(code),
       token,

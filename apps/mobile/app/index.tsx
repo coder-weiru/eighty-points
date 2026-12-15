@@ -27,7 +27,6 @@ export default function Home() {
   }, []);
 
   const newTable = async () => {
-    if (!name.trim()) return setError('Enter your name first.');
     setBusy(true);
     setError(null);
     try {
@@ -45,7 +44,7 @@ export default function Home() {
   const join = async () => {
     const c = normalizeCode(code);
     if (c.length !== 6) return setError('Table codes have 6 characters.');
-    if (name.trim()) await saveTable(c, name.trim());
+    await saveTable(c, name.trim());
     router.push(tablePath(c));
   };
 
@@ -65,7 +64,8 @@ export default function Home() {
 
           <View style={styles.panel}>
             <Text style={styles.label}>Your name</Text>
-            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Name" placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
+            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Name (optional)" placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
+            <Text style={styles.hint}>Leave it blank to go by your figure's name, like Bear or Fox.</Text>
             <Button title={busy ? 'Creating…' : 'New table'} onPress={newTable} disabled={busy} />
           </View>
 
@@ -92,9 +92,9 @@ export default function Home() {
             <View style={styles.panel}>
               <Text style={styles.label}>Your tables</Text>
               {recent.map((item) => (
-                <Pressable key={item.code} style={styles.resume} onPress={() => router.push(tablePath(item.code))} accessibilityRole="button" accessibilityLabel={`Resume table ${item.code} as ${item.name}`}>
+                <Pressable key={item.code} style={styles.resume} onPress={() => router.push(tablePath(item.code))} accessibilityRole="button" accessibilityLabel={`Resume table ${item.code}${item.name ? ` as ${item.name}` : ''}`}>
                   <Text style={styles.resumeCode}>{item.code.slice(0, 3)} {item.code.slice(3)}</Text>
-                  <Text style={styles.resumeName}>as {item.name}  ›</Text>
+                  <Text style={styles.resumeName}>{item.name ? `as ${item.name}` : 'resume'}  ›</Text>
                 </Pressable>
               ))}
             </View>
@@ -114,6 +114,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 16, color: 'rgba(255,255,255,0.85)', textAlign: 'center', marginBottom: 8 },
   panel: { backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: radius + 4, padding: 16, gap: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   label: { color: colors.white, fontWeight: '800', fontSize: 15 },
+  hint: { color: 'rgba(255,255,255,0.75)', fontSize: 13, marginTop: -4 },
   input: { backgroundColor: colors.paper, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 17, color: colors.ink },
   joinRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   codeInput: { flex: 1, minWidth: 0, width: 0, letterSpacing: 3, fontWeight: '700' },

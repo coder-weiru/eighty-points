@@ -88,6 +88,24 @@ describe('Lobby', () => {
     expect(full.gameState!.phase).toBe('hand');
   });
 
+  it("names a player who gave no name after their figure, and keeps a custom name", async () => {
+    const host = new FakeHost();
+    const room = new Room(host);
+    await room.init('K7QXRM', '', token(0));
+    const ann = host.open();
+    await send(room, ann, { t: 'hello', v: 1, token: token(0) });
+    const bo = host.open();
+    await send(room, bo, { t: 'hello', v: 1, token: token(1) });
+    const cy = host.open();
+    await send(room, cy, { t: 'hello', v: 1, token: token(2), name: 'Cy' });
+    const names = () => ann.last('view')!.table.seats.map((s) => s.name);
+    expect(names()).toEqual(['Bear', 'Fox', 'Cy', null]);
+    expect(room.preview()!.names).toEqual(['Bear', 'Fox', 'Cy', null]);
+    host.clock += 200;
+    await send(room, bo, { t: 'figure', figure: 'owl' });
+    expect(names()[1]).toBe('Owl');
+  });
+
   it('gives each player a different figure and lets them pick another free one', async () => {
     const { host, room, conns } = await fullTable();
     const figures = () => conns[0]!.last('view')!.table.seats.map((s) => s.figure);
