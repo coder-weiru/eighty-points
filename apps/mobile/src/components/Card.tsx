@@ -5,7 +5,8 @@ import { G, Rect, Svg, SvgXml, Text as SvgText } from 'react-native-svg';
 import { FACES } from '../cardArt/faces';
 import { cardLabel, isKingCard } from '../lib/cards';
 import { colors } from '../theme';
-import { useFestive } from '../lib/theme';
+import { useFestive, useThreeKingdoms } from '../lib/theme';
+import { HeroJoker } from './heroes';
 import { SantaJoker } from './festive';
 import { CardBackArt, CrownShape, SuitShape, suitColor } from './art';
 
@@ -34,6 +35,7 @@ export function Card({ id, level, kingSuit, selected, dim, glow, scale = 1, onPr
   const w = CARD_W * scale;
   const h = CARD_H * scale;
   const festive = useFestive();
+  const heroes = useThreeKingdoms();
   return (
     <Pressable
       onPress={onPress}
@@ -43,7 +45,11 @@ export function Card({ id, level, kingSuit, selected, dim, glow, scale = 1, onPr
       accessibilityState={{ selected: !!selected }}
       style={[styles.card, { width: w, height: h, transform: [{ translateY: selected ? -14 * scale : glow ? -10 * scale : 0 }] }, selected && styles.selected, glow && styles.glow, dim && styles.dim]}
     >
-      {festive && id.includes('JK') ? (
+      {heroes && id.includes('JK') ? (
+        <Svg width={w} height={h} viewBox={`0 0 ${CARD_W} ${CARD_H}`}>
+          <HeroJoker big={id.startsWith('BJK')} />
+        </Svg>
+      ) : festive && id.includes('JK') ? (
         <Svg width={w} height={h} viewBox={`0 0 ${CARD_W} ${CARD_H}`}>
           <SantaJoker big={id.startsWith('BJK')} />
         </Svg>

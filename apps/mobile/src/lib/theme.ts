@@ -47,3 +47,4 @@ export function useThemeId(): ThemeId {
 }
 
 export const useFestive = () => useThemeId() === 'christmas';
+export const useThreeKingdoms = () => useThemeId() === 'threekingdoms';

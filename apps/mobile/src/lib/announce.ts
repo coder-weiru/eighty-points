@@ -48,8 +48,16 @@ const FESTIVE_NUDGES = [
   'Ho ho hold on, {name}, is it your turn?',
 ];
 
-/** A teasing line for a slow player. `n` picks the line, so repeats vary. */
-export function nudgeLine(name: string, n: number, festive: boolean): string {
-  const lines = festive ? [...FESTIVE_NUDGES, ...NUDGES] : NUDGES;
-  return lines[Math.abs(n) % lines.length]!.replace('{name}', name);
+const THREE_KINGDOMS_NUDGES = [
+  '{speaker} grows impatient! Play your card, {name}!',
+  'The enemy is at the gates, {name}! Make your move!',
+  '{name}, even Zhuge Liang plans faster than this!',
+  'By the Peach Garden oath, {name}, play a card!',
+  '{name}, has your horse wandered off?',
+];
+
+/** A teasing line for a slow player, said by `speaker`. `n` picks the line, so repeats vary. */
+export function nudgeLine(name: string, n: number, theme: string = 'classic', speaker = 'Your friend'): string {
+  const lines = theme === 'christmas' ? [...FESTIVE_NUDGES, ...NUDGES] : theme === 'threekingdoms' ? THREE_KINGDOMS_NUDGES : NUDGES;
+  return lines[Math.abs(n) % lines.length]!.replace('{name}', name).replace('{speaker}', speaker);
 }

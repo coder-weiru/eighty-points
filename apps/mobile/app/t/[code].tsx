@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../src/components/Button';
+import { themedSeats } from '../../src/components/themedNames';
+import { useThemeId } from '../../src/lib/theme';
 import { Felt } from '../../src/components/Felt';
 import { Game } from '../../src/components/Game';
 import { Lobby } from '../../src/components/Lobby';
@@ -29,6 +31,7 @@ export default function TableScreen() {
   }, [code]);
 
   const t = useTable(code, token, name);
+  const theme = useThemeId();
 
   if (!loaded) return <Centered><ActivityIndicator color={colors.white} /></Centered>;
 
@@ -77,9 +80,9 @@ export default function TableScreen() {
         </View>
       )}
       {t.table.status === 'lobby' ? (
-        <Lobby table={t.table} me={t.seat} isCreator={t.isCreator} send={t.send} />
+        <Lobby table={themedSeats(t.table, theme)} me={t.seat} isCreator={t.isCreator} send={t.send} />
       ) : (
-        <Game table={t.table} me={t.seat} isCreator={t.isCreator} last={t.last} send={t.send} />
+        <Game table={themedSeats(t.table, theme)} me={t.seat} isCreator={t.isCreator} last={t.last} send={t.send} />
       )}
       {t.error && (
         <View style={styles.toast}>

@@ -2,6 +2,7 @@
 export const THEMES = [
   { id: 'classic', name: 'Classic', emoji: '🃏' },
   { id: 'christmas', name: 'Christmas', emoji: '🎄' },
+  { id: 'threekingdoms', name: 'Three Kingdoms', emoji: '⚔️' },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]['id'];
