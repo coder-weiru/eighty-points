@@ -1,0 +1,14 @@
+{
+  "name": "80 Points",
+  "short_name": "80 Points",
+  "description": "The card game for four friends, two teams and one King suit.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1e6b4a",
+  "theme_color": "#1e6b4a",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
