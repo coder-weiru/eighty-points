@@ -1,7 +1,16 @@
 {
   "name": "eighty-points",
   "main": "src/index.ts",
+  "account_id": "32459fc92b3f2c4f062b3a4a82f10a24",
   "compatibility_date": "2026-12-01",
+  // The web build of the app (apps/mobile/dist, made by `pnpm build:web`). The Worker runs first only for the
+  // API and the invite page; every other path is a static file, and unknown paths get index.html (app routes).
+  "assets": {
+    "directory": "../mobile/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/t/*"]
+  },
+  "vars": { "APP_URL": "" },
   "durable_objects": {
     "bindings": [{ "name": "TABLES", "class_name": "TableRoom" }]
   },
