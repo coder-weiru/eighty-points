@@ -1,9 +1,11 @@
 import { parseCard, rankLabel, type CardId, type Rank, type Suit } from '@eighty-points/engine';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { G, Rect, Svg, Text as SvgText } from 'react-native-svg';
+import { memo } from 'react';
+import { G, Rect, Svg, SvgXml, Text as SvgText } from 'react-native-svg';
+import { FACES } from '../cardArt/faces';
 import { cardLabel, isKingCard } from '../lib/cards';
 import { colors } from '../theme';
-import { CardBackArt, CrownShape, StarShape, SuitShape, suitColor } from './art';
+import { CardBackArt, CrownShape, SuitShape, suitColor } from './art';
 
 import { CARD_H, CARD_W } from '../lib/cardSize';
 export { CARD_H, CARD_W };
@@ -38,48 +40,55 @@ export function Card({ id, level, kingSuit, selected, dim, glow, scale = 1, onPr
       accessibilityState={{ selected: !!selected }}
       style={[styles.card, { width: w, height: h, transform: [{ translateY: selected ? -14 * scale : glow ? -10 * scale : 0 }] }, selected && styles.selected, glow && styles.glow, dim && styles.dim]}
     >
-      <Svg width={w} height={h} viewBox={`0 0 ${CARD_W} ${CARD_H}`}>
-        <CardFace id={id} king={isKingCard(id, level, kingSuit)} selected={!!selected} />
+      <ClassicFace face={faceKey(id)} w={w} h={h} />
+      <Svg width={w} height={h} viewBox={`0 0 ${CARD_W} ${CARD_H}`} style={StyleSheet.absoluteFill}>
+        <CardIndex id={id} king={isKingCard(id, level, kingSuit)} selected={!!selected} />
       </Svg>
     </Pressable>
   );
 }
 
-function CardFace({ id, king, selected }: { id: CardId; king: boolean; selected: boolean }) {
-  const c = parseCard(id);
-  const paper = selected ? '#fff6d8' : colors.paper;
-  const frame = <Rect x={0.5} y={0.5} width={CARD_W - 1} height={CARD_H - 1} rx={6} fill={paper} stroke={selected ? colors.gold : '#d2cab8'} strokeWidth={selected ? 2 : 1} />;
+/** The classic face art for a card (public-domain designs, see src/cardArt). */
+const ClassicFace = memo(function ClassicFace({ face, w, h }: { face: string; w: number; h: number }) {
+  return <SvgXml xml={FACES[face]!} width={w} height={h} />;
+});
 
+/**
+ * Over the classic art, a larger index in the left strip (the part that shows when cards overlap), with a crown
+ * on King cards, plus a gold wash when the card is selected.
+ */
+function CardIndex({ id, king, selected }: { id: CardId; king: boolean; selected: boolean }) {
+  const c = parseCard(id);
+  const wash = selected && <Rect x={1} y={1} width={CARD_W - 2} height={CARD_H - 2} rx={5.5} fill={colors.gold} opacity={0.16} stroke={colors.gold} strokeWidth={2} />;
   if (c.kind === 'joker') {
     const color = c.size === 'big' ? colors.red : colors.ink;
     return (
       <G>
-        {frame}
+        <Rect x={1.5} y={2} width={11.5} height={50} rx={3} fill={colors.paper} />
         {'JOKER'.split('').map((ch, i) => (
-          <SvgText key={i} x={8} y={13 + i * 9} fontSize={9} fontFamily={FONT} fontWeight="800" fill={color} textAnchor="middle">{ch}</SvgText>
+          <SvgText key={i} x={7.2} y={11 + i * 9.5} fontSize={9} fontFamily={FONT} fontWeight="800" fill={color} textAnchor="middle">{ch}</SvgText>
         ))}
-        <StarShape cx={33} cy={40} r={14} fill={color} />
-        <StarShape cx={33} cy={40} r={6} fill={c.size === 'big' ? colors.gold : '#9aa0a6'} />
+        {wash}
       </G>
     );
   }
-
   const color = suitColor(c.suit);
   const rank = rankLabel(c.rank);
   return (
     <G>
-      {frame}
-      <SvgText x={8.5} y={16} fontSize={rank.length > 1 ? 12 : 14} fontFamily={FONT} fontWeight="800" fill={color} textAnchor="middle" letterSpacing={rank.length > 1 ? -1 : 0}>{rank}</SvgText>
-      <SuitShape suit={c.suit} x={3} y={20} size={11} />
-      {king && <CrownShape x={3} y={35} size={11} />}
-      <SuitShape suit={c.suit} x={17} y={26} size={21} />
-      <G transform={`rotate(180 ${CARD_W / 2} ${CARD_H / 2})`}>
-        <SvgText x={8.5} y={16} fontSize={rank.length > 1 ? 12 : 14} fontFamily={FONT} fontWeight="800" fill={color} textAnchor="middle" letterSpacing={rank.length > 1 ? -1 : 0}>{rank}</SvgText>
-        <SuitShape suit={c.suit} x={3} y={20} size={11} />
-      </G>
+      <Rect x={1.5} y={2} width={14} height={king ? 46 : 33} rx={3} fill={colors.paper} />
+      <SvgText x={8.5} y={15} fontSize={rank.length > 1 ? 12 : 14} fontFamily={FONT} fontWeight="800" fill={color} textAnchor="middle" letterSpacing={rank.length > 1 ? -1 : 0}>{rank}</SvgText>
+      <SuitShape suit={c.suit} x={3} y={19} size={11} />
+      {king && <CrownShape x={3} y={34} size={11} />}
+      {wash}
     </G>
   );
 }
+
+const faceKey = (id: CardId): string => {
+  const c = parseCard(id);
+  return c.kind === 'joker' ? (c.size === 'big' ? 'BJK' : 'SJK') : `${c.suit}${rankLabel(c.rank)}`;
+};
 
 export function CardBack({ scale = 1 }: { scale?: number }) {
   return (

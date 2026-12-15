@@ -56,7 +56,7 @@ Each hand, the host team defends and the opposing team tries to capture 80 of th
 - At any time during the draw, a player holding a card of the current level may show it to declare that card's suit as the King suit. It does not have to be the card just drawn.
 - A single-card declaration can be overturned by another player showing a pair: two identical level cards (same suit and rank).
 - A pair declaration is final. A later pair cannot overturn it.
-- **An overturn takes effect at once.** The pair is shown on the table and becomes the call; nobody else is asked. Only the first overturn counts, because a pair is final.
+- **An overturn takes effect at once.** The pair is shown on the table and becomes the call; nobody else is asked. Only the first overturn counts, because a pair is final. An overturn changes only the King suit: the overturning player does not become host.
 - **Strengthening:** the one exception is when the original declarer holds a second identical level card at that moment. Then the draw pauses and asks only them: show it, and their call becomes a pair and stands; pass, and the overturn stands. A card drawn later doesn't count.
 - **Alerts:** when a player draws a level card, or holds a pair that could overturn, the app boxes those cards in gold, raises them in the hand, buzzes the phone and lights the Declare button. Each call is announced aloud in the voice of the caller's figure.
 - **Last call:** after the final card is drawn, the app asks every player once whether they want to declare or overturn. Each player gets one turn only: a declaration or overturn there does not give players who already passed another chance.
