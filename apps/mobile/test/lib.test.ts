@@ -55,7 +55,7 @@ describe('controlsFor', () => {
     let s = started();
     s = { ...s, hand: { ...s.hand!, level: 2, hands: [ids('H2'), [], [], []] as never } };
     const c = controlsFor(viewFor(s, 0), 0, names);
-    expect(c.status).toBe('Drawing… 0/100');
+    expect(c.status).toBe('You can call! Tap Declare. (0/100)');
     expect(c.declare).toEqual([ids('H2')]);
   });
 

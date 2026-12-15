@@ -56,7 +56,9 @@ Each hand, the host team defends and the opposing team tries to capture 80 of th
 - At any time during the draw, a player holding a card of the current level may show it to declare that card's suit as the King suit. It does not have to be the card just drawn.
 - A single-card declaration can be overturned by another player showing a pair: two identical level cards (same suit and rank).
 - A pair declaration is final. A later pair cannot overturn it.
-- **Strengthening:** when someone tries to overturn, the original declarer may, at that same moment, show a second identical level card. Their call becomes a pair and stands. This works only with a card already in hand at that moment, not one drawn later. At a table the chance lasts until the next card is drawn; in the app, the draw pauses and asks the declarer to strengthen or pass.
+- **An overturn takes effect at once.** The pair is shown on the table and becomes the call; nobody else is asked. Only the first overturn counts, because a pair is final.
+- **Strengthening:** the one exception is when the original declarer holds a second identical level card at that moment. Then the draw pauses and asks only them: show it, and their call becomes a pair and stands; pass, and the overturn stands. A card drawn later doesn't count.
+- **Alerts:** when a player draws a level card, or holds a pair that could overturn, the app boxes those cards in gold, raises them in the hand, buzzes the phone and lights the Declare button. Each call is announced aloud in the voice of the caller's figure.
 - **Last call:** after the final card is drawn, the app asks every player once whether they want to declare or overturn. Each player gets one turn only: a declaration or overturn there does not give players who already passed another chance.
 - A player who has already declared loses the right to declare again (strengthening aside).
 - Jokers cannot be used to declare.
@@ -175,7 +177,7 @@ No accounts are needed for v1: a player is a name plus a device token, so a drop
 | --- | --- |
 | Home | New table, join by code, resume a game in progress. |
 | Lobby | Four seats, team colours, share link, warning limit (0, 1 or 2), Start button. |
-| Deal | Cards arrive one at a time into your hand, sorted as they land. A **Declare** button lights up when you hold a level card (or a pair to overturn). The current King suit and who declared it stay on screen. |
+| Deal | Cards arrive one at a time into your hand (one every 0.75 seconds), sorted as they land. A **Declare** button lights up when you hold a level card (or a pair to overturn). The current King suit and who declared it stay on screen. |
 | Trick play | Your hand fanned along the bottom; tap cards to select, tap **Play**. Illegal selections are blocked with a short reason ("You must follow hearts"). The other three seats show their played cards in the middle. |
 | Hand result | Points captured by the opponents, the level change, and who hosts next. |
 | Scoreboard | Both teams' levels from 2 to A, always reachable from the top bar. |

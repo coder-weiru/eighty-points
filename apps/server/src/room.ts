@@ -4,15 +4,19 @@
  * See docs/design/server.md.
  */
 import {
-  apply, decide, initialGame, replay, viewFor, SEATS,
+  apply, botAction, decide, initialGame, replay, viewFor, SEATS,
   type Action, type Event, type GameState, type Seat,
 } from '@eighty-points/engine';
 import {
-  CLOSE, PROTOCOL_VERSION, parseClientMessage, publicEvent,
-  type ClientMessage, type ErrorCode, type PublicEvent, type ServerMessage, type TableStatus, type TableView,
+  CLOSE, FIGURES, PROTOCOL_VERSION, parseClientMessage, publicEvent,
+  type ClientMessage, type ErrorCode, type Figure, type PublicEvent, type ServerMessage, type TableStatus, type TableView,
 } from '@eighty-points/protocol';
 
-export const DRAW_INTERVAL_MS = 300;
+/** One card every 0.75 s (about 75 s for the draw), slow enough to notice a level card and call it. */
+export const DRAW_INTERVAL_MS = 750;
+/** How long a bot "thinks" before each move. */
+export const BOT_DELAY_MS = 900;
+const BOT_NAMES = ['Bolt', 'Gizmo', 'Sprocket', 'Widget'] as const;
 export const RATE_LIMIT_PER_SECOND = 20;
 
 export type RoomMeta = {
@@ -23,7 +27,7 @@ export type RoomMeta = {
   warningLimit: 0 | 1 | 2;
 };
 
-export type SeatRecord = { seat: Seat; name: string; tokenHash: string; joinedAt: number };
+export type SeatRecord = { seat: Seat; name: string; tokenHash: string; joinedAt: number; figure?: Figure | null; bot?: boolean };
 
 /** Synchronous storage (Durable Object SQLite is synchronous). */
 export interface RoomStorage {
@@ -89,7 +93,7 @@ export class Room {
     if (this.meta) return false;
     const tokenHash = await this.host.sha256(token);
     this.meta = { code, createdAt: this.host.now(), status: 'lobby', creatorSeat: 0, warningLimit: 1 };
-    const record: SeatRecord = { seat: 0, name: creatorName, tokenHash, joinedAt: this.host.now() };
+    const record: SeatRecord = { seat: 0, name: creatorName, tokenHash, joinedAt: this.host.now(), figure: FIGURES[0] };
     this.seats.set(0, record);
     this.host.storage.transaction(() => {
       this.host.storage.setMeta(this.meta!);
@@ -124,11 +128,12 @@ export class Room {
     this.broadcast();
   }
 
-  /** The draw timer. */
+  /** The timer: bots move first, then the draw goes on. */
   alarm(): void {
-    if (!this.canDraw()) return this.host.setAlarm(null);
-    this.act({ type: 'drawNext' });
-    this.scheduleDraw();
+    const bot = this.botMove();
+    if (bot) this.act(bot);
+    else if (this.canDraw()) this.act({ type: 'drawNext' });
+    this.schedule();
   }
 
   // ---- connection ----
@@ -151,7 +156,7 @@ export class Room {
         this.error(conn, 'TABLE_FULL', 'This table is full.', msg.rid);
         return conn.close(CLOSE.UNAUTHORIZED, 'Table full');
       }
-      record = { seat: free, name: msg.name, tokenHash, joinedAt: this.host.now() };
+      record = { seat: free, name: msg.name, tokenHash, joinedAt: this.host.now(), figure: this.freeFigure() };
       this.seats.set(free, record);
       this.host.storage.putSeat(record);
     }
@@ -166,7 +171,7 @@ export class Room {
     conn.seat = record.seat;
     this.send(conn, { t: 'welcome', seat: record.seat, isCreator: record.seat === this.meta!.creatorSeat, v: PROTOCOL_VERSION });
     this.broadcast();
-    if (this.canDraw()) this.scheduleDraw();
+    this.schedule();
   }
 
   // ---- messages ----
@@ -179,6 +184,25 @@ export class Room {
         if (meta.status !== 'lobby') return this.error(conn, 'NOT_NOW', 'Seats are fixed once the game starts.', msg.rid);
         if (this.seats.has(msg.seat)) return this.error(conn, 'SEAT_TAKEN', 'That seat is taken.', msg.rid);
         this.moveSeat(seat, msg.seat, conn);
+        return this.broadcast();
+      }
+      case 'figure': {
+        const mine = this.seats.get(seat)!;
+        if (mine.figure === msg.figure) return;
+        if ([...this.seats.values()].some((r) => r.seat !== seat && r.figure === msg.figure)) {
+          return this.error(conn, 'NOT_NOW', 'Someone else picked that figure.', msg.rid);
+        }
+        const record = { ...mine, figure: msg.figure };
+        this.seats.set(seat, record);
+        this.host.storage.putSeat(record);
+        return this.broadcast();
+      }
+      case 'addBots':
+      case 'removeBots': {
+        if (!creator) return this.error(conn, 'NOT_CREATOR', 'Only the table creator can add or remove bots.', msg.rid);
+        if (meta.status !== 'lobby') return this.error(conn, 'NOT_NOW', 'Seats are fixed once the game starts.', msg.rid);
+        if (msg.t === 'addBots') this.addBots();
+        else this.removeBots();
         return this.broadcast();
       }
       case 'swap': {
@@ -214,7 +238,7 @@ export class Room {
         if (!allowed) return this.error(conn, 'NOT_NOW', 'Not now.', msg.rid);
         this.setMeta({ ...meta, status: next });
         this.broadcast();
-        if (next === 'playing' && this.canDraw()) this.scheduleDraw();
+        this.schedule();
         return;
       }
       case 'hello':
@@ -228,7 +252,7 @@ export class Room {
         this.commit(d.events);
         // A redeal starts at once with a new shuffle.
         if (this.game!.phase === 'redealPending') this.startHand(conn);
-        if (this.canDraw()) this.scheduleDraw();
+        this.schedule();
       }
     }
   }
@@ -237,7 +261,7 @@ export class Room {
     const d = decide(this.game!, { type: 'startHand', seed: this.host.randomSeed() });
     if (!d.ok) return this.error(conn, 'RULE', d.error.message, rid, d.error.code);
     this.commit(d.events);
-    this.scheduleDraw();
+    this.schedule();
   }
 
   /** Server-driven actions (the draw timer). */
@@ -271,11 +295,46 @@ export class Room {
     return SEATS.every((s) => this.connected(s));
   }
 
-  private scheduleDraw(): void {
-    this.host.setAlarm(this.canDraw() ? DRAW_INTERVAL_MS : null);
+  /** The next move a bot would make, if a bot seat has one now. */
+  private botMove(): Action | null {
+    if (!this.meta || this.meta.status !== 'playing' || this.game?.phase !== 'hand') return null;
+    for (const r of this.seats.values()) {
+      if (!r.bot) continue;
+      const a = botAction(this.game, r.seat);
+      if (a) return a;
+    }
+    return null;
+  }
+
+  private schedule(): void {
+    this.host.setAlarm(this.botMove() ? BOT_DELAY_MS : this.canDraw() ? DRAW_INTERVAL_MS : null);
   }
 
   // ---- seats ----
+
+  /** Seats a bot in every empty seat. Every bot is a robot, named and coloured by its seat. */
+  private addBots(): void {
+    const added: SeatRecord[] = [];
+    for (const s of SEATS) {
+      if (this.seats.has(s)) continue;
+      const record: SeatRecord = { seat: s, name: BOT_NAMES[s], tokenHash: `bot:${s}`, joinedAt: this.host.now(), figure: 'robot', bot: true };
+      this.seats.set(s, record);
+      added.push(record);
+    }
+    this.host.storage.transaction(() => added.forEach((r) => this.host.storage.putSeat(r)));
+  }
+
+  private removeBots(): void {
+    const bots = [...this.seats.values()].filter((r) => r.bot);
+    bots.forEach((r) => this.seats.delete(r.seat));
+    this.host.storage.transaction(() => bots.forEach((r) => this.host.storage.deleteSeat(r.seat)));
+  }
+
+  /** The first figure nobody at the table has. */
+  private freeFigure(): Figure {
+    const taken = new Set([...this.seats.values()].map((r) => r.figure));
+    return FIGURES.find((f) => !taken.has(f)) ?? FIGURES[0];
+  }
 
   private moveSeat(from: Seat, to: Seat, conn: Conn): void {
     const record = { ...this.seats.get(from)!, seat: to };
@@ -324,6 +383,7 @@ export class Room {
   }
 
   private connected(seat: Seat): boolean {
+    if (this.seats.get(seat)?.bot) return true;
     return this.host.conns().some((c) => c.seat === seat);
   }
 
@@ -337,7 +397,7 @@ export class Room {
       status: meta.status,
       creatorSeat: meta.creatorSeat,
       warningLimit: meta.warningLimit,
-      seats: SEATS.map((s) => ({ seat: s, name: this.seats.get(s)?.name ?? null, connected: this.connected(s) })),
+      seats: SEATS.map((s) => ({ seat: s, name: this.seats.get(s)?.name ?? null, connected: this.connected(s), figure: this.seats.get(s)?.figure ?? null, bot: !!this.seats.get(s)?.bot })),
     };
     if (this.game) view.game = viewFor(this.game, seat);
     return view;

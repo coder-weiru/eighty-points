@@ -14,6 +14,8 @@ import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Card, CardBack, CARD_H, CARD_W } from './Card';
 import { Hand } from './Hand';
+import { TableTop } from './TableTop';
+import { useAnnouncer } from './useAnnouncer';
 
 type Props = { table: TableView; me: Seat; isCreator: boolean; last: PublicEvent | null; send: TableConnection['send'] };
 
@@ -43,16 +45,25 @@ export function Game({ table, me, isCreator, last, send }: Props) {
   useEffect(() => {
     if (game.prompt) haptic(Haptics.ImpactFeedbackStyle.Medium);
   }, [game.prompt]);
+  // A strong buzz the moment I can call, so a level card drawn mid-draw isn't missed.
+  const canCall = controls.declare.length > 0;
+  const callable = useMemo(() => new Set(controls.declare.flat()), [controls.declare.map((o) => o.join()).join('|')]);
+  const [muted, setMuted] = useState(false);
+  useAnnouncer(table, muted);
   useEffect(() => {
-    if (last?.type === 'Declared' || last?.type === 'StrengthenPassed') haptic(Haptics.ImpactFeedbackStyle.Heavy);
+    if (canCall) haptic(Haptics.ImpactFeedbackStyle.Heavy);
+  }, [canCall]);
+  useEffect(() => {
+    if (last?.type === 'Declared' || last?.type === 'Overturned' || last?.type === 'StrengthenPassed') haptic(Haptics.ImpactFeedbackStyle.Heavy);
   }, [last]);
 
-  const toggle = (id: CardId) => {
-    if (Platform.OS !== 'web') void Haptics.selectionAsync();
+  const select = (id: CardId, on: boolean) => {
     setSelected((sel) => {
+      if (sel.has(id) === on) return sel;
+      if (Platform.OS !== 'web') void Haptics.selectionAsync();
       const next = new Set(sel);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (on) next.add(id);
+      else next.delete(id);
       return next;
     });
   };
@@ -60,6 +71,10 @@ export function Game({ table, me, isCreator, last, send }: Props) {
   const selectedPoints = pointsIn(selectedIds.map(parseCard));
   const paused = table.status === 'paused';
   const scored = game.phase === 'scored' || game.phase === 'over';
+  const submit = () => {
+    if (controls.play && selectedIds.length > 0) send({ t: 'play', cardIds: selectedIds });
+    else if (controls.bury && selectedIds.length === 8) send({ t: 'bury', cardIds: selectedIds });
+  };
 
   return (
     <View style={styles.screen}>
@@ -68,9 +83,10 @@ export function Game({ table, me, isCreator, last, send }: Props) {
 
       <View style={styles.controls}>
         <View style={styles.statusRow}>
-          <View style={[styles.statusPill, (controls.play || controls.bury || controls.lastCall || controls.strengthenPrompt || controls.forgiveOrClaim) && styles.statusActive]}>
+          <View style={[styles.statusPill, (canCall || controls.play || controls.bury || controls.lastCall || controls.strengthenPrompt || controls.forgiveOrClaim) && styles.statusActive]}>
             <Text style={styles.status} accessibilityLiveRegion="polite">{paused ? 'Paused by the table creator.' : controls.status}</Text>
           </View>
+          <Button small kind="ghost" title={muted ? '🔇' : '🔊'} onPress={() => setMuted((m) => !m)} />
           {isCreator && table.status === 'playing' && !scored && <Button small kind="ghost" title="Pause" onPress={() => send({ t: 'pause' })} />}
           {isCreator && paused && <Button small title="Resume" onPress={() => send({ t: 'resume' })} />}
         </View>
@@ -120,7 +136,15 @@ export function Game({ table, me, isCreator, last, send }: Props) {
       </View>
 
       {!scored && (
-        <Hand cards={hand} level={level} kingSuit={kingSuit} selected={selected} {...(controls.play || controls.bury ? { onToggle: toggle } : {})} />
+        <Hand
+          cards={hand}
+          level={level}
+          kingSuit={kingSuit}
+          selected={selected}
+          onHover={() => Platform.OS !== 'web' && void Haptics.selectionAsync()}
+          glow={callable}
+          {...(controls.play || controls.bury ? { onSelect: select, onSwipeUp: submit } : {})}
+        />
       )}
     </View>
   );
@@ -166,11 +190,15 @@ function TableArea({ table, me, children }: { table: TableView; me: Seat; childr
   const t = game.table;
   const cx = size.w / 2;
   const cy = size.h / 2 + 10;
-  const drawing = t && (t.phase === 'drawing' || t.phase === 'finalCall');
+  // The call stays on show until the bottom is buried, so everyone sees which cards set the King suit.
+  const drawing = t && (t.phase === 'drawing' || t.phase === 'finalCall' || t.phase === 'bottom');
+  const d = Math.max(180, Math.min(size.w - 150, size.h - 60, 290));
 
   return (
     <View style={styles.tableArea} onLayout={onLayout}>
-      <View style={[styles.oval, { left: 24, right: 24, top: 70, bottom: 6 }]} />
+      <View style={{ position: 'absolute', left: cx - d / 2, top: cy - d / 2 }} pointerEvents="none">
+        <TableTop size={d} />
+      </View>
       {SEATS.filter((s) => s !== me).map((s) => {
         const pos = positionOf(s, me);
         const info = table.seats[s]!;
@@ -185,6 +213,8 @@ function TableArea({ table, me, children }: { table: TableView; me: Seat; childr
           <View key={s} style={[styles.seat, style]}>
             <Avatar
               name={info.name ?? '?'}
+              figure={info.figure}
+              seat={s}
               team={isPartner(s, me) ? 'us' : 'them'}
               host={t?.hostSeat === s}
               active={active}
@@ -215,10 +245,12 @@ function DrawCenter({ table, cx, cy }: { table: TableView; cx: number; cy: numbe
           ))}
         </View>
       )}
-      <Text style={styles.centerText}>{left > 0 ? `${left} cards left to draw` : 'All cards drawn'}</Text>
+      <Text style={styles.centerText}>{left > 0 ? `${left} cards left to draw` : t.phase === 'bottom' ? `${table.seats[t.hostSeat!]!.name} takes the bottom` : 'All cards drawn'}</Text>
       {t.declaration && (
         <View style={styles.declared}>
-          <Text style={styles.centerText}>{table.seats[t.declaration.seat]!.name} declared</Text>
+          <Text style={styles.centerText}>
+            {table.seats[t.declaration.seat]!.name} {t.declaration.locked && t.declaration.cardIds.length === 2 ? 'set the King suit with a pair' : 'declared'}
+          </Text>
           <View style={styles.playRow}>
             {t.declaration.cardIds.map((id) => <Card key={id} id={id} level={t.level} kingSuit={t.kingSuit} scale={0.7} />)}
           </View>
@@ -377,7 +409,6 @@ const styles = StyleSheet.create({
   kingLabel: { fontSize: 10, fontWeight: '900', color: colors.goldDark, letterSpacing: 1 },
   kingRank: { fontSize: 18, fontWeight: '900', color: colors.ink },
   tableArea: { flex: 1, position: 'relative', minHeight: 300 },
-  oval: { position: 'absolute', borderRadius: 200, borderWidth: 2, borderColor: 'rgba(255,255,255,0.10)', backgroundColor: 'rgba(255,255,255,0.05)' },
   seat: { position: 'absolute' },
   centerBox: { position: 'absolute', width: 180, alignItems: 'center', gap: 8 },
   deck: { width: CARD_W * 0.8 + 6, height: CARD_H * 0.8 + 6 },

@@ -147,6 +147,8 @@ export type Event =
   | { type: 'HostAssigned'; seat: Seat; level: Rank }
   | { type: 'Declared'; seat: Seat; cardIds: CardId[] }
   | { type: 'OverturnRequested'; seat: Seat; cardIds: CardId[] }
+  /** A pair overturned the call at once: the caller held no matching card to strengthen with. */
+  | { type: 'Overturned'; seat: Seat; cardIds: CardId[] }
   | { type: 'Strengthened'; seat: Seat; cardId: CardId }
   | { type: 'StrengthenPassed'; seat: Seat }
   | { type: 'FinalCallPassed'; seat: Seat }
@@ -269,6 +271,16 @@ export function apply(state: GameState, event: Event): GameState {
         declaredSeats: [...h.declaredSeats, event.seat],
         finalCallPassed: usedTurn(h, event.seat),
       }));
+    case 'Overturned': {
+      const first = card(event.cardIds[0]!);
+      return mapHand(state, (h) => ({
+        ...h,
+        declaration: { seat: event.seat, cardIds: event.cardIds, locked: true },
+        kingSuit: first.kind === 'normal' ? first.suit : h.kingSuit,
+        declaredSeats: [...h.declaredSeats, event.seat],
+        finalCallPassed: usedTurn(h, event.seat),
+      }));
+    }
     case 'Strengthened':
       return mapHand(state, (h) => ({
         ...h,
@@ -438,7 +450,15 @@ export function decide(state: GameState, action: Action): Decision {
       }
       if (h.declaration.locked) return err('LOCKED', 'The King suit is set by a pair and cannot be overturned.');
       if (ids.length !== 2) return err('NEED_PAIR', 'Overturning needs a pair of level cards.');
-      emit({ type: 'OverturnRequested', seat: action.seat, cardIds: ids });
+      // The overturn stands at once, unless the caller holds the identical card and so may strengthen.
+      const called = card(h.declaration.cardIds[0]!);
+      const canStrengthen = h.hands[h.declaration.seat].some((id) => id !== called.id && sameFace(card(id), called));
+      if (canStrengthen) {
+        emit({ type: 'OverturnRequested', seat: action.seat, cardIds: ids });
+      } else {
+        emit({ type: 'Overturned', seat: action.seat, cardIds: ids });
+        finishLastCallIfDone(s, emit);
+      }
       return result();
     }
 
