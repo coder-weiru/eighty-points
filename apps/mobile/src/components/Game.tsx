@@ -1,19 +1,26 @@
-import type { CardId, Seat } from '@eighty-points/engine';
+import type { CardId, Rank, Seat, SeatPlay, Suit } from '@eighty-points/engine';
 import { parseCard, pointsIn, rankLabel } from '@eighty-points/engine';
 import type { PublicEvent, TableView } from '@eighty-points/protocol';
 import * as Haptics from 'expo-haptics';
-import { useEffect, useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SUIT_SYMBOL, sortHand } from '../lib/cards';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Platform, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { sortHand } from '../lib/cards';
 import type { TableConnection } from '../lib/connection';
 import { controlsFor, resultHeadline } from '../lib/controls';
 import { isPartner, positionOf, type Position } from '../lib/seats';
-import { colors, radius } from '../theme';
+import { colors, nativeDriver, radius, shadow } from '../theme';
+import { SuitIcon } from './art';
+import { Avatar } from './Avatar';
 import { Button } from './Button';
-import { Card, CardBack } from './Card';
+import { Card, CardBack, CARD_H, CARD_W } from './Card';
 import { Hand } from './Hand';
 
 type Props = { table: TableView; me: Seat; isCreator: boolean; last: PublicEvent | null; send: TableConnection['send'] };
+
+const SEATS: Seat[] = [0, 1, 2, 3];
+const TRICK_SCALE = 0.82;
+/** How long a finished trick stays face up before it is collected and turned over (SPEC: Playing tricks). */
+const TRICK_FACE_UP_MS = 1800;
 
 const haptic = (style: Haptics.ImpactFeedbackStyle) => {
   if (Platform.OS !== 'web') void Haptics.impactAsync(style);
@@ -29,7 +36,7 @@ export function Game({ table, me, isCreator, last, send }: Props) {
   const hand = useMemo(() => sortHand(game.hand, level, kingSuit), [game.hand, level, kingSuit]);
   const [selected, setSelected] = useState<Set<CardId>>(new Set());
 
-  // Drop selections that left the hand; buzz when it becomes my turn or I'm asked something.
+  // Drop selections that left the hand; buzz when I'm asked to act or the King suit changes.
   useEffect(() => {
     setSelected((sel) => new Set([...sel].filter((id) => game.hand.includes(id))));
   }, [game.hand]);
@@ -52,28 +59,33 @@ export function Game({ table, me, isCreator, last, send }: Props) {
   const selectedIds = hand.filter((id) => selected.has(id));
   const selectedPoints = pointsIn(selectedIds.map(parseCard));
   const paused = table.status === 'paused';
+  const scored = game.phase === 'scored' || game.phase === 'over';
 
   return (
     <View style={styles.screen}>
-      <TopBar table={table} me={me} />
-      <View style={styles.table}>
-        {(['top', 'left', 'right'] as Position[]).map((pos) => {
-          const seat = ([0, 1, 2, 3] as Seat[]).find((s) => positionOf(s, me) === pos)!;
-          return <SeatBadge key={pos} pos={pos} seat={seat} table={table} me={me} />;
-        })}
-        <TrickArea table={table} me={me} />
-      </View>
+      <Scoreboard table={table} me={me} />
+      <TableArea table={table} me={me}>{scored && <ResultPanel table={table} me={me} />}</TableArea>
 
       <View style={styles.controls}>
-        <Text style={styles.status} accessibilityLiveRegion="polite">{paused ? 'Paused by the table creator.' : controls.status}</Text>
-        <ScrollView horizontal contentContainerStyle={styles.buttons}>
-          {controls.declare.map((opt) => (
-            <Button
-              key={opt.join()}
-              title={`${opt.length === 2 ? 'Pair' : 'Declare'} ${suitOf(opt[0]!)}`}
-              onPress={() => send({ t: 'declare', cardIds: opt })}
-            />
-          ))}
+        <View style={styles.statusRow}>
+          <View style={[styles.statusPill, (controls.play || controls.bury || controls.lastCall || controls.strengthenPrompt || controls.forgiveOrClaim) && styles.statusActive]}>
+            <Text style={styles.status} accessibilityLiveRegion="polite">{paused ? 'Paused by the table creator.' : controls.status}</Text>
+          </View>
+          {isCreator && table.status === 'playing' && !scored && <Button small kind="ghost" title="Pause" onPress={() => send({ t: 'pause' })} />}
+          {isCreator && paused && <Button small title="Resume" onPress={() => send({ t: 'resume' })} />}
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.buttons}>
+          {controls.declare.map((opt) => {
+            const c = parseCard(opt[0]!);
+            return (
+              <Button
+                key={opt.join()}
+                title={opt.length === 2 ? 'Pair' : 'Declare'}
+                icon={c.kind === 'normal' ? <SuitIcon suit={c.suit} size={16} /> : undefined}
+                onPress={() => send({ t: 'declare', cardIds: opt })}
+              />
+            );
+          })}
           {controls.strengthenPrompt && (
             <>
               <Button
@@ -87,14 +99,12 @@ export function Game({ table, me, isCreator, last, send }: Props) {
           {controls.lastCall && <Button title="Pass" kind="secondary" onPress={() => send({ t: 'pass' })} />}
           {controls.bury && (
             <Button
-              title={`Bury ${selectedIds.length}/8${selectedPoints ? ` (${selectedPoints} pts)` : ''}`}
+              title={`Bury ${selectedIds.length}/8${selectedPoints ? ` · ${selectedPoints} pts` : ''}`}
               disabled={selectedIds.length !== 8}
               onPress={() => send({ t: 'bury', cardIds: selectedIds })}
             />
           )}
-          {controls.play && (
-            <Button title="Play" disabled={selectedIds.length === 0} onPress={() => send({ t: 'play', cardIds: selectedIds })} />
-          )}
+          {controls.play && <Button title="Play" disabled={selectedIds.length === 0} onPress={() => send({ t: 'play', cardIds: selectedIds })} />}
           {controls.forgiveOrClaim && (
             <>
               <Button title="Forgive" kind="secondary" onPress={() => send({ t: 'forgive' })} />
@@ -103,175 +113,295 @@ export function Game({ table, me, isCreator, last, send }: Props) {
           )}
           {controls.rebel && <Button title="Rebel (redeal)" kind="danger" onPress={() => send({ t: 'rebel' })} />}
           {controls.nextHand && <Button title="Next hand" onPress={() => send({ t: 'nextHand' })} />}
-          {isCreator && table.status === 'playing' && <Button title="Pause" kind="secondary" onPress={() => send({ t: 'pause' })} />}
-          {isCreator && paused && <Button title="Resume" onPress={() => send({ t: 'resume' })} />}
         </ScrollView>
         {controls.bury && selectedPoints > 0 && (
           <Text style={styles.warn}>Buried points count double or more if the other team wins the last trick.</Text>
         )}
       </View>
 
-      {game.phase === 'scored' || game.phase === 'over' ? (
-        <ResultPanel table={table} me={me} />
-      ) : (
-        <Hand
-          cards={hand}
-          level={level}
-          kingSuit={kingSuit}
-          selected={selected}
-          {...(controls.play || controls.bury ? { onToggle: toggle } : {})}
-        />
+      {!scored && (
+        <Hand cards={hand} level={level} kingSuit={kingSuit} selected={selected} {...(controls.play || controls.bury ? { onToggle: toggle } : {})} />
       )}
     </View>
   );
 }
 
-function suitOf(id: CardId): string {
-  const c = parseCard(id);
-  return c.kind === 'normal' ? SUIT_SYMBOL[c.suit] : '';
-}
-
-function TopBar({ table, me }: { table: TableView; me: Seat }) {
+function Scoreboard({ table, me }: { table: TableView; me: Seat }) {
   const game = table.game!;
   const t = game.table;
   const us = me % 2;
-  const team = (n: number) => `${n === us ? 'Us' : 'Them'} ${rankLabel(game.teams[n]!.level)}`;
+  const hostTeam = t?.hostSeat != null ? t.hostSeat % 2 : null;
+  const team = (n: number) => (
+    <View style={[styles.teamPill, { borderColor: n === us ? colors.us : colors.them }]}>
+      <Text style={[styles.teamName, { color: n === us ? colors.us : colors.them }]}>{n === us ? 'Us' : 'Them'}</Text>
+      <Text style={styles.teamLevel}>{rankLabel(game.teams[n]!.level)}</Text>
+      {hostTeam === n && <Text style={styles.hostTag}>host</Text>}
+    </View>
+  );
   return (
-    <View style={styles.topBar}>
-      <Text style={[styles.topText, { color: colors.usTeam }]}>{team(us)}</Text>
-      <Text style={[styles.topText, { color: colors.themTeam }]}>{team(1 - us)}</Text>
-      <View style={styles.kingBadge} accessibilityLabel={t?.kingSuit ? `King suit ${t.kingSuit}` : 'No King suit yet'}>
-        <Text style={styles.kingText}>
-          {t?.level ? rankLabel(t.level) : '?'} {t?.kingSuit ? SUIT_SYMBOL[t.kingSuit] : '–'}
-        </Text>
+    <View style={styles.scoreboard}>
+      {team(us)}
+      <View style={styles.kingChip} accessibilityLabel={t?.kingSuit ? `Playing ${t.level}, King suit ${t.kingSuit}` : 'No King suit yet'}>
+        <Text style={styles.kingLabel}>KING</Text>
+        <Text style={styles.kingRank}>{t?.level ? rankLabel(t.level) : '?'}</Text>
+        {t?.kingSuit ? <SuitIcon suit={t.kingSuit} size={18} /> : <Text style={styles.kingRank}>–</Text>}
       </View>
-      {t?.opponentsPoints != null && <Text style={styles.topText}>Points {t.opponentsPoints}</Text>}
+      {team(1 - us)}
     </View>
   );
 }
 
-function SeatBadge({ pos, seat, table, me }: { pos: Position; seat: Seat; table: TableView; me: Seat }) {
-  const t = table.game!.table;
-  const info = table.seats[seat]!;
-  const isHost = t?.hostSeat === seat;
-  const isTurn = table.game!.phase === 'hand' && t?.phase === 'playing' && t.turn === seat;
+/** Offsets from the table centre where each seat's played cards land, and where seats sit. */
+const PLAY_OFFSET: Record<Position, { x: number; y: number }> = {
+  bottom: { x: 0, y: 72 },
+  top: { x: 0, y: -62 },
+  left: { x: -88, y: 4 },
+  right: { x: 88, y: 4 },
+};
+
+function TableArea({ table, me, children }: { table: TableView; me: Seat; children?: ReactNode }) {
+  const [size, setSize] = useState({ w: 360, h: 360 });
+  const onLayout = (e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
+  const game = table.game!;
+  const t = game.table;
+  const cx = size.w / 2;
+  const cy = size.h / 2 + 10;
+  const drawing = t && (t.phase === 'drawing' || t.phase === 'finalCall');
+
   return (
-    <View style={[styles.seat, styles[pos], isTurn && styles.turn]}>
-      <Text style={[styles.seatName, { color: isPartner(seat, me) ? colors.usTeam : colors.themTeam }]} numberOfLines={1}>
-        {info.name}
-        {isHost ? ' 👑' : ''}
-      </Text>
-      <View style={styles.seatRow}>
-        <CardBack small />
-        <Text style={styles.count}>{t?.cardCounts[seat] ?? 0}</Text>
-      </View>
-      {!info.connected && <Text style={styles.away}>away</Text>}
+    <View style={styles.tableArea} onLayout={onLayout}>
+      <View style={[styles.oval, { left: 24, right: 24, top: 70, bottom: 6 }]} />
+      {SEATS.filter((s) => s !== me).map((s) => {
+        const pos = positionOf(s, me);
+        const info = table.seats[s]!;
+        const style = pos === 'top' ? { top: 0, left: cx - 42 } : pos === 'left' ? { left: 4, top: cy - 70 } : { right: 4, top: cy - 70 };
+        const active =
+          game.phase === 'hand' &&
+          !!t &&
+          ((t.phase === 'playing' && t.turn === s) ||
+            (t.pendingOverturn !== null && t.declaration?.seat === s) ||
+            (t.phase === 'bottom' && t.hostSeat === s));
+        return (
+          <View key={s} style={[styles.seat, style]}>
+            <Avatar
+              name={info.name ?? '?'}
+              team={isPartner(s, me) ? 'us' : 'them'}
+              host={t?.hostSeat === s}
+              active={active}
+              away={!info.connected}
+              cards={t?.cardCounts[s] ?? 0}
+            />
+          </View>
+        );
+      })}
+      {drawing && t && <DrawCenter table={table} cx={cx} cy={cy} />}
+      {t && !drawing && <TrickArea table={table} me={me} cx={cx} cy={cy} />}
+      {children && <View style={styles.overlay}>{children}</View>}
     </View>
   );
 }
 
-/** How long a finished trick stays face up before it is turned over (SPEC: Playing tricks). */
-const TRICK_FACE_UP_MS = 2000;
+function DrawCenter({ table, cx, cy }: { table: TableView; cx: number; cy: number }) {
+  const t = table.game!.table!;
+  const left = 100 - t.drawn;
+  return (
+    <View style={[styles.centerBox, { left: cx - 90, top: cy - 70 }]} pointerEvents="none">
+      {left > 0 && (
+        <View style={styles.deck}>
+          {[2, 1, 0].map((i) => (
+            <View key={i} style={{ position: 'absolute', left: i * 2, top: -i * 2 }}>
+              <CardBack scale={0.8} />
+            </View>
+          ))}
+        </View>
+      )}
+      <Text style={styles.centerText}>{left > 0 ? `${left} cards left to draw` : 'All cards drawn'}</Text>
+      {t.declaration && (
+        <View style={styles.declared}>
+          <Text style={styles.centerText}>{table.seats[t.declaration.seat]!.name} declared</Text>
+          <View style={styles.playRow}>
+            {t.declaration.cardIds.map((id) => <Card key={id} id={id} level={t.level} kingSuit={t.kingSuit} scale={0.7} />)}
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
 
-function TrickArea({ table, me }: { table: TableView; me: Seat }) {
-  const t = table.game!.table;
-  const finished = t && t.trick.length === 0 ? t.lastTrick : null;
+function TrickArea({ table, me, cx, cy }: { table: TableView; me: Seat; cx: number; cy: number }) {
+  const t = table.game!.table!;
+  const finished = t.trick.length === 0 ? t.lastTrick : null;
   const key = finished ? JSON.stringify(finished.plays) : '';
-  const [flipped, setFlipped] = useState<string | null>(null);
+  const [down, setDown] = useState<string | null>(null);
+  const collect = useRef(new Animated.Value(0)).current;
+
   useEffect(() => {
     if (!key) return;
-    const timer = setTimeout(() => setFlipped(key), TRICK_FACE_UP_MS);
+    collect.setValue(0);
+    const timer = setTimeout(() => {
+      Animated.timing(collect, { toValue: 1, duration: 280, useNativeDriver: nativeDriver }).start(() => setDown(key));
+    }, TRICK_FACE_UP_MS);
     return () => clearTimeout(timer);
-  }, [key]);
-  if (!t) return null;
-  const faceDown = finished !== null && flipped === key;
-  const showing = t.trick.length > 0 ? t.trick : faceDown ? [] : (finished?.plays ?? []);
+  }, [key, collect]);
+
+  const faceDown = finished !== null && down === key;
+  const plays: SeatPlay[] = t.trick.length > 0 ? t.trick : faceDown ? [] : (finished?.plays ?? []);
+  const winnerPos = finished ? positionOf(finished.winner, me) : null;
+
   return (
-    <View style={styles.trick} pointerEvents="none">
-      {t.declaration && (t.phase === 'drawing' || t.phase === 'finalCall' || t.phase === 'bottom') && (
-        <View style={styles.center}>
-          <Text style={styles.trickLabel}>{table.seats[t.declaration.seat]!.name} declared</Text>
-          <View style={styles.playRow}>
-            {t.declaration.cardIds.map((id) => <Card key={id} id={id} level={t.level} kingSuit={t.kingSuit} small />)}
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {plays.map((p) => {
+        const pos = positionOf(p.seat, me);
+        const off = PLAY_OFFSET[pos];
+        const target = winnerPos ? PLAY_OFFSET[winnerPos] : off;
+        const collecting = finished
+          ? {
+              opacity: collect.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+              transform: [
+                { translateX: collect.interpolate({ inputRange: [0, 1], outputRange: [0, (target.x - off.x) * 0.8] }) },
+                { translateY: collect.interpolate({ inputRange: [0, 1], outputRange: [0, (target.y - off.y) * 0.8] }) },
+              ],
+            }
+          : null;
+        return (
+          <Animated.View key={`${p.seat}-${p.cardIds.join()}`} style={[styles.play, { left: cx + off.x - 90, top: cy + off.y - (CARD_H * TRICK_SCALE) / 2 }, collecting]}>
+            <PlayedCards play={p} from={pos} winner={finished?.winner === p.seat} level={t.level} kingSuit={t.kingSuit} />
+          </Animated.View>
+        );
+      })}
+      {finished && faceDown && winnerPos && (
+        <View
+          style={[styles.play, { left: cx + PLAY_OFFSET[winnerPos].x - 90, top: cy + PLAY_OFFSET[winnerPos].y - 30 }]}
+          accessibilityLabel={`${table.seats[finished.winner]!.name} took the trick`}
+        >
+          <View style={styles.pile}>
+            <View style={{ position: 'absolute', left: 3, top: -3, transform: [{ rotate: '8deg' }] }}>
+              <CardBack scale={0.6} />
+            </View>
+            <CardBack scale={0.6} />
           </View>
+          <Text style={styles.tookIt}>{table.seats[finished.winner]!.name} took it</Text>
         </View>
       )}
-      {finished && faceDown && (
-        <View style={[styles.play, styles[`play_${positionOf(finished.winner, me)}`]]} accessibilityLabel={`${table.seats[finished.winner]!.name} took the trick`}>
-          <CardBack small />
-          <Text style={styles.trickLabel}>{table.seats[finished.winner]!.name} took it</Text>
-        </View>
-      )}
-      {showing.map((p) => (
-        <View key={p.seat} style={[styles.play, styles[`play_${positionOf(p.seat, me)}`], finished !== null && p.seat === finished.winner && styles.winner]}>
-          <View style={styles.playRow}>
-            {p.cardIds.map((id) => <Card key={id} id={id} level={t.level} kingSuit={t.kingSuit} small />)}
-          </View>
+    </View>
+  );
+}
+
+/** One seat's play, sliding in from that seat. */
+function PlayedCards({ play, from, winner, level, kingSuit }: { play: SeatPlay; from: Position; winner: boolean; level: Rank | null; kingSuit: Suit | null }) {
+  const enter = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(enter, { toValue: 1, duration: 220, useNativeDriver: nativeDriver }).start();
+  }, [enter]);
+  const d = { bottom: { x: 0, y: 60 }, top: { x: 0, y: -40 }, left: { x: -50, y: 0 }, right: { x: 50, y: 0 } }[from];
+  const n = play.cardIds.length;
+  const overlap = n > 3 ? -CARD_W * TRICK_SCALE * 0.55 : -CARD_W * TRICK_SCALE * 0.3;
+  return (
+    <Animated.View
+      style={[
+        styles.playRow,
+        winner && styles.winner,
+        {
+          opacity: enter,
+          transform: [
+            { translateX: enter.interpolate({ inputRange: [0, 1], outputRange: [d.x, 0] }) },
+            { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [d.y, 0] }) },
+          ],
+        },
+      ]}
+    >
+      {play.cardIds.map((id, i) => (
+        <View key={id} style={{ marginLeft: i === 0 ? 0 : overlap }}>
+          <Card id={id} level={level} kingSuit={kingSuit} scale={TRICK_SCALE} />
         </View>
       ))}
-    </View>
+    </Animated.View>
   );
 }
 
 function ResultPanel({ table, me }: { table: TableView; me: Seat }) {
   const r = table.game!.lastResult;
   if (!r) return null;
-  const headline = resultHeadline(r, me);
+  const us = me % 2;
+  const won = table.game!.phase === 'over' ? table.game!.winner === us : null;
+  const good = won ?? ((r.hostTeam === us) === r.hostTeamKeeps);
   return (
-    <View style={styles.result}>
-      <Text style={styles.resultTitle}>{headline}</Text>
-      <Text style={styles.resultLine}>
-        Opponents scored {r.opponentsPoints} points
-        {r.multiplier > 0 ? `, including the bottom: ${r.bottomPoints} × ${r.multiplier}` : ''}.
+    <View style={[styles.result, shadow]}>
+      <Text style={[styles.resultTitle, { color: good ? '#1b7f4b' : colors.danger }]}>
+        {won === null ? resultHeadline(r, me) : won ? 'Your team won the game!' : 'The other team won the game'}
       </Text>
+      <View style={styles.resultRow}>
+        <Stat label={r.hostTeam === us ? "Their points" : "Our points"} value={String(r.opponentsPoints)} />
+        <Stat label="Us" value={rankLabel(r.levels[us]!)} />
+        <Stat label="Them" value={rankLabel(r.levels[1 - us]!)} />
+      </View>
       <Text style={styles.resultLine}>
-        Levels: Us {rankLabel(r.levels[me % 2]!)}, Them {rankLabel(r.levels[1 - (me % 2)]!)}
-        {r.steps ? ` (+${r.steps})` : ''}
-        {r.dragged ? ' · dragged down' : ''}
+        {r.multiplier > 0 ? `Includes the bottom: ${r.bottomPoints} × ${r.multiplier}. ` : ''}
+        {r.steps ? `Levels +${r.steps}. ` : ''}
+        {r.dragged ? 'Dragged down. ' : ''}
+        Next host: {table.seats[r.nextHost]!.name}.
       </Text>
-      <Text style={styles.resultLine}>Next host: {table.seats[r.nextHost]!.name}</Text>
-      {r.buried.length > 0 && <Text style={styles.resultLine}>Buried cards:</Text>}
       {r.buried.length > 0 && (
-        <View style={styles.playRow}>
-          {r.buried.map((id) => <Card key={id} id={id} level={null} kingSuit={null} small />)}
-        </View>
+        <>
+          <Text style={styles.resultLabel}>The bottom</Text>
+          <View style={styles.playRow}>
+            {r.buried.map((id, i) => (
+              <View key={id} style={{ marginLeft: i === 0 ? 0 : -18 }}>
+                <Card id={id} level={null} kingSuit={null} scale={0.7} />
+              </View>
+            ))}
+          </View>
+        </>
       )}
+    </View>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.feltDark },
-  topText: { color: colors.white, fontWeight: '700' },
-  kingBadge: { backgroundColor: colors.paper, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 3 },
-  kingText: { fontWeight: '800', color: colors.ink },
-  table: { flex: 1, position: 'relative', minHeight: 260 },
-  seat: { position: 'absolute', alignItems: 'center', padding: 6, borderRadius: radius, backgroundColor: 'rgba(0,0,0,0.18)', maxWidth: 110 },
-  top: { top: 8, alignSelf: 'center', left: '50%', transform: [{ translateX: -50 }] },
-  left: { left: 6, top: '38%' },
-  right: { right: 6, top: '38%' },
-  bottom: {},
-  turn: { borderWidth: 2, borderColor: colors.gold },
-  seatName: { fontWeight: '700', maxWidth: 100 },
-  seatRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  count: { color: colors.white, fontWeight: '700' },
-  away: { color: '#ffd7a0', fontSize: 11 },
-  trick: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
-  center: { position: 'absolute', top: '30%', alignSelf: 'center', alignItems: 'center', left: 0, right: 0 },
-  trickLabel: { color: colors.white, marginBottom: 4 },
-  play: { position: 'absolute', alignItems: 'center' },
-  play_bottom: { bottom: 6, left: 0, right: 0 },
-  play_top: { top: 90, left: 0, right: 0 },
-  play_left: { left: 100, top: '40%' },
-  play_right: { right: 100, top: '40%' },
-  playRow: { flexDirection: 'row', gap: 2, flexWrap: 'wrap', justifyContent: 'center' },
-  winner: { borderWidth: 2, borderColor: colors.gold, borderRadius: 8, padding: 2 },
-  controls: { paddingHorizontal: 10, gap: 6 },
-  status: { color: colors.white, fontWeight: '600', textAlign: 'center' },
-  buttons: { gap: 8, paddingVertical: 4, flexGrow: 1, justifyContent: 'center' },
+  scoreboard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8 },
+  teamPill: { flexDirection: 'row', alignItems: 'baseline', gap: 6, backgroundColor: colors.glass, borderWidth: 1.5, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 5, minWidth: 92 },
+  teamName: { fontWeight: '800', fontSize: 13 },
+  teamLevel: { color: colors.white, fontWeight: '900', fontSize: 20 },
+  hostTag: { color: colors.gold, fontWeight: '800', fontSize: 11 },
+  kingChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.paper, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 6, ...shadow },
+  kingLabel: { fontSize: 10, fontWeight: '900', color: colors.goldDark, letterSpacing: 1 },
+  kingRank: { fontSize: 18, fontWeight: '900', color: colors.ink },
+  tableArea: { flex: 1, position: 'relative', minHeight: 300 },
+  oval: { position: 'absolute', borderRadius: 200, borderWidth: 2, borderColor: 'rgba(255,255,255,0.10)', backgroundColor: 'rgba(255,255,255,0.05)' },
+  seat: { position: 'absolute' },
+  centerBox: { position: 'absolute', width: 180, alignItems: 'center', gap: 8 },
+  deck: { width: CARD_W * 0.8 + 6, height: CARD_H * 0.8 + 6 },
+  centerText: { color: 'rgba(255,255,255,0.9)', fontWeight: '700', textAlign: 'center' },
+  declared: { alignItems: 'center', gap: 4, marginTop: 4 },
+  play: { position: 'absolute', width: 180, alignItems: 'center' },
+  playRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
+  winner: { borderRadius: 8, shadowColor: colors.gold, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
+  pile: { width: CARD_W * 0.6 + 6, height: CARD_H * 0.6 },
+  tookIt: { marginTop: 4, color: colors.white, fontWeight: '700', fontSize: 12 },
+  controls: { paddingHorizontal: 12, gap: 6, paddingBottom: 2 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  statusPill: { backgroundColor: colors.glass, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6, flexShrink: 1 },
+  statusActive: { backgroundColor: 'rgba(242,193,78,0.25)', borderWidth: 1, borderColor: colors.gold },
+  status: { color: colors.white, fontWeight: '700', textAlign: 'center' },
+  buttons: { gap: 10, paddingVertical: 6, paddingHorizontal: 4, flexGrow: 1, justifyContent: 'center' },
   warn: { color: '#ffd7a0', textAlign: 'center', fontSize: 12 },
-  result: { margin: 12, padding: 14, borderRadius: radius, backgroundColor: colors.paper, gap: 6 },
-  resultTitle: { fontSize: 18, fontWeight: '800', color: colors.ink },
+  overlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', padding: 14 },
+  result: { padding: 16, borderRadius: radius + 4, backgroundColor: colors.paper, gap: 10, maxWidth: 440, width: '100%', alignSelf: 'center' },
+  resultTitle: { fontSize: 20, fontWeight: '900' },
+  resultRow: { flexDirection: 'row', justifyContent: 'space-around' },
+  stat: { alignItems: 'center' },
+  statValue: { fontSize: 24, fontWeight: '900', color: colors.ink },
+  statLabel: { fontSize: 12, color: colors.muted, fontWeight: '600' },
   resultLine: { color: colors.ink },
+  resultLabel: { color: colors.muted, fontWeight: '700', fontSize: 12 },
 });
