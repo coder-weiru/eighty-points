@@ -9,7 +9,7 @@ export { TableRoom };
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, OPTIONS',
-  'access-control-allow-headers': 'content-type',
+  'access-control-allow-headers': 'content-type, authorization',
 };
 
 const json = (body: unknown, status = 200) =>
@@ -56,6 +56,15 @@ export default {
     if (parts.length === 3 && request.method === 'GET') {
       const preview = await stub.preview();
       return preview ? json(preview) : json({ error: 'Not found' }, 404);
+    }
+
+    // GET /api/tables/:code/history  with "Authorization: Bearer <token>" (kept out of the URL and logs).
+    if (parts.length === 4 && parts[3] === 'history' && request.method === 'GET') {
+      const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ?? '';
+      const history = token ? await stub.history(token) : null;
+      return history
+        ? new Response(JSON.stringify(history), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...CORS } })
+        : json({ error: 'Not found' }, 404);
     }
 
     // GET /api/tables/:code/ws

@@ -214,6 +214,35 @@ describe('Names', () => {
   });
 });
 
+describe('History', () => {
+  it('gives a seated player the finished hands only, as their seat may see them', async () => {
+    const ctx = await fullTable();
+    const { room, conns } = ctx;
+    expect(await room.history(token(9))).toBeNull();
+    await send(room, conns[0]!, { t: 'start' });
+    ctx.host.clock += 200;
+    const early = await room.history(token(1));
+    expect(early!.events).toEqual([]);
+    await playHandWithBots(ctx);
+    const h = await room.history(token(1));
+    expect(h!.you).toBe(1);
+    expect(h!.seats.map((s) => s.name)).toEqual(['Ann', 'Bo', 'Cy', 'Di']);
+    const types = h!.events.map((e) => e.type);
+    expect(types[0]).toBe('HandStarted');
+    expect(types).toContain('HandScored');
+    expect(h!.events.filter((e) => e.type === 'CardsPlayed').length).toBe(100);
+    expect(h!.events.filter((e) => e.type === 'TrickWon').every((e) => typeof e.points === 'number')).toBe(true);
+    // Other seats' draws stay hidden.
+    for (const e of h!.events) if (e.type === 'CardDrawn' && e.seat !== 1) expect(e.cardIds).toBeUndefined();
+    // The next hand, once started, is not in the history.
+    if (room.gameState!.phase !== 'over') {
+      await send(room, conns[2]!, { t: 'nextHand' });
+      const after = await room.history(token(1));
+      expect(after!.events.length).toBe(h!.events.length);
+    }
+  });
+});
+
 describe('Retention', () => {
   it('deletes an abandoned table a year after it ended, and keeps games in progress', async () => {
     const { host, room, conns } = await fullTable();

@@ -3,7 +3,7 @@
  * per phone per table. See docs/design/protocol.md.
  */
 import { z } from 'zod';
-import type { CardId, Event, HandResult, Seat, SeatView } from '@eighty-points/engine';
+import type { CardId, Event, HandResult, Rank, Seat, SeatView, Suit, Team } from '@eighty-points/engine';
 
 export const PROTOCOL_VERSION = 1;
 
@@ -103,5 +103,44 @@ export function publicEvent(e: Event, viewer: Seat): PublicEvent {
       return { type: e.type, result: e.result };
     default:
       return 'seat' in e && typeof e.seat === 'number' ? { type: e.type, seat: e.seat } : { type: e.type };
+  }
+}
+
+/** One event of a finished hand, as one seat may see it in the history. */
+export type HistoryEvent = PublicEvent & { level?: Rank; kingSuit?: Suit; points?: number; team?: Team };
+
+/** A table's finished hands, for the history screen, the replay and the export. */
+export type TableHistory = {
+  code: string;
+  you: Seat;
+  status: TableStatus;
+  seats: { seat: Seat; name: string | null; figure: Figure | null; bot?: boolean }[];
+  /** Events up to the end of the last scored hand: a hand still being played is never included. */
+  events: HistoryEvent[];
+};
+
+/**
+ * What one seat may learn from an event of a hand that is over. Like publicEvent, it keeps other
+ * players' draws and the host's bury hidden (the hand result shows the bury), but it also keeps the
+ * facts that are hidden only while the hand is played: trick points, the level and the King suit.
+ */
+export function historyEvent(e: Event, viewer: Seat): HistoryEvent {
+  const base: HistoryEvent = publicEvent(e, viewer);
+  switch (e.type) {
+    case 'HandStarted':
+      return { ...base, ...(e.hostSeat !== null ? { seat: e.hostSeat } : {}), ...(e.level ? { level: e.level } : {}) };
+    case 'HostAssigned':
+      return { ...base, level: e.level };
+    case 'BottomRevealed':
+      return { ...base, kingSuit: e.kingSuit };
+    case 'TrickWon':
+      return { ...base, points: e.points };
+    case 'WarningIssued':
+    case 'WarningLossPending':
+    case 'WarningForgiven':
+    case 'GameWon':
+      return { ...base, team: e.team };
+    default:
+      return base;
   }
 }

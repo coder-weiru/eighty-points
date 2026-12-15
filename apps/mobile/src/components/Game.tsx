@@ -2,6 +2,7 @@ import type { CardId, Rank, Seat, SeatPlay, Suit } from '@eighty-points/engine';
 import { parseCard, pointsIn, rankLabel } from '@eighty-points/engine';
 import type { PublicEvent, TableView } from '@eighty-points/protocol';
 import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Platform, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { sortHand } from '../lib/cards';
@@ -129,6 +130,7 @@ export function Game({ table, me, isCreator, last, send }: Props) {
           )}
           {controls.rebel && <Button title="Rebel (redeal)" kind="danger" onPress={() => send({ t: 'rebel' })} />}
           {controls.nextHand && <Button title="Next hand" onPress={() => send({ t: 'nextHand' })} />}
+          {scored && <Button title="History" kind="secondary" onPress={() => router.push(`/history/${table.code}`)} />}
         </ScrollView>
         {controls.bury && selectedPoints > 0 && (
           <Text style={styles.warn}>Buried points count double or more if the other team wins the last trick.</Text>
