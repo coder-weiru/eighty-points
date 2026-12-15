@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { botAction, replay, type Action, type Seat } from '@eighty-points/engine';
 import { CLOSE } from '@eighty-points/protocol';
-import { DRAW_INTERVAL_MS, Room } from '../src/room.js';
+import { DRAW_INTERVAL_MS, RETENTION_MS, Room } from '../src/room.js';
 import { newCode, CODE_PATTERN } from '../src/codes.js';
 import { FakeHost, fullTable, runDraw, send, token } from './fakes.js';
 
@@ -187,6 +187,49 @@ describe('Playing', () => {
     expect(conns[1]!.last('error')!.code).toBe('PAUSED');
     await send(room, conns[0]!, { t: 'resume' });
     expect(conns[0]!.last('view')!.table.status).toBe('playing');
+  });
+});
+
+describe('Names', () => {
+  it('goes by the figure name until a player types their own', async () => {
+    const host = new FakeHost();
+    const room = new Room(host);
+    await room.init('K7QXRM', '', token(0));
+    const a = host.open();
+    await send(room, a, { t: 'hello', v: 1, token: token(0) });
+    const b = host.open();
+    await send(room, b, { t: 'hello', v: 1, token: token(1) });
+    const names = () => a.last('view')!.table.seats.map((s) => s.name);
+    expect(names()).toEqual(['Bear', 'Fox', null, null]);
+    host.clock += 200;
+    await send(room, b, { t: 'figure', figure: 'owl' });
+    expect(names()[1]).toBe('Owl');
+    host.clock += 200;
+    await send(room, b, { t: 'rename', name: '  Lin ' });
+    expect(names()[1]).toBe('Lin');
+    host.clock += 200;
+    await send(room, b, { t: 'rename', name: '' });
+    expect(names()[1]).toBe('Owl');
+    expect(room.preview()!.names).toEqual(['Bear', 'Owl', null, null]);
+  });
+});
+
+describe('Retention', () => {
+  it('deletes an abandoned table a year after it ended, and keeps games in progress', async () => {
+    const { host, room, conns } = await fullTable();
+    await send(room, conns[0]!, { t: 'start' });
+    expect(host.alarmMs).toBe(DRAW_INTERVAL_MS);
+    host.clock += 200;
+    await send(room, conns[0]!, { t: 'abandon' });
+    expect(host.alarmMs).toBe(RETENTION_MS);
+    host.clock += RETENTION_MS - 1000;
+    room.alarm();
+    expect(host.deleted).toBe(false);
+    host.clock += 1000;
+    room.alarm();
+    expect(host.deleted).toBe(true);
+    expect(room.preview()).toBeNull();
+    expect(conns[1]!.closed).not.toBeNull();
   });
 });
 

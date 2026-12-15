@@ -18,6 +18,8 @@ export const DRAW_INTERVAL_MS = 750;
 export const BOT_DELAY_MS = 900;
 const BOT_NAMES = ['Bolt', 'Gizmo', 'Sprocket', 'Widget'] as const;
 export const RATE_LIMIT_PER_SECOND = 20;
+/** A finished, abandoned or never-started table is deleted this long after it ended (or was created). */
+export const RETENTION_MS = 365 * 24 * 60 * 60 * 1000;
 
 export type RoomMeta = {
   code: string;
@@ -25,6 +27,8 @@ export type RoomMeta = {
   status: TableStatus;
   creatorSeat: Seat;
   warningLimit: 0 | 1 | 2;
+  /** When the game finished or was abandoned. */
+  endedAt?: number;
 };
 
 export type SeatRecord = { seat: Seat; name: string; tokenHash: string; joinedAt: number; figure?: Figure | null; bot?: boolean };
@@ -54,6 +58,8 @@ export interface RoomHost {
   /** Open sockets, including ones restored after hibernation. */
   conns(): Conn[];
   setSeat(conn: Conn, seat: Seat): void;
+  /** Deletes everything this table stored. */
+  deleteAll(): void;
   /** Schedules alarm() after ms, or cancels it with null. */
   setAlarm(ms: number | null): void;
   now(): number;
@@ -99,13 +105,14 @@ export class Room {
       this.host.storage.setMeta(this.meta!);
       this.host.storage.putSeat(record);
     });
+    this.schedule();
     return true;
   }
 
   /** Lobby preview for the invite page. */
   preview(): { code: string; status: TableStatus; names: (string | null)[]; open: boolean } | null {
     if (!this.meta) return null;
-    const names = SEATS.map((s) => this.seats.get(s)?.name ?? null);
+    const names = SEATS.map((s) => this.nameOf(s));
     return { code: this.meta.code, status: this.meta.status, names, open: this.meta.status === 'lobby' && this.seats.size < 4 };
   }
 
@@ -128,8 +135,10 @@ export class Room {
     this.broadcast();
   }
 
-  /** The timer: bots move first, then the draw goes on. */
+  /** The timer: bots move first, then the draw goes on. A table past its retention is deleted. */
   alarm(): void {
+    const expires = this.expiresAt();
+    if (expires !== null && this.host.now() >= expires) return this.purge();
     const bot = this.botMove();
     if (bot) this.act(bot);
     else if (this.canDraw()) this.act({ type: 'drawNext' });
@@ -150,13 +159,12 @@ export class Room {
         this.error(conn, 'UNAUTHORIZED', 'This game has already started.', msg.rid);
         return conn.close(CLOSE.UNAUTHORIZED, 'Game started');
       }
-      if (!msg.name) return this.error(conn, 'BAD_MESSAGE', 'Choose a name to join.', msg.rid);
       const free = SEATS.find((s) => !this.seats.has(s));
       if (free === undefined) {
         this.error(conn, 'TABLE_FULL', 'This table is full.', msg.rid);
         return conn.close(CLOSE.UNAUTHORIZED, 'Table full');
       }
-      record = { seat: free, name: msg.name, tokenHash, joinedAt: this.host.now(), figure: this.freeFigure() };
+      record = { seat: free, name: msg.name ?? '', tokenHash, joinedAt: this.host.now(), figure: this.freeFigure() };
       this.seats.set(free, record);
       this.host.storage.putSeat(record);
     }
@@ -184,6 +192,12 @@ export class Room {
         if (meta.status !== 'lobby') return this.error(conn, 'NOT_NOW', 'Seats are fixed once the game starts.', msg.rid);
         if (this.seats.has(msg.seat)) return this.error(conn, 'SEAT_TAKEN', 'That seat is taken.', msg.rid);
         this.moveSeat(seat, msg.seat, conn);
+        return this.broadcast();
+      }
+      case 'rename': {
+        const record = { ...this.seats.get(seat)!, name: msg.name };
+        this.seats.set(seat, record);
+        this.host.storage.putSeat(record);
         return this.broadcast();
       }
       case 'figure': {
@@ -236,7 +250,7 @@ export class Room {
         const next: TableStatus = msg.t === 'pause' ? 'paused' : msg.t === 'resume' ? 'playing' : 'abandoned';
         const allowed = msg.t === 'pause' ? meta.status === 'playing' : msg.t === 'resume' ? meta.status === 'paused' : meta.status !== 'over';
         if (!allowed) return this.error(conn, 'NOT_NOW', 'Not now.', msg.rid);
-        this.setMeta({ ...meta, status: next });
+        this.setMeta({ ...meta, status: next, ...(next === 'abandoned' ? { endedAt: this.host.now() } : {}) });
         this.broadcast();
         this.schedule();
         return;
@@ -274,7 +288,7 @@ export class Room {
     if (events.length === 0) return;
     const before = this.game!;
     const after = events.reduce(apply, before);
-    const meta = after.phase === 'over' ? { ...this.meta!, status: 'over' as const } : null;
+    const meta = after.phase === 'over' ? { ...this.meta!, status: 'over' as const, endedAt: this.host.now() } : null;
     this.host.storage.transaction(() => {
       this.host.storage.appendEvents(events);
       if (meta) this.host.storage.setMeta(meta);
@@ -307,10 +321,38 @@ export class Room {
   }
 
   private schedule(): void {
-    this.host.setAlarm(this.botMove() ? BOT_DELAY_MS : this.canDraw() ? DRAW_INTERVAL_MS : null);
+    const expires = this.expiresAt();
+    this.host.setAlarm(this.botMove() ? BOT_DELAY_MS : this.canDraw() ? DRAW_INTERVAL_MS : expires === null ? null : Math.max(0, expires - this.host.now()));
+  }
+
+  /** When this table's data should be deleted: a year after it ended, or after it was made if it never started. */
+  private expiresAt(): number | null {
+    const m = this.meta;
+    if (!m) return null;
+    if (m.status === 'over' || m.status === 'abandoned') return (m.endedAt ?? m.createdAt) + RETENTION_MS;
+    if (m.status === 'lobby') return m.createdAt + RETENTION_MS;
+    return null;
+  }
+
+  private purge(): void {
+    for (const c of this.host.conns()) c.close(CLOSE.UNAUTHORIZED, 'Table expired');
+    this.host.deleteAll();
+    this.meta = null;
+    this.seats.clear();
+    this.game = null;
+    this.host.setAlarm(null);
   }
 
   // ---- seats ----
+
+  /** A player's name: the one they typed, or else their figure's name ("Bear"). Null for an empty seat. */
+  private nameOf(seat: Seat): string | null {
+    const r = this.seats.get(seat);
+    if (!r) return null;
+    if (r.name) return r.name;
+    const f = r.figure ?? FIGURES[seat]!;
+    return f[0]!.toUpperCase() + f.slice(1);
+  }
 
   /** Seats a bot in every empty seat. Every bot is a robot, named and coloured by its seat. */
   private addBots(): void {
@@ -397,7 +439,7 @@ export class Room {
       status: meta.status,
       creatorSeat: meta.creatorSeat,
       warningLimit: meta.warningLimit,
-      seats: SEATS.map((s) => ({ seat: s, name: this.seats.get(s)?.name ?? null, connected: this.connected(s), figure: this.seats.get(s)?.figure ?? null, bot: !!this.seats.get(s)?.bot })),
+      seats: SEATS.map((s) => ({ seat: s, name: this.nameOf(s), connected: this.connected(s), figure: this.seats.get(s)?.figure ?? null, bot: !!this.seats.get(s)?.bot })),
     };
     if (this.game) view.game = viewFor(this.game, seat);
     return view;

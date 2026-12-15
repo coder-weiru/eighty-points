@@ -46,6 +46,8 @@ export class FakeHost implements RoomHost {
   conns() { return [...this.sockets]; }
   setSeat(conn: Conn, seat: Seat) { conn.seat = seat; }
   setAlarm(ms: number | null) { this.alarmMs = ms; }
+  deleted = false;
+  deleteAll() { this.deleted = true; }
   now() { return this.clock; }
   randomSeed() { return (++this.seedCounter).toString(16).padStart(32, 'a'); }
   async sha256(text: string) {

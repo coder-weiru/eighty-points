@@ -39,7 +39,8 @@ export default {
       const body = (await request.json().catch(() => null)) as { name?: unknown; token?: unknown } | null;
       const name = typeof body?.name === 'string' ? body.name.trim() : '';
       const token = typeof body?.token === 'string' ? body.token : '';
-      if (!name || name.length > 24 || token.length < 16 || token.length > 128) return json({ error: 'Name and token required' }, 400);
+      // The name may be empty: the player is then called by their figure's name.
+      if (name.length > 24 || token.length < 16 || token.length > 128) return json({ error: 'Token required' }, 400);
       for (let attempt = 0; attempt < 5; attempt++) {
         const code = newCode();
         if (await env.TABLES.get(env.TABLES.idFromName(code)).init(code, name, token)) return json({ code, seat: 0 }, 201);
