@@ -5,6 +5,8 @@ import { Room, type Conn, type RoomMeta, type RoomStorage, type SeatRecord } fro
 
 export interface Env {
   TABLES: DurableObjectNamespace<TableRoom>;
+  /** Expo Go link to the published app, for the invite page's "Open in the app" button. Empty hides it. */
+  APP_URL?: string;
 }
 
 type Attachment = { seat: Seat | null };

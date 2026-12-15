@@ -1,6 +1,7 @@
 /** The Worker: HTTP routes in front of one TableRoom per table. See docs/design/server.md. */
 import { TableRoom, type Env } from './table-room.js';
 import { CODE_PATTERN, newCode } from './codes.js';
+import { invitePage } from './invite.js';
 
 export { TableRoom };
 
@@ -18,6 +19,17 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const parts = url.pathname.split('/').filter(Boolean);
+
+    // GET /t/:code  the invite page. Everything else that is not /api goes to the web app's static files
+    // (wrangler.jsonc routes only /api/* and /t/* to this Worker).
+    if (parts[0] === 't' && parts.length === 2 && request.method === 'GET') {
+      const code = parts[1]!.toUpperCase();
+      const preview = CODE_PATTERN.test(code) ? await env.TABLES.get(env.TABLES.idFromName(code)).preview() : null;
+      return new Response(invitePage(code, preview, env.APP_URL), {
+        status: preview ? 200 : 404,
+        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+      });
+    }
 
     if (parts[0] !== 'api' || parts[1] !== 'tables') return json({ error: 'Not found' }, 404);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });

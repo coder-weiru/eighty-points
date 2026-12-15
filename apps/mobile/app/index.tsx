@@ -6,6 +6,7 @@ import { Button } from '../src/components/Button';
 import { Card } from '../src/components/Card';
 import { Felt } from '../src/components/Felt';
 import { createTable, normalizeCode } from '../src/lib/api';
+import { tablePath } from '../src/lib/config';
 import { deviceToken, savedTables, saveTable, type SavedTable } from '../src/lib/storage';
 import { colors, radius } from '../src/theme';
 
@@ -33,7 +34,7 @@ export default function Home() {
       const token = await deviceToken();
       const t = await createTable(name.trim(), token);
       await saveTable(t.code, name.trim());
-      router.push(`/t/${t.code}`);
+      router.push(tablePath(t.code));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -45,7 +46,7 @@ export default function Home() {
     const c = normalizeCode(code);
     if (c.length !== 6) return setError('Table codes have 6 characters.');
     if (name.trim()) await saveTable(c, name.trim());
-    router.push(`/t/${c}`);
+    router.push(tablePath(c));
   };
 
   return (
@@ -91,7 +92,7 @@ export default function Home() {
             <View style={styles.panel}>
               <Text style={styles.label}>Your tables</Text>
               {recent.map((item) => (
-                <Pressable key={item.code} style={styles.resume} onPress={() => router.push(`/t/${item.code}`)} accessibilityRole="button" accessibilityLabel={`Resume table ${item.code} as ${item.name}`}>
+                <Pressable key={item.code} style={styles.resume} onPress={() => router.push(tablePath(item.code))} accessibilityRole="button" accessibilityLabel={`Resume table ${item.code} as ${item.name}`}>
                   <Text style={styles.resumeCode}>{item.code.slice(0, 3)} {item.code.slice(3)}</Text>
                   <Text style={styles.resumeName}>as {item.name}  ›</Text>
                 </Pressable>
