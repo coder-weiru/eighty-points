@@ -69,7 +69,7 @@ export default function Home() {
             ))}
           </View>
           <Text style={styles.title}>80 Points</Text>
-          <Text style={styles.subtitle}>{festive ? 'Merry Christmas! ' : ''}The card game for four friends, two teams and one King suit.</Text>
+          <Text style={styles.subtitle}>{festive ? 'Merry Christmas! ' : themeId === 'threekingdoms' ? '天下三分 · ' : ''}The card game for four friends, two teams and one King suit.</Text>
           <View style={styles.themeWrap}>
             <Pressable style={styles.themeButton} onPress={() => setPicking((p) => !p)} accessibilityRole="button" accessibilityLabel={`Theme: ${themeLabel}. Change theme`}>
               <Text style={styles.themeButtonText}>🎨 Theme: {themeLabel}  {picking ? '▴' : '▾'}</Text>
@@ -95,7 +95,7 @@ export default function Home() {
 
           <View style={styles.panel}>
             <Text style={styles.label}>Your name</Text>
-            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Your name (optional: Bear, Fox…)" placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
+            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder={themeId === 'threekingdoms' ? 'Your name (optional: Liu Bei, Guan Yu…)' : 'Your name (optional: Bear, Fox…)'} placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
             <Text style={styles.hint}>Leave it empty to go by your figure's name. You can change it later in the lobby.</Text>
             <Button title={busy ? 'Creating…' : 'New table'} onPress={newTable} disabled={busy} />
           </View>

@@ -9,7 +9,8 @@ import type { TableConnection } from '../lib/connection';
 import { isPartner, positionOf } from '../lib/seats';
 import { colors, radius } from '../theme';
 import { Avatar, FigureView } from './Avatar';
-import { FIGURE_INFO } from './figures';
+import { figureLabel } from './themedNames';
+import { useThemeId } from '../lib/theme';
 import { TableTop } from './TableTop';
 
 const TABLE = 196;
@@ -46,7 +47,8 @@ export function Lobby({ table, me, isCreator, send }: Props) {
     setDraft(null);
   };
   const mine = table.seats[me]?.figure ?? null;
-  const figureName = mine ? FIGURE_INFO[mine].name : 'your figure';
+  const theme = useThemeId();
+  const figureName = mine ? figureLabel(mine, theme) : 'your figure';
   const takenBy = new Map(table.seats.filter((s) => s.seat !== me && s.figure).map((s) => [s.figure!, s.name ?? '']));
 
   const place = { bottom: styles.bottom, top: styles.top, left: styles.left, right: styles.right };
@@ -116,11 +118,11 @@ export function Lobby({ table, me, isCreator, send }: Props) {
                 disabled={owner !== undefined}
                 style={[styles.figureChoice, mine === f && styles.figureOn, owner !== undefined && styles.figureTaken]}
                 accessibilityRole="button"
-                accessibilityLabel={`${FIGURE_INFO[f].name}${owner ? `, taken by ${owner}` : ''}`}
+                accessibilityLabel={`${figureLabel(f, theme)}${owner ? `, taken by ${owner}` : ''}`}
                 accessibilityState={{ selected: mine === f, disabled: owner !== undefined }}
               >
                 <FigureView figure={f} size={44} still={owner !== undefined} active={mine === f} />
-                <Text style={styles.figureName}>{FIGURE_INFO[f].name}</Text>
+                <Text style={styles.figureName}>{figureLabel(f, theme)}</Text>
               </Pressable>
             );
           })}

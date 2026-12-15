@@ -7,6 +7,8 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
+import { themedSeats } from '../../src/components/themedNames';
+import { useThemeId } from '../../src/lib/theme';
 import { Felt } from '../../src/components/Felt';
 import { SuitIcon } from '../../src/components/art';
 import { fetchHistory, normalizeCode } from '../../src/lib/api';
@@ -36,6 +38,8 @@ export default function HistoryScreen() {
     return () => { live = false; };
   }, [code]);
 
+  const theme = useThemeId();
+  const shownHistory = useMemo(() => (history ? themedSeats(history, theme) : null), [history, theme]);
   const hands = useMemo(() => (history ? handsFrom(history.events) : []), [history]);
   const shown = hands.find((h) => h.number === open) ?? null;
 
@@ -52,11 +56,11 @@ export default function HistoryScreen() {
         {state === 'loading' && <ActivityIndicator color={colors.white} style={{ marginTop: 40 }} />}
         {state === 'missing' && <Text style={styles.note}>No history here. Only players seated at this table can see it.</Text>}
         {state === 'error' && <Text style={styles.note}>Could not reach the server. Check your connection and try again.</Text>}
-        {state === 'ready' && history && (
-          shown ? <Replay history={history} hand={shown} key={shown.number} /> : (
+        {state === 'ready' && shownHistory && (
+          shown ? <Replay history={shownHistory} hand={shown} key={shown.number} /> : (
             <ScrollView contentContainerStyle={styles.list}>
               {hands.length === 0 && <Text style={styles.note}>No hands finished yet. Each hand shows up here once it is scored.</Text>}
-              {hands.map((h) => <HandRow key={h.number} history={history} hand={h} onPress={() => setOpen(h.number)} />)}
+              {hands.map((h) => <HandRow key={h.number} history={shownHistory} hand={h} onPress={() => setOpen(h.number)} />)}
             </ScrollView>
           )
         )}

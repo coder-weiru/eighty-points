@@ -16,7 +16,7 @@ import { Card, CardBack, CARD_H, CARD_W } from './Card';
 import { Hand } from './Hand';
 import { TableTop } from './TableTop';
 import { buzz } from '../lib/buzz';
-import { useFestive } from '../lib/theme';
+import { useThemeId } from '../lib/theme';
 import { useAnnouncer, useNudges } from './useAnnouncer';
 
 type Props = { table: TableView; me: Seat; isCreator: boolean; last: PublicEvent | null; send: TableConnection['send'] };
@@ -50,8 +50,7 @@ export function Game({ table, me, isCreator, last, send }: Props) {
   const bottomCards = useMemo(() => new Set<CardId>(t?.bottom ?? []), [t?.bottom?.join()]);
   const [muted, setMuted] = useState(false);
   useAnnouncer(table, muted);
-  const festive = useFestive();
-  useNudges(table, muted, festive);
+  useNudges(table, muted, useThemeId());
   useEffect(() => {
     if (canCall) buzz('strong');
   }, [canCall]);
