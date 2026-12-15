@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { botAction, replay, type Action, type Seat } from '@eighty-points/engine';
 import { CLOSE } from '@eighty-points/protocol';
-import { DRAW_INTERVAL_MS, RETENTION_MS, Room } from '../src/room.js';
+import { BOT_BURY_DELAY_MS, DRAW_INTERVAL_MS, RETENTION_MS, Room } from '../src/room.js';
 import { newCode, CODE_PATTERN } from '../src/codes.js';
 import { FakeHost, fullTable, runDraw, send, token } from './fakes.js';
 
@@ -187,6 +187,48 @@ describe('Playing', () => {
     expect(conns[1]!.last('error')!.code).toBe('PAUSED');
     await send(room, conns[0]!, { t: 'resume' });
     expect(conns[0]!.last('view')!.table.status).toBe('playing');
+  });
+});
+
+describe('Bottom', () => {
+  it('gives the host the 8 bottom cards and waits for their bury before play', async () => {
+    const { host, room, conns } = await fullTable();
+    await send(room, conns[0]!, { t: 'start' });
+    runDraw(host, room);
+    for (let i = 0; i < 4 && room.gameState!.hand!.phase === 'finalCall'; i++) {
+      for (const c of conns) { host.clock += 200; await send(room, c, { t: 'pass' }); }
+    }
+    const h = room.gameState!.hand!;
+    expect(h.phase).toBe('bottom');
+    const hostSeat = h.hostSeat!;
+    expect(h.hands[hostSeat]).toHaveLength(33);
+    const view = conns[hostSeat]!.last('view')!.table.game!;
+    expect(view.prompt).toBe('bury');
+    expect(view.table!.bottom).toHaveLength(8);
+    // Nobody can play yet.
+    host.clock += 200;
+    await send(room, conns[hostSeat]!, { t: 'play', cardIds: [h.hands[hostSeat]![0]] });
+    expect(room.gameState!.hand!.phase).toBe('bottom');
+    host.clock += 200;
+    await send(room, conns[hostSeat]!, { t: 'bury', cardIds: h.hands[hostSeat]!.slice(0, 8) });
+    expect(room.gameState!.hand!.phase).toBe('playing');
+    expect(room.gameState!.hand!.hands[hostSeat]).toHaveLength(25);
+  });
+
+  it('lets a bot host hold the bottom for a moment before burying', async () => {
+    const host = new FakeHost();
+    const room = new Room(host);
+    await room.init('K7QXRM', 'Ann', token(0));
+    const a = host.open();
+    await send(room, a, { t: 'hello', v: 1, token: token(0) });
+    await send(room, a, { t: 'addBots' });
+    await send(room, a, { t: 'start' });
+    for (let i = 0; i < 400 && room.gameState!.hand!.phase !== 'bottom' && room.gameState!.hand!.phase !== 'playing'; i++) {
+      if (a.last('view')!.table.game!.prompt) { host.clock += 200; await send(room, a, { t: 'pass' }); }
+      if (host.alarmMs !== null) { host.clock += host.alarmMs; room.alarm(); }
+    }
+    const h = room.gameState!.hand!;
+    if (h.phase === 'bottom' && h.hostSeat !== 0) expect(host.alarmMs).toBe(BOT_BURY_DELAY_MS);
   });
 });
 

@@ -46,6 +46,8 @@ export function Game({ table, me, isCreator, last, send }: Props) {
   // A strong buzz the moment I can call, so a level card drawn mid-draw isn't missed.
   const canCall = controls.declare.length > 0;
   const callable = useMemo(() => new Set(controls.declare.flat()), [controls.declare.map((o) => o.join()).join('|')]);
+  // While I bury, the 8 cards I took from the bottom glow so I can tell them apart.
+  const bottomCards = useMemo(() => new Set<CardId>(t?.bottom ?? []), [t?.bottom?.join()]);
   const [muted, setMuted] = useState(false);
   useAnnouncer(table, muted);
   useNudges(table, muted, useThemeId());
@@ -142,7 +144,7 @@ export function Game({ table, me, isCreator, last, send }: Props) {
           kingSuit={kingSuit}
           selected={selected}
           onHover={() => buzz('tick')}
-          glow={callable}
+          glow={controls.bury ? bottomCards : callable}
           {...(controls.play || controls.bury ? { onSelect: select, onSwipeUp: submit } : {})}
         />
       )}

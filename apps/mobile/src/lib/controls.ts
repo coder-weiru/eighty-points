@@ -59,7 +59,7 @@ export function controlsFor(game: SeatView, me: Seat, nameOf: (s: Seat) => strin
     c.status = c.declare.length > 0 ? `You can call! Tap ${t.declaration ? 'Pair to overturn' : 'Declare'}. (${t.drawn}/100)` : `Drawing… ${t.drawn}/100`;
   }
   else if (t.phase === 'finalCall') c.status = c.lastCall ? 'Last call: declare or pass.' : 'Waiting for the last call.';
-  else if (t.phase === 'bottom') c.status = c.bury ? 'Pick 8 cards to bury.' : `${nameOf(t.hostSeat!)} is burying the bottom.`;
+  else if (t.phase === 'bottom') c.status = c.bury ? 'You took the 8 bottom cards (glowing). Pick any 8 cards to bury, then play.' : `${nameOf(t.hostSeat!)} took the 8 bottom cards and is burying 8.`;
   else if (t.phase === 'warningDecision') c.status = c.forgiveOrClaim ? 'The other team broke a rule. Forgive or take the win?' : 'Waiting for the other team to decide.';
   else if (t.phase === 'playing') c.status = c.play ? 'Your turn.' : `${nameOf(t.turn!)}'s turn.`;
   return c;
