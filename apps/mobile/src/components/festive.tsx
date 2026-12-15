@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { Circle, Ellipse, G, Line, Path, Rect, Svg } from 'react-native-svg';
+import { Circle, ClipPath, Defs, Ellipse, G, Line, Path, Rect, Svg } from 'react-native-svg';
 import { nativeDriver } from '../theme';
 
 export const XMAS = { red: '#d62f3a', redDark: '#9e1b26', green: '#1f7a3d', greenDark: '#145228', gold: '#f2c14e', snow: '#ffffff' };
@@ -216,3 +216,94 @@ function Flake({ x, size, duration, delay, drift, width, height }: { x: number; 
 }
 
 const styles = StyleSheet.create({ lights: { position: 'absolute', top: 0, left: 0 } });
+
+/** A poinsettia: five red bracts, five smaller ones between, and a gold centre. */
+export function Poinsettia({ x, y, r = 9 }: { x: number; y: number; r?: number }) {
+  const bract = (len: number, w: number) => `M0 0 Q${w} ${-len * 0.45} 0 ${-len} Q${-w} ${-len * 0.45} 0 0 Z`;
+  return (
+    <G transform={`translate(${x} ${y})`}>
+      {Array.from({ length: 5 }, (_, i) => (
+        <Path key={`g${i}`} d={bract(r * 1.05, r * 0.32)} fill={XMAS.green} transform={`rotate(${i * 72 + 36})`} />
+      ))}
+      {Array.from({ length: 5 }, (_, i) => (
+        <Path key={`r${i}`} d={bract(r, r * 0.38)} fill={XMAS.red} stroke={XMAS.redDark} strokeWidth={0.4} transform={`rotate(${i * 72})`} />
+      ))}
+      {Array.from({ length: 5 }, (_, i) => (
+        <Path key={`s${i}`} d={bract(r * 0.62, r * 0.26)} fill="#e8414c" transform={`rotate(${i * 72 + 36})`} />
+      ))}
+      {[[-1, -1], [1, -1], [0, 1.2], [-1.3, 0.6], [1.3, 0.6]].map(([dx, dy], i) => (
+        <Circle key={i} cx={dx! * r * 0.12} cy={dy! * r * 0.12} r={r * 0.09} fill={XMAS.gold} stroke="#b8860b" strokeWidth={0.3} />
+      ))}
+    </G>
+  );
+}
+
+/**
+ * The Christmas tablecloth, for the table's 200×200 box: a red and green tartan field, a candy-cane border,
+ * a holly wreath with four poinsettias, and gold stars. Drawn over the classic cloth inside radius r.
+ */
+export function ChristmasCloth({ c, r }: { c: number; r: number }) {
+  const lo = c - r;
+  const span = r * 2;
+  const bands = [lo + 8, lo + 38, lo + 68, lo + 98, lo + 128];
+  return (
+    <G>
+      <Defs>
+        <ClipPath id="xmasCloth">
+          <Circle cx={c} cy={c} r={r} />
+        </ClipPath>
+      </Defs>
+      <G clipPath="url(#xmasCloth)">
+        <Rect x={lo} y={lo} width={span} height={span} fill="#b81f2f" />
+        {/* Tartan: wide green bands both ways, darker where they cross, with thin white and gold threads. */}
+        {bands.map((b) => (
+          <G key={b}>
+            <Rect x={b} y={lo} width={12} height={span} fill={XMAS.greenDark} opacity={0.55} />
+            <Rect x={lo} y={b} width={span} height={12} fill={XMAS.greenDark} opacity={0.55} />
+            <Rect x={b + 5.4} y={lo} width={1.2} height={span} fill="#ffffff" opacity={0.55} />
+            <Rect x={lo} y={b + 5.4} width={span} height={1.2} fill="#ffffff" opacity={0.55} />
+            <Rect x={b + 21} y={lo} width={0.9} height={span} fill={XMAS.gold} opacity={0.6} />
+            <Rect x={lo} y={b + 21} width={span} height={0.9} fill={XMAS.gold} opacity={0.6} />
+          </G>
+        ))}
+        {/* Candy-cane border. */}
+        <Circle cx={c} cy={c} r={r - 3.2} fill="none" stroke="#ffffff" strokeWidth={6.4} />
+        <Circle cx={c} cy={c} r={r - 3.2} fill="none" stroke={XMAS.red} strokeWidth={6.4} strokeDasharray="4 4" />
+        <Circle cx={c} cy={c} r={r - 6.6} fill="none" stroke={XMAS.gold} strokeWidth={0.8} />
+      </G>
+      <HollyWreath c={c} r={r - 14} />
+      {[45, 135, 225, 315].map((deg) => {
+        const a = (deg * Math.PI) / 180;
+        return <Poinsettia key={deg} x={c + (r - 14) * Math.cos(a)} y={c + (r - 14) * Math.sin(a)} r={8.5} />;
+      })}
+      {[0, 90, 180, 270].map((deg) => {
+        const a = (deg * Math.PI) / 180;
+        const x = c + (r - 14) * Math.cos(a);
+        const y = c + (r - 14) * Math.sin(a);
+        return <Path key={deg} d={star(x, y, 4.6, 2)} fill={XMAS.gold} stroke="#b8860b" strokeWidth={0.4} />;
+      })}
+    </G>
+  );
+}
+
+/** Red bobbles hanging on the lace edge. */
+export function LaceBobbles({ c, r, n }: { c: number; r: number; n: number }) {
+  return (
+    <G>
+      {Array.from({ length: n }, (_, i) => {
+        const a = ((i + 0.5) / n) * Math.PI * 2;
+        return <Circle key={i} cx={c + r * Math.cos(a)} cy={c + r * Math.sin(a)} r={1.8} fill={i % 2 ? XMAS.red : XMAS.green} />;
+      })}
+    </G>
+  );
+}
+
+function star(x: number, y: number, outer: number, inner: number): string {
+  let d = '';
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 ? inner : outer;
+    d += `${i ? 'L' : 'M'}${(x + rr * Math.cos(a)).toFixed(2)} ${(y + rr * Math.sin(a)).toFixed(2)} `;
+  }
+  return `${d}Z`;
+}
