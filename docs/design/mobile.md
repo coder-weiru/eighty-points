@@ -109,6 +109,8 @@ Built: Home (new table, join by code, resume), the table screen with lobby (invi
 
 Look (second app PR): our own SVG card faces and backs (corner index with a crown on King cards, centre suit, star jokers, lattice back), a felt gradient table with seat avatars (initials, team-colour rings, host crown, card count, a pulsing glow for whoever must act), a scoreboard with team levels and a King chip, a curved hand fan, cards that slide in from the player who played them, and tricks that are gathered to the winner and turned face down. Motion uses React Native's Animated API, which runs in Expo Go and on web.
 
+Christmas look (`src/lib/season.ts`, `src/components/christmas.tsx`, `Snow.tsx`, `src/cardArt/santa.ts`): from 1 December to 6 January the figures wear Santa hats (seats 0 and 2) or elf hats (seats 1 and 3) and striped scarves, the host keeps the crown, both jokers become Santa (colour for the big joker, black and white for the small one), the tablecloth turns green with a candy-cane band, snowflakes and holly, and snow falls over the background. A switch on the home screen (Auto, On, Off) overrides the date for that phone.
+
 Not yet: swipe-to-play gestures, sounds, the rules screen, and a Declare picker (each option is its own button). Pure logic (`src/lib`: sorting, seats, declare options, controls, connection) is tested with Vitest rather than jest-expo; screens were checked by playing a full hand in the web build against `wrangler dev`.
 
 ## Open questions

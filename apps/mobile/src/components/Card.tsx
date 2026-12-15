@@ -3,6 +3,8 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { memo } from 'react';
 import { G, Rect, Svg, SvgXml, Text as SvgText } from 'react-native-svg';
 import { FACES } from '../cardArt/faces';
+import { SANTA_FACES } from '../cardArt/santa';
+import { useFestive } from '../lib/festive';
 import { cardLabel, isKingCard } from '../lib/cards';
 import { colors } from '../theme';
 import { CardBackArt, CrownShape, SuitShape, suitColor } from './art';
@@ -31,6 +33,7 @@ type Props = {
 export function Card({ id, level, kingSuit, selected, dim, glow, scale = 1, onPress }: Props) {
   const w = CARD_W * scale;
   const h = CARD_H * scale;
+  const festive = useFestive();
   return (
     <Pressable
       onPress={onPress}
@@ -40,7 +43,7 @@ export function Card({ id, level, kingSuit, selected, dim, glow, scale = 1, onPr
       accessibilityState={{ selected: !!selected }}
       style={[styles.card, { width: w, height: h, transform: [{ translateY: selected ? -14 * scale : glow ? -10 * scale : 0 }] }, selected && styles.selected, glow && styles.glow, dim && styles.dim]}
     >
-      <ClassicFace face={faceKey(id)} w={w} h={h} />
+      <ClassicFace face={faceKey(id)} santa={festive} w={w} h={h} />
       <Svg width={w} height={h} viewBox={`0 0 ${CARD_W} ${CARD_H}`} style={StyleSheet.absoluteFill}>
         <CardIndex id={id} king={isKingCard(id, level, kingSuit)} selected={!!selected} />
       </Svg>
@@ -48,9 +51,10 @@ export function Card({ id, level, kingSuit, selected, dim, glow, scale = 1, onPr
   );
 }
 
-/** The classic face art for a card (public-domain designs, see src/cardArt). */
-const ClassicFace = memo(function ClassicFace({ face, w, h }: { face: string; w: number; h: number }) {
-  return <SvgXml xml={FACES[face]!} width={w} height={h} />;
+/** The classic face art for a card (public-domain designs, see src/cardArt). At Christmas the jokers are Santa. */
+const ClassicFace = memo(function ClassicFace({ face, santa, w, h }: { face: string; santa: boolean; w: number; h: number }) {
+  const xml = santa && (face === 'BJK' || face === 'SJK') ? SANTA_FACES[face] : FACES[face]!;
+  return <SvgXml xml={xml} width={w} height={h} />;
 });
 
 /**

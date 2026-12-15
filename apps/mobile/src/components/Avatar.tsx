@@ -4,6 +4,8 @@ import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Ellipse, Svg } from 'react-native-svg';
 import { colors, nativeDriver } from '../theme';
 import { CrownIcon } from './art';
+import { useFestive } from '../lib/festive';
+import { FestiveHat, HAT_HEADROOM, Scarf, hatFor } from './christmas';
 import { FigureBody, FigureHead } from './figures';
 
 type Props = {
@@ -41,13 +43,26 @@ export function Avatar({ name, label, figure, seat = 0, team, host, active, away
   );
 }
 
-type FigureProps = { figure: Figure; tint?: number; size: number; active?: boolean; still?: boolean; stand?: string; host?: boolean };
+type FigureProps = {
+  figure: Figure;
+  tint?: number;
+  size: number;
+  active?: boolean;
+  still?: boolean;
+  stand?: string;
+  host?: boolean;
+  /** Christmas hat and scarf. Defaults to the season (see lib/season.ts). */
+  festive?: boolean;
+};
 
 /**
  * One figure, alive: it hops now and then (often and higher on its turn), squashes a little when it lands, bobs
- * its head and blinks. `size` is the figure's width.
+ * its head and blinks. `size` is the figure's width. At Christmas it wears a hat (the host keeps the crown) and a scarf.
  */
-export function FigureView({ figure, tint, size, active = false, still = false, stand, host = false }: FigureProps) {
+export function FigureView({ figure, tint, size, active = false, still = false, stand, host = false, festive: festiveProp }: FigureProps) {
+  const season = useFestive();
+  const festive = festiveProp ?? season;
+  const hat = hatFor(figure, tint);
   const hop = useRef(new Animated.Value(0)).current;
   const squash = useRef(new Animated.Value(0)).current;
   const bob = useRef(new Animated.Value(0.5)).current;
@@ -139,6 +154,7 @@ export function FigureView({ figure, tint, size, active = false, still = false, 
         <View style={{ position: 'absolute', top: headH - neck, left: 0 }}>
           <Svg width={size} height={bodyH} viewBox="0 0 64 36">
             <FigureBody figure={figure} {...(tint !== undefined ? { tint } : {})} />
+            {festive && <Scarf hat={hat} />}
           </Svg>
         </View>
         <Animated.View
@@ -153,6 +169,16 @@ export function FigureView({ figure, tint, size, active = false, still = false, 
           <Svg width={size} height={headH} viewBox="0 0 64 56">
             <FigureHead figure={figure} blink={blink} {...(tint !== undefined ? { tint } : {})} />
           </Svg>
+          {festive && !host && (
+            <Svg
+              width={size}
+              height={(headH * (56 + HAT_HEADROOM)) / 56}
+              viewBox={`0 ${-HAT_HEADROOM} 64 ${56 + HAT_HEADROOM}`}
+              style={{ position: 'absolute', left: 0, top: (-headH * HAT_HEADROOM) / 56 }}
+            >
+              <FestiveHat figure={figure} hat={hat} />
+            </Svg>
+          )}
           {host && (
             <View style={[styles.crown, { top: -size * 0.16, left: size / 2 - 10 }]}>
               <CrownIcon size={20} />

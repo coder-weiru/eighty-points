@@ -7,6 +7,8 @@ import { Card } from '../src/components/Card';
 import { Felt } from '../src/components/Felt';
 import { createTable, normalizeCode } from '../src/lib/api';
 import { tablePath } from '../src/lib/config';
+import { setFestive, useFestive, useFestiveSetting } from '../src/lib/festive';
+import type { FestiveSetting } from '../src/lib/season';
 import { deviceToken, savedTables, saveTable, type SavedTable } from '../src/lib/storage';
 import { colors, radius } from '../src/theme';
 
@@ -18,6 +20,8 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [recent, setRecent] = useState<SavedTable[]>([]);
+  const festive = useFestive();
+  const festiveSetting = useFestiveSetting();
 
   useEffect(() => {
     void savedTables().then((list) => {
@@ -61,6 +65,7 @@ export default function Home() {
           </View>
           <Text style={styles.title}>80 Points</Text>
           <Text style={styles.subtitle}>The card game for four friends, two teams and one King suit.</Text>
+          {festive && <Text style={styles.merry}>Merry Christmas!</Text>}
 
           <View style={styles.panel}>
             <Text style={styles.label}>Your name</Text>
@@ -103,6 +108,22 @@ export default function Home() {
               ))}
             </View>
           )}
+
+          <View style={styles.festiveRow} accessibilityRole="radiogroup" accessibilityLabel="Christmas decorations">
+            <Text style={styles.festiveLabel}>Christmas look</Text>
+            {(['auto', 'on', 'off'] as FestiveSetting[]).map((v) => (
+              <Pressable
+                key={v}
+                onPress={() => setFestive(v)}
+                style={[styles.chip, festiveSetting === v && styles.chipOn]}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: festiveSetting === v }}
+                accessibilityLabel={v === 'auto' ? 'Automatic, 1 December to 6 January' : v === 'on' ? 'On' : 'Off'}
+              >
+                <Text style={[styles.chipText, festiveSetting === v && styles.chipTextOn]}>{v === 'auto' ? 'Auto' : v === 'on' ? 'On' : 'Off'}</Text>
+              </Pressable>
+            ))}
+          </View>
         </ScrollView>
       </SafeAreaView>
     </Felt>
@@ -121,6 +142,13 @@ const styles = StyleSheet.create({
   input: { backgroundColor: colors.paper, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 17, color: colors.ink },
   joinRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   codeInput: { flex: 1, minWidth: 0, width: 0, letterSpacing: 3, fontWeight: '700' },
+  merry: { fontSize: 20, fontWeight: '900', color: '#ffe08a', textAlign: 'center', marginTop: -4, textShadowColor: '#b3122a', textShadowRadius: 6 },
+  festiveRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 4 },
+  festiveLabel: { color: 'rgba(255,255,255,0.8)', fontWeight: '700', marginRight: 4 },
+  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  chipOn: { backgroundColor: colors.gold, borderColor: colors.gold },
+  chipText: { color: colors.white, fontWeight: '700' },
+  chipTextOn: { color: colors.ink },
   error: { color: '#ffd7d4', fontWeight: '700', textAlign: 'center' },
   resume: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' },
   resumeMain: { flex: 1, flexDirection: 'row', justifyContent: 'space-between' },
