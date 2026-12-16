@@ -1,6 +1,6 @@
 /** What one seat may see. Never includes other hands, the undealt stack, the seed, or the bottom (until scored). */
 import type { CardId, Rank, Suit } from './cards.js';
-import { teamOf, type GamePhase, type GameState, type HandPhase, type HandResult, type RulesConfig, type SeatPlay, type Team } from './game.js';
+import { teamOf, type GamePhase, type GameState, type HandPhase, type HandResult, type PointPile, type RulesConfig, type SeatPlay, type Team } from './game.js';
 import type { Seat } from './shuffle.js';
 
 export type SeatView = {
@@ -30,8 +30,10 @@ export type SeatView = {
      * face down once collected, so players must remember them (SPEC: Playing tricks).
      */
     lastTrick: { winner: Seat; plays: SeatPlay[] } | null;
-    /** Hidden (null) while the hand is played, for the same reason; see lastResult afterwards. */
+    /** The non-host side's trick points so far (the bottom is added at the end). */
     opponentsPoints: number | null;
+    /** The point cards the non-host side has won, face up by the first of them to score. */
+    pointPile: PointPile;
     warnings: [number, number];
     pendingWarningLoss: Team | null;
     /** The 8 bottom cards: only to the host, only while burying. */
@@ -69,7 +71,8 @@ export function viewFor(state: GameState, seat: Seat): SeatView {
     turn: h.turn,
     trick: h.trick,
     lastTrick: h.trick.length === 0 ? h.lastTrick : null,
-    opponentsPoints: state.phase === 'hand' ? null : h.opponentsPoints,
+    opponentsPoints: h.opponentsPoints,
+    pointPile: { seat: h.pointPile.seat, cardIds: [...h.pointPile.cardIds] },
     warnings: h.warnings,
     pendingWarningLoss: h.pendingWarningLoss,
   };
