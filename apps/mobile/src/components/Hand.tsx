@@ -16,6 +16,8 @@ type Props = {
   /** Called when the finger lands on another card, for a light haptic tick. */
   onHover?: () => void;
   dimmed?: ReadonlySet<CardId>;
+  /** Card size: 1 on a phone held upright, bigger on its side and on tablets. */
+  scale?: number;
   /** Cards to call attention to (a level card or pair that can be declared): boxed in gold and raised. */
   glow?: ReadonlySet<CardId>;
 };
@@ -27,14 +29,14 @@ type Props = {
  * along the hand selects (or, starting on a selected card, deselects) every card the finger passes over. A quick
  * flick up plays the selection. With a mouse, the card under the pointer grows too.
  */
-export function Hand({ cards, level, kingSuit, selected, onSelect, onSwipeUp, onHover, dimmed, glow }: Props) {
+export function Hand({ cards, level, kingSuit, selected, onSelect, onSwipeUp, onHover, dimmed, glow, scale = 1 }: Props) {
   const [width, setWidth] = useState(360);
   const [focus, setFocus] = useState<CardId | null>(null);
   const ref = useRef<ComponentRef<typeof View>>(null);
   const origin = useRef({ x: 0, y: 0 });
   const gesture = useRef<{ start: { x: number; y: number }; first: CardId | null; paint: boolean | null; touched: Set<CardId> } | null>(null);
 
-  const geo: HandGeometry = handLayout(cards.length, width);
+  const geo: HandGeometry = handLayout(cards.length, width, scale);
   const measure = () => ref.current?.measureInWindow((x: number, y: number) => (origin.current = { x, y }));
   const onLayout = (e: LayoutChangeEvent) => {
     setWidth(e.nativeEvent.layout.width);
@@ -128,6 +130,7 @@ export function Hand({ cards, level, kingSuit, selected, onSelect, onSwipeUp, on
                   id={id}
                   level={level}
                   kingSuit={kingSuit}
+                  scale={scale}
                   selected={selected.has(id)}
                   dim={dimmed?.has(id) ?? false}
                   glow={glow?.has(id) ?? false}

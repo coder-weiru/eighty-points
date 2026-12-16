@@ -3,7 +3,8 @@ import { parseCard, pointsIn, rankLabel } from '@eighty-points/engine';
 import type { PublicEvent, TableView } from '@eighty-points/protocol';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Platform, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { gameLayout } from '../lib/layout';
 import { sortHand } from '../lib/cards';
 import type { TableConnection } from '../lib/connection';
 import { controlsFor, resultHeadline } from '../lib/controls';
@@ -90,11 +91,15 @@ export function Game({ table, me, isCreator, last, send }: Props) {
     else if (controls.bury && selectedIds.length === 8) sendMove({ t: 'bury', cardIds: selectedIds });
   };
 
-  return (
-    <View style={styles.screen}>
+  const win = useWindowDimensions();
+  const layout = gameLayout(win.width, win.height);
+  const tableView = (
+    <>
       <Scoreboard table={table} me={me} />
-      <TableArea table={table} me={me}>{scored && <ResultPanel table={table} me={me} />}</TableArea>
-
+      <TableArea table={table} me={me} max={layout.tableMax}>{scored && <ResultPanel table={table} me={me} />}</TableArea>
+    </>
+  );
+  const controlsView = (
       <View style={styles.controls}>
         <View style={styles.statusRow}>
           <View style={[styles.statusPill, (canCall || controls.play || controls.bury || controls.lastCall || controls.strengthenPrompt || controls.forgiveOrClaim) && styles.statusActive]}>
@@ -149,9 +154,10 @@ export function Game({ table, me, isCreator, last, send }: Props) {
           <Text style={styles.warn}>{tr('Buried points count double or more if the other team wins the last trick.')}</Text>
         )}
       </View>
-
-      {!scored && (
+  );
+  const handView = !scored && (
         <Hand
+          scale={layout.handScale}
           cards={hand}
           level={level}
           kingSuit={kingSuit}
@@ -160,7 +166,24 @@ export function Game({ table, me, isCreator, last, send }: Props) {
           glow={controls.bury ? bottomCards : callable}
           {...(controls.play || controls.bury ? { onSelect: select, onSwipeUp: submit } : {})}
         />
-      )}
+  );
+
+  if (layout.landscape) {
+    return (
+      <View style={[styles.screen, styles.sideBySide]}>
+        <View style={{ width: layout.tableColumn }}>{tableView}</View>
+        <View style={styles.handColumn}>
+          {controlsView}
+          {handView}
+        </View>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.screen}>
+      {tableView}
+      {controlsView}
+      {handView}
     </View>
   );
 }
@@ -201,7 +224,7 @@ const PLAY_OFFSET: Record<Position, { x: number; y: number }> = {
   right: { x: 88, y: 4 },
 };
 
-function TableArea({ table, me, children }: { table: TableView; me: Seat; children?: ReactNode }) {
+function TableArea({ table, me, max = 290, children }: { table: TableView; me: Seat; max?: number; children?: ReactNode }) {
   const [size, setSize] = useState({ w: 360, h: 360 });
   const onLayout = (e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
   const game = table.game!;
@@ -210,7 +233,7 @@ function TableArea({ table, me, children }: { table: TableView; me: Seat; childr
   const cy = size.h / 2 + 10;
   // The call stays on show until the bottom is buried, so everyone sees which cards set the King suit.
   const drawing = t && (t.phase === 'drawing' || t.phase === 'finalCall' || t.phase === 'bottom');
-  const d = Math.max(180, Math.min(size.w - 150, size.h - 60, 290));
+  const d = Math.max(180, Math.min(size.w - 150, size.h - 60, max));
 
   return (
     <View style={styles.tableArea} onLayout={onLayout}>
@@ -466,6 +489,8 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  sideBySide: { flexDirection: 'row' },
+  handColumn: { flex: 1, justifyContent: 'flex-end' },
   tableCode: { color: 'rgba(255,255,255,0.6)', fontSize: 11, fontWeight: '700', letterSpacing: 1.5, textAlign: 'center', paddingTop: 4 },
   scoreboard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 2, paddingBottom: 8 },
   teamPill: { flexDirection: 'row', alignItems: 'baseline', gap: 6, backgroundColor: colors.glass, borderWidth: 1.5, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 5, minWidth: 92 },

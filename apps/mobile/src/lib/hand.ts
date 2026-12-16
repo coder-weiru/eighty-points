@@ -9,19 +9,22 @@ export type HandGeometry = {
 const PAD = 6;
 const ROW_GAP = -6;
 
-/** Lays out n cards in a curved fan inside a box `width` wide, in two rows above 18 cards. */
-export function handLayout(n: number, width: number): HandGeometry {
+/** Lays out n cards, drawn at `scale`, in a curved fan inside a box `width` wide, in two rows above 18 cards. */
+export function handLayout(n: number, width: number, scale = 1): HandGeometry {
   const half = Math.ceil(n / 2);
   const sizes = n > 18 ? [half, n - half] : [n];
-  const rowHeight = CARD_H + 22;
+  const cw = CARD_W * scale;
+  const rowHeight = CARD_H * scale + 22;
   return {
     rowHeight,
     rows: sizes.map((m, r) => {
-      const step = m <= 1 ? 0 : Math.min(CARD_W + 2, (width - CARD_W - PAD * 2) / (m - 1));
+      // Leave room at the ends for the tilt of the outer cards, which grows with the card size.
+      const pad = PAD + cw * 0.18;
+      const step = m <= 1 ? 0 : Math.min(cw + 2, (width - cw - pad * 2) / (m - 1));
       const mid = (m - 1) / 2;
       const tilt = Math.min(1.6, 24 / Math.max(m, 1));
       const sag = m > 1 ? 10 / (mid * mid || 1) : 0;
-      const rowWidth = CARD_W + step * Math.max(0, m - 1);
+      const rowWidth = cw + step * Math.max(0, m - 1);
       return {
         top: ROW_GAP + r * (rowHeight + ROW_GAP),
         left: (width - rowWidth) / 2,
