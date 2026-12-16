@@ -178,6 +178,8 @@ function Scoreboard({ table, me }: { table: TableView; me: Seat }) {
     </View>
   );
   return (
+    <View>
+    <Text style={styles.tableCode} accessibilityLabel={tr(`Table code ${table.code}`)}>{tr(`Table code ${table.code.slice(0, 3)} ${table.code.slice(3)}`)}</Text>
     <View style={styles.scoreboard}>
       {team(us)}
       <View style={styles.kingChip} accessibilityLabel={tr(t?.kingSuit ? `Playing ${t.level}, King suit ${t.kingSuit}` : 'No King suit yet')}>
@@ -186,6 +188,7 @@ function Scoreboard({ table, me }: { table: TableView; me: Seat }) {
         {t?.kingSuit ? <SuitIcon suit={t.kingSuit} size={18} /> : <Text style={styles.kingRank}>–</Text>}
       </View>
       {team(1 - us)}
+    </View>
     </View>
   );
 }
@@ -463,7 +466,8 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scoreboard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8 },
+  tableCode: { color: 'rgba(255,255,255,0.6)', fontSize: 11, fontWeight: '700', letterSpacing: 1.5, textAlign: 'center', paddingTop: 4 },
+  scoreboard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 2, paddingBottom: 8 },
   teamPill: { flexDirection: 'row', alignItems: 'baseline', gap: 6, backgroundColor: colors.glass, borderWidth: 1.5, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 5, minWidth: 92 },
   teamName: { fontWeight: '800', fontSize: 13 },
   teamLevel: { color: colors.white, fontWeight: '900', fontSize: 20 },
