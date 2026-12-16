@@ -5,7 +5,7 @@ import { Ellipse, Svg } from 'react-native-svg';
 import { colors, nativeDriver } from '../theme';
 import { CrownIcon } from './art';
 import { SantaHat, Scarf } from './festive';
-import { useFestive, useThreeKingdoms } from '../lib/theme';
+import { useFestive, useWorld } from '../lib/theme';
 import { HeroBody, HeroHead, heroFor } from './heroes';
 import { FigureBody, FigureHead } from './figures';
 
@@ -56,7 +56,8 @@ export function FigureView({ figure, tint, size, active = false, still = false, 
   const bob = useRef(new Animated.Value(0.5)).current;
   const [blink, setBlink] = useState(false);
   const festive = useFestive();
-  const heroes = useThreeKingdoms();
+  const world = useWorld();
+  const heroes = world !== 'classic';
 
   useEffect(() => {
     if (still) return;
@@ -143,7 +144,7 @@ export function FigureView({ figure, tint, size, active = false, still = false, 
       >
         <View style={{ position: 'absolute', top: headH - neck, left: 0 }}>
           <Svg width={size} height={bodyH} viewBox="0 0 64 36">
-            {heroes ? <HeroBody hero={heroFor(figure, tint)} /> : <FigureBody figure={figure} {...(tint !== undefined ? { tint } : {})} />}
+            {heroes ? <HeroBody hero={heroFor(figure, tint, world as Exclude<typeof world, 'classic'>)} /> : <FigureBody figure={figure} {...(tint !== undefined ? { tint } : {})} />}
             {festive && <Scarf seat={tint ?? 0} />}
           </Svg>
         </View>
@@ -157,7 +158,7 @@ export function FigureView({ figure, tint, size, active = false, still = false, 
           }}
         >
           <Svg width={size} height={headH} viewBox="0 0 64 56">
-            {heroes ? <HeroHead hero={heroFor(figure, tint)} blink={blink} /> : <FigureHead figure={figure} blink={blink} {...(tint !== undefined ? { tint } : {})} />}
+            {heroes ? <HeroHead hero={heroFor(figure, tint, world as Exclude<typeof world, 'classic'>)} blink={blink} /> : <FigureHead figure={figure} blink={blink} {...(tint !== undefined ? { tint } : {})} />}
             {festive && <SantaHat />}
           </Svg>
           {host && (

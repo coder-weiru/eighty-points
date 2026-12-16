@@ -24,3 +24,17 @@ describe('themes', () => {
     expect(migrateOldTheme(null)).toEqual({});
   });
 });
+
+describe('worlds', () => {
+  it('every world gives each figure and bot seat a hero with a name', async () => {
+    const { WORLDS } = await import('../src/lib/themes');
+    const { heroFor, HEROES } = await import('../src/components/heroCast');
+    const figures = ['bear', 'fox', 'frog', 'bunny', 'panda', 'cat', 'owl'] as const;
+    for (const w of WORLDS) {
+      if (w.id === 'classic') continue;
+      const people = [...figures.map((f) => heroFor(f, undefined, w.id)), ...[0, 1, 2, 3].map((s) => heroFor('robot', s, w.id))];
+      expect(new Set(people).size).toBe(11);
+      for (const p of people) expect(HEROES[p].name.length).toBeGreaterThan(0);
+    }
+  });
+});

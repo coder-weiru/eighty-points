@@ -61,3 +61,4 @@ export const useThemeId = (): ThemeId => resolveTheme(useThemeChoice(), new Date
 
 export const useFestive = () => useThemeId() === 'christmas';
 export const useThreeKingdoms = () => useWorld() === 'threekingdoms';
+export const useSquad = () => useWorld() === 'squad';

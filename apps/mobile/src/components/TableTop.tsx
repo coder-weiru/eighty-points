@@ -1,4 +1,6 @@
-import { useFestive, useThreeKingdoms } from '../lib/theme';
+import { useFestive, useWorld } from '../lib/theme';
+import { CampMapTable } from './squad';
+import { LiangshanTable } from './waterMargin';
 import { LacquerTable } from './threeKingdoms';
 import { ChristmasCloth, LaceBobbles } from './festive';
 import { Circle, Defs, G, Path, RadialGradient, Stop, Svg } from 'react-native-svg';
@@ -25,8 +27,10 @@ function scallops(c: number, r: number, n: number, depth: number): string {
 export function TableTop({ size }: { size: number }) {
   const c = 100;
   const festive = useFestive();
-  const heroes = useThreeKingdoms();
-  if (heroes) return <LacquerTable size={size} festive={festive} />;
+  const world = useWorld();
+  if (world === 'threekingdoms') return <LacquerTable size={size} festive={festive} />;
+  if (world === 'squad') return <CampMapTable size={size} festive={festive} />;
+  if (world === 'watermargin') return <LiangshanTable size={size} festive={festive} />;
   return (
     <Svg width={size} height={size} viewBox="0 0 200 200">
       <Defs>
