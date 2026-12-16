@@ -92,3 +92,7 @@ A view is about 2 to 4 KB. A full hand is roughly 100 draws, 100 plays and a han
 ## Test tables
 
 `POST /api/tables` takes `testMode: true` with `authorKey`, which must match the Worker secret `AUTHOR_KEY` (else 403). `POST /api/author { key }` answers 204 for the right key so the app can unlock the switch. At a test table every view carries `TableView.testMode` and `reveal` (all hands, bottom, buried), and the history carries `raw` (every engine event).
+
+## Author: all tables
+
+A `Directory` Durable Object (one instance, `all`) lists every table's code from creation until it is deleted or expires. With header `x-author-key`: `GET /api/author/tables` returns `{ tables: [preview + createdAt] }`; `DELETE /api/author/tables` (body `{ codes? }` for extra codes) deletes every listed table and the extra ones; `DELETE /api/tables/:code` deletes that table in any state.

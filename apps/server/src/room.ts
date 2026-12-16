@@ -166,6 +166,13 @@ export class Room {
     return true;
   }
 
+  /** The author removes a table in any state: players are disconnected and everything is erased. */
+  authorDelete(): boolean {
+    if (!this.meta) return false;
+    this.purge('Table deleted');
+    return true;
+  }
+
   /** Lobby preview for the invite page. */
   preview(): { code: string; status: TableStatus; names: (string | null)[]; open: boolean; testMode?: boolean } | null {
     if (!this.meta) return null;

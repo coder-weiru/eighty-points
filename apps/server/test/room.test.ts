@@ -383,6 +383,16 @@ describe('Test mode', () => {
 });
 
 describe('Deleting a table', () => {
+  it('lets the author delete a table that is still being played', async () => {
+    const { host, room, conns } = await fullTable();
+    await send(room, conns[0]!, { t: 'start' });
+    expect(room.authorDelete()).toBe(true);
+    expect(host.deleted).toBe(true);
+    expect(conns[1]!.closed?.code).toBe(CLOSE.UNAUTHORIZED);
+    expect(room.preview()).toBeNull();
+    expect(room.authorDelete()).toBe(false);
+  });
+
   it('lets only the creator delete, and only once the table has been idle for a day', async () => {
     const { host, room, conns } = await fullTable();
     await send(room, conns[0]!, { t: 'start' });

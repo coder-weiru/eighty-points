@@ -12,8 +12,14 @@
   },
   "vars": { "APP_URL": "" },
   "durable_objects": {
-    "bindings": [{ "name": "TABLES", "class_name": "TableRoom" }]
+    "bindings": [
+      { "name": "TABLES", "class_name": "TableRoom" },
+      { "name": "DIRECTORY", "class_name": "Directory" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TableRoom"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["TableRoom"] },
+    { "tag": "v2", "new_sqlite_classes": ["Directory"] }
+  ],
   "observability": { "enabled": true }
 }
