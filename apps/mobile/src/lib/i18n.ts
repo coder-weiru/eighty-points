@@ -31,6 +31,11 @@ const ZH: Record<string, string> = {
   'World: {world}. Theme: {theme}. Change': '世界：{world}。主题：{theme}。更改',
   'The world sets who sits at the table. The theme decorates any world. Auto turns on Christmas from Dec 1 to Jan 6. More worlds are coming.':
     '世界决定谁坐在牌桌旁，主题装点任何世界。自动模式在12月1日到1月6日开启圣诞主题。更多世界即将推出。',
+  'The world sets who sits at the table. The theme decorates any world. Auto turns on Christmas from Dec 1 to Jan 6. Tables you open use these; at a table, everyone sees the world and theme its creator picked.':
+    '世界决定谁坐在牌桌旁，主题装点任何世界。自动模式在12月1日到1月6日开启圣诞主题。你开的新桌会用这里的选择；在牌桌上，大家看到的都是开桌人选的世界和主题。',
+  'Everyone at this table sees the same world and theme, so names match on every phone. Language is your own.':
+    '这桌所有人看到同样的世界和主题，每部手机上的名字都对得上。语言由你自己选。',
+  'Only the table creator can change these.': '只有开桌的人可以修改这些。',
   Done: '完成',
   'Your name': '你的名字',
   'Your name (optional: {examples}…)': '你的名字（可选：{examples}…）',

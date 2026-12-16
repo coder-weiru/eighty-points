@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../src/components/Button';
 import { themedSeats } from '../../src/components/themedNames';
-import { useWorld } from '../../src/lib/theme';
+import { isWorld, TableLookProvider, usePhoneWorld } from '../../src/lib/theme';
 import { tr, useLang } from '../../src/lib/lang';
 import { Felt } from '../../src/components/Felt';
 import { Game } from '../../src/components/Game';
@@ -33,7 +33,9 @@ export default function TableScreen() {
   }, [code]);
 
   const t = useTable(code, token, name);
-  const theme = useWorld();
+  const phoneWorld = usePhoneWorld();
+  const look = t.table?.look ?? null;
+  const theme = look && isWorld(look.world) ? look.world : phoneWorld;
 
   if (!loaded) return <Centered><ActivityIndicator color={colors.white} /></Centered>;
 
@@ -74,6 +76,7 @@ export default function TableScreen() {
   }
 
   return (
+    <TableLookProvider value={look}>
     <Felt>
     <SafeAreaView style={styles.screen}>
       {t.status !== 'open' && (
@@ -93,6 +96,7 @@ export default function TableScreen() {
       )}
     </SafeAreaView>
     </Felt>
+    </TableLookProvider>
   );
 }
 

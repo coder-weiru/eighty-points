@@ -9,7 +9,7 @@ import {
 } from '@eighty-points/engine';
 import {
   CLOSE, FIGURES, PROTOCOL_VERSION, historyEvent, parseClientMessage, publicEvent,
-  type ClientMessage, type ErrorCode, type Figure, type PublicEvent, type ServerMessage, type TableHistory, type TableStatus, type TableView,
+  type ClientMessage, type ErrorCode, type Figure, type PublicEvent, type ServerMessage, type TableHistory, type TableLook, type TableStatus, type TableView,
 } from '@eighty-points/protocol';
 
 /** One card every 0.75 s (about 75 s for the draw), slow enough to notice a level card and call it. */
@@ -29,6 +29,8 @@ export type RoomMeta = {
   status: TableStatus;
   creatorSeat: Seat;
   warningLimit: 0 | 1 | 2;
+  /** The creator's world and theme, shown to every player. */
+  look?: TableLook;
   /** When the game finished or was abandoned. */
   endedAt?: number;
 };
@@ -97,10 +99,10 @@ export class Room {
   }
 
   /** Creates the table with its creator in seat 0. False if the code is taken. */
-  async init(code: string, creatorName: string, token: string): Promise<boolean> {
+  async init(code: string, creatorName: string, token: string, look?: TableLook): Promise<boolean> {
     if (this.meta) return false;
     const tokenHash = await this.host.sha256(token);
-    this.meta = { code, createdAt: this.host.now(), status: 'lobby', creatorSeat: 0, warningLimit: 1 };
+    this.meta = { code, createdAt: this.host.now(), status: 'lobby', creatorSeat: 0, warningLimit: 1, ...(look ? { look } : {}) };
     const record: SeatRecord = { seat: 0, name: creatorName, tokenHash, joinedAt: this.host.now(), figure: FIGURES[0] };
     this.seats.set(0, record);
     this.host.storage.transaction(() => {
@@ -127,6 +129,7 @@ export class Room {
       code: this.meta.code,
       you: record.seat,
       status: this.meta.status,
+      ...(this.meta.look ? { look: this.meta.look } : {}),
       seats: SEATS.map((s) => {
         const r = this.seats.get(s);
         return { seat: s, name: this.nameOf(s), figure: r?.figure ?? null, ...(r?.bot ? { bot: true } : {}) };
@@ -254,7 +257,13 @@ export class Room {
       case 'config': {
         if (!creator) return this.error(conn, 'NOT_CREATOR', 'Only the table creator can change settings.', msg.rid);
         if (meta.status !== 'lobby') return this.error(conn, 'NOT_NOW', 'Settings are fixed once the game starts.', msg.rid);
-        this.setMeta({ ...meta, warningLimit: msg.warningLimit });
+        if (msg.warningLimit === undefined && !msg.world && !msg.theme) return this.error(conn, 'BAD_MESSAGE', 'Nothing to change.', msg.rid);
+        const look: TableLook = { ...(meta.look ?? { world: 'classic', theme: 'auto' }), ...(msg.world ? { world: msg.world } : {}), ...(msg.theme ? { theme: msg.theme } : {}) };
+        this.setMeta({
+          ...meta,
+          ...(msg.warningLimit !== undefined ? { warningLimit: msg.warningLimit } : {}),
+          ...(msg.world || msg.theme ? { look } : {}),
+        });
         return this.broadcast();
       }
       case 'start': {
@@ -466,6 +475,7 @@ export class Room {
       status: meta.status,
       creatorSeat: meta.creatorSeat,
       warningLimit: meta.warningLimit,
+      ...(meta.look ? { look: meta.look } : {}),
       seats: SEATS.map((s) => ({ seat: s, name: this.nameOf(s), connected: this.connected(s), figure: this.seats.get(s)?.figure ?? null, bot: !!this.seats.get(s)?.bot })),
     };
     if (this.game) view.game = viewFor(this.game, seat);

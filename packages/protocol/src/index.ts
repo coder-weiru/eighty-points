@@ -11,6 +11,12 @@ const seat = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
 const cardId = z.string().regex(/^(?:[SHDC](?:[2-9]|10|[JQKA])|BJK|SJK)-[01]$/) as unknown as z.ZodType<CardId>;
 const rid = { rid: z.string().max(64).optional() };
 
+/** The table's look, picked by its creator so every player sees the same figures and names. */
+export const WORLD_IDS = ['classic', 'threekingdoms', 'squad', 'watermargin'] as const;
+export const THEME_CHOICES = ['auto', 'everyday', 'christmas'] as const;
+export type TableLook = { world: (typeof WORLD_IDS)[number]; theme: (typeof THEME_CHOICES)[number] };
+
+
 /** The cartoon figures a person can pick to sit at the table as. Each seat gets a different one. */
 export const FIGURES = ['bear', 'fox', 'frog', 'bunny', 'panda', 'cat', 'owl'] as const;
 /** Bots always sit as a robot, so nobody mistakes one for a person. */
@@ -25,7 +31,13 @@ export const ClientMessage = z.discriminatedUnion('t', [
   z.object({ t: z.literal('swap'), a: seat, b: seat, ...rid }),
   z.object({ t: z.literal('addBots'), ...rid }),
   z.object({ t: z.literal('removeBots'), ...rid }),
-  z.object({ t: z.literal('config'), warningLimit: z.union([z.literal(0), z.literal(1), z.literal(2)]), ...rid }),
+  z.object({
+    t: z.literal('config'),
+    warningLimit: z.union([z.literal(0), z.literal(1), z.literal(2)]).optional(),
+    world: z.enum(WORLD_IDS).optional(),
+    theme: z.enum(THEME_CHOICES).optional(),
+    ...rid,
+  }),
   z.object({ t: z.literal('start'), ...rid }),
   z.object({ t: z.literal('nextHand'), ...rid }),
   z.object({ t: z.literal('declare'), cardIds: z.array(cardId).min(1).max(2), ...rid }),
@@ -63,6 +75,8 @@ export type TableView = {
   status: TableStatus;
   creatorSeat: Seat;
   warningLimit: 0 | 1 | 2;
+  /** The creator's world and theme. Missing on tables made before the look moved to the table. */
+  look?: TableLook;
   seats: { seat: Seat; name: string | null; connected: boolean; figure: Figure | null; bot?: boolean }[];
   /** The game as this seat may see it, once started. */
   game?: SeatView;
@@ -114,6 +128,7 @@ export type TableHistory = {
   code: string;
   you: Seat;
   status: TableStatus;
+  look?: TableLook;
   seats: { seat: Seat; name: string | null; figure: Figure | null; bot?: boolean }[];
   /** Events up to the end of the last scored hand: a hand still being played is never included. */
   events: HistoryEvent[];

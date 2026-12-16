@@ -26,7 +26,7 @@ Defines every message between the app and a table's room over WebSocket, as Type
 | `hello` | `v`, `token`, `name?` | First message. `name` only when claiming a new seat. |
 | `sit` | `seat` | Lobby: move to an empty seat. |
 | `swap` | `a`, `b` | Lobby, creator only: swap two seats. |
-| `config` | `warningLimit` | Lobby, creator only. |
+| `config` | `warningLimit?`, `world?`, `theme?` | Lobby, creator only. `world` and `theme` set the table's look, which every player sees (`TableView.look`). |
 | `start` | | Lobby, creator only, all four seats filled. |
 | `declare` | `cardIds` (1 or 2) | During the draw (or redeal announce). |
 | `strengthen` | `cardId` | Original declarer, when asked after an overturn attempt. |
@@ -57,7 +57,7 @@ The only shape the app renders. It never contains another seat's cards, the unde
 ```ts
 type SeatView = {
   table: { code: string; phase: 'lobby' | 'drawing' | 'bottom' | 'playing' | 'scored' | 'paused' | 'over';
-           creatorSeat: Seat; config: RulesConfig };
+           creatorSeat: Seat; config: RulesConfig; look?: { world; theme } };
   seats: { seat: Seat; name: string | null; connected: boolean; cardCount: number }[];
   me: { seat: Seat; hand: CardId[]; legal?: CardId[][] };
   teams: { levels: [Rank, Rank]; playedMustPlay: [Rank[], Rank[]]; warnings: [number, number] };

@@ -6,7 +6,7 @@ import { Button } from '../src/components/Button';
 import { Card } from '../src/components/Card';
 import { Felt } from '../src/components/Felt';
 import { Lights } from '../src/components/festive';
-import { autoTheme, setThemeChoice, setWorld, THEMES, useFestive, useThemeChoice, useThemeId, useWorld, WORLDS } from '../src/lib/theme';
+import { autoTheme, phoneLook, setThemeChoice, setWorld, THEMES, useFestive, usePhoneThemeChoice, usePhoneWorld, useThemeId, WORLDS } from '../src/lib/theme';
 import { LANGS, setLang, tr, useLang } from '../src/lib/lang';
 import { createTable, normalizeCode } from '../src/lib/api';
 import { tablePath } from '../src/lib/config';
@@ -23,9 +23,9 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [recent, setRecent] = useState<SavedTable[]>([]);
   const festive = useFestive();
-  const choice = useThemeChoice();
+  const choice = usePhoneThemeChoice();
   const themeId = useThemeId();
-  const world = useWorld();
+  const world = usePhoneWorld();
   const [picking, setPicking] = useState(false);
   const themeName = (id: string) => THEMES.find((t) => t.id === id)!.name;
   const themeLabel = choice === 'auto' ? tr(`Auto (${tr(themeName(themeId))})`) : tr(themeName(choice));
@@ -44,7 +44,7 @@ export default function Home() {
     setError(null);
     try {
       const token = await deviceToken();
-      const t = await createTable(name.trim(), token);
+      const t = await createTable(name.trim(), token, phoneLook());
       await saveTable(t.code, name.trim());
       router.push(tablePath(t.code));
     } catch (e) {
@@ -99,7 +99,7 @@ export default function Home() {
                     <Chip key={l.id} on={lang === l.id} label={l.name} onPress={() => setLang(l.id)} />
                   ))}
                 </View>
-                <Text style={styles.hint}>{tr('The world sets who sits at the table. The theme decorates any world. Auto turns on Christmas from Dec 1 to Jan 6. More worlds are coming.')}</Text>
+                <Text style={styles.hint}>{tr('The world sets who sits at the table. The theme decorates any world. Auto turns on Christmas from Dec 1 to Jan 6. Tables you open use these; at a table, everyone sees the world and theme its creator picked.')}</Text>
                 <Button small title={tr('Done')} onPress={() => setPicking(false)} />
               </View>
             )}

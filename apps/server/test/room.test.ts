@@ -340,6 +340,24 @@ describe('Bots', () => {
   });
 });
 
+describe('Table look', () => {
+  it('keeps the creator\'s world and theme on the table and shows it to everyone', async () => {
+    const host = new FakeHost();
+    const room = new Room(host);
+    await room.init('K7QXRM', 'Ann', token(0), { world: 'watermargin', theme: 'christmas' });
+    const ann = host.open();
+    await send(room, ann, { t: 'hello', v: 1, token: token(0) });
+    const bob = host.open();
+    await send(room, bob, { t: 'hello', v: 1, token: token(1), name: 'Bob' });
+    expect(bob.last('view')!.table.look).toEqual({ world: 'watermargin', theme: 'christmas' });
+    await send(room, ann, { t: 'config', world: 'squad' });
+    expect(bob.last('view')!.table.look).toEqual({ world: 'squad', theme: 'christmas' });
+    await send(room, bob, { t: 'config', theme: 'everyday' });
+    expect(bob.last('error')).toBeTruthy();
+    expect(ann.last('view')!.table.look).toEqual({ world: 'squad', theme: 'christmas' });
+  });
+});
+
 describe('Persistence', () => {
   it('rebuilds the game from the event log after the room is evicted', async () => {
     const ctx = await fullTable();

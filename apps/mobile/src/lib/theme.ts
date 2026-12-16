@@ -1,10 +1,12 @@
 /**
- * The player's world and theme, picked on the home screen and saved per phone. Until they pick, the world is
+ * World and theme. The phone's picks (home screen, saved per phone) go with each table it creates; inside a table
+ * the table's own look wins (see TableLookProvider). Until they pick, the world is
  * Classic and the theme is "Auto": Christmas from Dec 1 to Jan 6, Everyday otherwise. Any world can be played
  * with any theme. To add a world: add it to WORLDS, then read `useWorld()` where its art differs, and give it
  * Christmas touches where `useFestive()` is true.
  */
-import { useSyncExternalStore } from 'react';
+import type { TableLook } from '@eighty-points/protocol';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 import { getItem, setItem } from './storage';
 import { isWorld, migrateOldTheme, resolveTheme, type ThemeChoice, type ThemeId, type WorldId } from './themes';
 
@@ -53,9 +55,30 @@ export function setThemeChoice(theme: ThemeChoice): void {
 const read = () => state;
 const useState = () => useSyncExternalStore(subscribe, read, read);
 
-export const useWorld = (): WorldId => useState().world;
-/** The player's theme choice, including "auto". */
-export const useThemeChoice = (): ThemeChoice => useState().theme;
+/**
+ * A table's own look, set by its creator. Inside a table (and its history) every player sees the table's world
+ * and theme, so names and figures match on every phone; the phone's own choice only sets up new tables.
+ */
+const LookContext = createContext<TableLook | null>(null);
+export const TableLookProvider = LookContext.Provider;
+
+/** This phone's own picks, used for the tables it creates. */
+export const usePhoneWorld = (): WorldId => useState().world;
+export const usePhoneThemeChoice = (): ThemeChoice => useState().theme;
+/** This phone's picks, for sending with a new table. */
+export const phoneLook = (): TableLook => ({ world: state.world, theme: state.theme });
+
+export const useWorld = (): WorldId => {
+  const look = useContext(LookContext);
+  const mine = useState().world;
+  return look && isWorld(look.world) ? look.world : mine;
+};
+/** The theme choice in force, including "auto": the table's if inside one, else this phone's. */
+export const useThemeChoice = (): ThemeChoice => {
+  const look = useContext(LookContext);
+  const mine = useState().theme;
+  return look?.theme ?? mine;
+};
 /** The theme to draw now. */
 export const useThemeId = (): ThemeId => resolveTheme(useThemeChoice(), new Date());
 

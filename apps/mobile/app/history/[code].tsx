@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
 import { themedSeats } from '../../src/components/themedNames';
-import { useWorld } from '../../src/lib/theme';
+import { isWorld, TableLookProvider, usePhoneWorld } from '../../src/lib/theme';
 import { tr, useLang } from '../../src/lib/lang';
 import { Felt } from '../../src/components/Felt';
 import { SuitIcon } from '../../src/components/art';
@@ -40,7 +40,9 @@ export default function HistoryScreen() {
     return () => { live = false; };
   }, [code]);
 
-  const theme = useWorld();
+  const phoneWorld = usePhoneWorld();
+  const look = history?.look ?? null;
+  const theme = look && isWorld(look.world) ? look.world : phoneWorld;
   const shownHistory = useMemo(() => (history ? themedSeats(history, theme, lang) : null), [history, theme, lang]);
   const hands = useMemo(() => (history ? handsFrom(history.events) : []), [history]);
   const shown = hands.find((h) => h.number === open) ?? null;
@@ -48,6 +50,7 @@ export default function HistoryScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace(tablePath(code)));
 
   return (
+    <TableLookProvider value={look}>
     <Felt>
       <SafeAreaView style={styles.screen}>
         <View style={styles.header}>
@@ -68,6 +71,7 @@ export default function HistoryScreen() {
         )}
       </SafeAreaView>
     </Felt>
+    </TableLookProvider>
   );
 }
 
