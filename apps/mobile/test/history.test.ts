@@ -16,7 +16,7 @@ function playOneHand(): Event[] {
   };
   run({ type: 'startHand', seed: 'ab'.repeat(16) });
   for (let guard = 0; guard < 5000 && s.phase === 'hand'; guard++) {
-    const a = SEATS.map((seat) => botAction(s, seat)).find(Boolean);
+    const a = SEATS.map((seat) => botAction(s, seat, { basic: true })).find(Boolean);
     if (a) run(a);
     else if (!run({ type: 'drawNext' })) break;
   }

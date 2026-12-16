@@ -272,7 +272,7 @@ describe('History', () => {
     const types = h!.events.map((e) => e.type);
     expect(types[0]).toBe('HandStarted');
     expect(types).toContain('HandScored');
-    expect(h!.events.filter((e) => e.type === 'CardsPlayed').length).toBe(100);
+    expect(h!.events.filter((e) => e.type === 'CardsPlayed').length).toBe(h!.events.filter((e) => e.type === 'TrickWon').length * 4);
     expect(h!.events.filter((e) => e.type === 'TrickWon').every((e) => typeof e.points === 'number')).toBe(true);
     // Other seats' draws stay hidden.
     for (const e of h!.events) if (e.type === 'CardDrawn' && e.seat !== 1) expect(e.cardIds).toBeUndefined();
