@@ -6,12 +6,13 @@ import { invitePage } from './invite.js';
 import { THEME_CHOICES, WORLD_IDS } from '@eighty-points/protocol';
 
 export { TableRoom };
+export { Directory } from './directory.js';
 
 // The web build may be served from another origin (Expo dev server, preview hosts). No cookies are used.
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
-  'access-control-allow-headers': 'content-type, authorization',
+  'access-control-allow-headers': 'content-type, authorization, x-author-key',
 };
 
 const json = (body: unknown, status = 200) =>
@@ -39,6 +40,35 @@ export default {
       return (await isAuthor(env, body?.key)) ? new Response(null, { status: 204, headers: CORS }) : json({ error: 'Wrong key' }, 403);
     }
 
+    // GET /api/author/tables  (header x-author-key): every table in the directory, with a preview.
+    // DELETE /api/author/tables  (header x-author-key, body { codes? }): deletes every listed table plus any extra codes.
+    if (parts[0] === 'api' && parts[1] === 'author' && parts[2] === 'tables' && parts.length === 3) {
+      if (!(await isAuthor(env, request.headers.get('x-author-key')))) return json({ error: 'Wrong key' }, 403);
+      const dir = env.DIRECTORY.get(env.DIRECTORY.idFromName('all'));
+      const listed = await dir.list();
+      if (request.method === 'GET') {
+        const rows = await Promise.all(
+          listed.map(async (e) => {
+            const preview = await env.TABLES.get(env.TABLES.idFromName(e.code)).preview();
+            if (!preview) await dir.remove(e.code); // gone already (expired)
+            return preview ? { ...preview, createdAt: e.createdAt } : null;
+          }),
+        );
+        return json({ tables: rows.filter((r) => r !== null) });
+      }
+      if (request.method === 'DELETE') {
+        const body = (await request.json().catch(() => null)) as { codes?: unknown } | null;
+        const extra = Array.isArray(body?.codes) ? body.codes.filter((c): c is string => typeof c === 'string').map((c) => c.toUpperCase()).filter((c) => CODE_PATTERN.test(c)) : [];
+        const codes = [...new Set([...listed.map((e) => e.code), ...extra])];
+        let deleted = 0;
+        for (const c of codes) {
+          if (await env.TABLES.get(env.TABLES.idFromName(c)).authorDelete()) deleted++;
+          await dir.remove(c);
+        }
+        return json({ deleted });
+      }
+    }
+
     if (parts[0] !== 'api' || parts[1] !== 'tables') return json({ error: 'Not found' }, 404);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 
@@ -56,7 +86,10 @@ export default {
       if (testMode && !(await isAuthor(env, body?.authorKey))) return json({ error: 'Only the author can create test tables' }, 403);
       for (let attempt = 0; attempt < 5; attempt++) {
         const code = newCode();
-        if (await env.TABLES.get(env.TABLES.idFromName(code)).init(code, name, token, look, testMode)) return json({ code, seat: 0 }, 201);
+        if (await env.TABLES.get(env.TABLES.idFromName(code)).init(code, name, token, look, testMode)) {
+          await env.DIRECTORY.get(env.DIRECTORY.idFromName('all')).add(code, Date.now(), testMode);
+          return json({ code, seat: 0 }, 201);
+        }
       }
       return json({ error: 'Try again' }, 503);
     }
@@ -75,8 +108,14 @@ export default {
     }
 
     // DELETE /api/tables/:code  with "Authorization: Bearer <token>": the creator deletes a finished or idle table.
+    // With "x-author-key" instead: the author deletes any table, in any state.
     if (parts.length === 3 && request.method === 'DELETE') {
       if (!(await stub.preview())) return json({ error: 'Not found' }, 404);
+      if (await isAuthor(env, request.headers.get('x-author-key'))) {
+        await stub.authorDelete();
+        await env.DIRECTORY.get(env.DIRECTORY.idFromName('all')).remove(code);
+        return json({ ok: true });
+      }
       return (bearer && (await stub.deleteTable(bearer)))
         ? json({ ok: true })
         : json({ error: 'Only the table creator can delete it, once the game is over or after a day with no moves.' }, 403);

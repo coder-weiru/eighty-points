@@ -3,9 +3,12 @@ import { DurableObject } from 'cloudflare:workers';
 import type { Event, Seat } from '@eighty-points/engine';
 import type { Figure, TableLook } from '@eighty-points/protocol';
 import { Room, type Conn, type RoomMeta, type RoomStorage, type SeatRecord } from './room.js';
+import type { Directory } from './directory.js';
 
 export interface Env {
   TABLES: DurableObjectNamespace<TableRoom>;
+  /** The list of all tables, for the author. */
+  DIRECTORY: DurableObjectNamespace<Directory>;
   /** Expo Go link to the published app, for the invite page's "Open in the app" button. Empty hides it. */
   APP_URL?: string;
   /** The author's secret (set with `wrangler secret put AUTHOR_KEY`). Only it can create test tables. Empty: nobody can. */
@@ -67,6 +70,8 @@ export class TableRoom extends DurableObject<Env> {
       },
       // Rows only: the empty tables stay, so the code could be used again.
       deleteAll: () => {
+        const code = storage.getMeta()?.code;
+        if (code && env.DIRECTORY) void env.DIRECTORY.get(env.DIRECTORY.idFromName('all')).remove(code);
         sql.exec(`DELETE FROM events; DELETE FROM seats; DELETE FROM meta;`);
         void ctx.storage.deleteAlarm();
       },
@@ -101,6 +106,11 @@ export class TableRoom extends DurableObject<Env> {
   /** RPC from the Worker. */
   deleteTable(token: string) {
     return this.room.deleteTable(token);
+  }
+
+  /** RPC from the Worker, after it has checked the author key. */
+  authorDelete() {
+    return this.room.authorDelete();
   }
 
   /** RPC from the Worker. */

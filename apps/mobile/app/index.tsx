@@ -8,7 +8,7 @@ import { Felt } from '../src/components/Felt';
 import { Lights } from '../src/components/festive';
 import { autoTheme, phoneLook, setThemeChoice, setWorld, THEMES, useFestive, usePhoneThemeChoice, usePhoneWorld, useThemeId, WORLDS } from '../src/lib/theme';
 import { LANGS, setLang, tr, useLang } from '../src/lib/lang';
-import { checkAuthorKey, createTable, deleteTable, normalizeCode, previewTable } from '../src/lib/api';
+import { checkAuthorKey, createTable, deleteAllTables, deleteTable, listAllTables, normalizeCode, previewTable, type AuthorTable } from '../src/lib/api';
 import { tablePath } from '../src/lib/config';
 import { authorKey, deviceToken, forgetTable, savedTables, saveTable, setAuthorKey, type SavedTable } from '../src/lib/storage';
 import { colors, radius } from '../src/theme';
@@ -41,6 +41,7 @@ export default function Home() {
       if (!(await checkAuthorKey(keyDraft.trim()))) return setKeyMsg('Wrong key.');
       await setAuthorKey(keyDraft.trim());
       setAuthor(keyDraft.trim());
+      void loadAll(keyDraft.trim());
       setKeyDraft('');
     } catch {
       setKeyMsg('Could not reach the server. Check your connection and try again.');
@@ -70,25 +71,55 @@ export default function Home() {
     });
   }, []);
 
-  const removeTable = (code: string) => {
-    const go = async () => {
-      try {
-        await deleteTable(code, await deviceToken());
-        await forgetTable(code);
-        setRecent((r) => r.filter((t) => t.code !== code));
-      } catch (e) {
-        setError((e as Error).message);
-      }
-    };
-    const question = tr(`Delete table ${code.slice(0, 3)} ${code.slice(3)} and its history for everyone?`);
+  const confirmThen = (title: string, question: string, go: () => Promise<void>) => {
     if (Platform.OS === 'web') {
       if (globalThis.confirm?.(question)) void go();
     } else {
-      Alert.alert(tr('Delete table'), question, [
+      Alert.alert(title, question, [
         { text: tr('Cancel'), style: 'cancel' },
         { text: tr('Delete'), style: 'destructive', onPress: () => void go() },
       ]);
     }
+  };
+
+  const removeTable = (code: string) => {
+    const go = async () => {
+      try {
+        // The author may delete any table; anyone else only their own finished or idle ones.
+        await deleteTable(code, await deviceToken(), author || undefined);
+        await forgetTable(code);
+        setRecent((r) => r.filter((t) => t.code !== code));
+        setAllTables((l) => l?.filter((t) => t.code !== code) ?? l);
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    };
+    confirmThen(tr('Delete table'), tr(`Delete table ${code.slice(0, 3)} ${code.slice(3)} and its history for everyone?`), go);
+  };
+
+  // The author's list of every table.
+  const [allTables, setAllTables] = useState<AuthorTable[] | null>(null);
+  const loadAll = async (key = author) => {
+    if (!key) return;
+    try {
+      setAllTables(await listAllTables(key));
+    } catch (e) {
+      setKeyMsg((e as Error).message);
+    }
+  };
+  const removeAll = () => {
+    const go = async () => {
+      try {
+        const n = await deleteAllTables(author, recent.map((t) => t.code));
+        for (const t of recent) await forgetTable(t.code);
+        setRecent([]);
+        setAllTables([]);
+        setKeyMsg(`Deleted ${n} tables.`);
+      } catch (e) {
+        setKeyMsg((e as Error).message);
+      }
+    };
+    confirmThen(tr('Delete all tables'), tr('Delete every table and its history, including games being played? Players at those tables are sent home.'), go);
   };
 
   const newTable = async () => {
@@ -201,7 +232,7 @@ export default function Home() {
                   <Pressable onPress={() => router.push(`/history/${item.code}`)} accessibilityRole="button" accessibilityLabel={tr(`History of table ${item.code}`)} hitSlop={8}>
                     <Text style={styles.historyLink}>{tr('History')}</Text>
                   </Pressable>
-                  {deletable.has(item.code) && (
+                  {(deletable.has(item.code) || !!author) && (
                     <Pressable onPress={() => removeTable(item.code)} accessibilityRole="button" accessibilityLabel={tr(`Delete table ${item.code}`)} hitSlop={8}>
                       <Text style={styles.deleteLink}>{tr('Delete')}</Text>
                     </Pressable>
@@ -211,15 +242,36 @@ export default function Home() {
             </View>
           )}
 
-          <Pressable onPress={() => setAuthorOpen((o) => !o)} accessibilityRole="button" hitSlop={8}>
+          <Pressable onPress={() => { setAuthorOpen((o) => !o); if (!authorOpen && author) void loadAll(); }} accessibilityRole="button" hitSlop={8}>
             <Text style={styles.authorLink}>{tr('Author')}</Text>
           </Pressable>
           {authorOpen && (
             <View style={styles.panel}>
               {author ? (
-                <View style={styles.joinRow}>
-                  <Text style={[styles.hint, { flex: 1 }]}>{tr('Test tables unlocked on this phone.')}</Text>
-                  <Button title={tr('Lock')} kind="secondary" onPress={() => void lock()} />
+                <View>
+                  <View style={styles.joinRow}>
+                    <Text style={[styles.hint, { flex: 1 }]}>{tr('Test tables unlocked on this phone.')}</Text>
+                    <Button title={tr('Lock')} kind="secondary" onPress={() => void lock()} />
+                  </View>
+                  <Text style={[styles.label, { marginTop: 12 }]}>{tr('All tables')}</Text>
+                  {allTables === null && <ActivityIndicator color={colors.white} />}
+                  {allTables?.length === 0 && <Text style={styles.hint}>{tr('No tables.')}</Text>}
+                  {allTables?.map((t) => (
+                    <View key={t.code} style={styles.resume}>
+                      <View style={styles.resumeMain}>
+                        <Text style={styles.resumeCode}>{t.testMode ? '🧪 ' : ''}{t.code.slice(0, 3)} {t.code.slice(3)}</Text>
+                        <Text style={styles.resumeName} numberOfLines={1}>{tr(STATUS_LABEL[t.status] ?? t.status)} · {t.names.filter(Boolean).join(', ') || '—'}</Text>
+                      </View>
+                      <Pressable onPress={() => removeTable(t.code)} accessibilityRole="button" accessibilityLabel={tr(`Delete table ${t.code}`)} hitSlop={8}>
+                        <Text style={styles.deleteLink}>{tr('Delete')}</Text>
+                      </Pressable>
+                    </View>
+                  ))}
+                  <View style={[styles.joinRow, { marginTop: 10 }]}>
+                    <Button title={tr('Refresh')} kind="secondary" onPress={() => void loadAll()} />
+                    <Button title={tr('Delete all tables')} kind="danger" onPress={removeAll} />
+                  </View>
+                  <Text style={[styles.hint, { marginTop: 10 }]}>{tr('Tables made before this list existed show only if they are in Your tables on this phone; Delete all removes those too.')}</Text>
                 </View>
               ) : (
                 <View style={styles.joinRow}>
@@ -235,6 +287,8 @@ export default function Home() {
     </Felt>
   );
 }
+
+const STATUS_LABEL: Record<string, string> = { lobby: 'In the lobby', playing: 'Playing', paused: 'Paused', over: 'Finished', abandoned: 'Abandoned' };
 
 const styles = StyleSheet.create({
   testRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 },
