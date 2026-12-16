@@ -36,6 +36,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
     warningLimit: z.union([z.literal(0), z.literal(1), z.literal(2)]).optional(),
     world: z.enum(WORLD_IDS).optional(),
     theme: z.enum(THEME_CHOICES).optional(),
+    testMode: z.boolean().optional(),
     ...rid,
   }),
   z.object({ t: z.literal('start'), ...rid }),
@@ -77,10 +78,17 @@ export type TableView = {
   warningLimit: 0 | 1 | 2;
   /** The creator's world and theme. Missing on tables made before the look moved to the table. */
   look?: TableLook;
+  /** Test table: every player sees every hand, to check the rules and the bots. */
+  testMode?: boolean;
   seats: { seat: Seat; name: string | null; connected: boolean; figure: Figure | null; bot?: boolean }[];
   /** The game as this seat may see it, once started. */
   game?: SeatView;
+  /** Test tables only: every hand, the bottom and the buried cards, as they are now. */
+  reveal?: Reveal;
 };
+
+/** All the hidden cards of the hand being played, sent only at test tables. */
+export type Reveal = { hands: CardId[][]; bottom: CardId[]; buried: CardId[] };
 
 /** The last change, for animation. Hidden cards are left out. */
 export type PublicEvent = { type: Event['type']; seat?: Seat; cardIds?: CardId[]; result?: HandResult };
@@ -132,6 +140,9 @@ export type TableHistory = {
   seats: { seat: Seat; name: string | null; figure: Figure | null; bot?: boolean }[];
   /** Events up to the end of the last scored hand: a hand still being played is never included. */
   events: HistoryEvent[];
+  testMode?: boolean;
+  /** Test tables only: every engine event, hidden cards and the hand in play included, for an exact replay. */
+  raw?: Event[];
 };
 
 /**

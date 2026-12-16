@@ -358,6 +358,33 @@ describe('Table look', () => {
   });
 });
 
+describe('Test mode', () => {
+  it('shows every hand to every player only at a test table', async () => {
+    const { host, room, conns } = await fullTable();
+    await send(room, conns[1]!, { t: 'config', testMode: true });
+    expect(conns[1]!.last('error')).toBeTruthy(); // creator only
+    await send(room, conns[0]!, { t: 'config', testMode: true });
+    expect(conns[2]!.last('view')!.table.testMode).toBe(true);
+    await send(room, conns[0]!, { t: 'start' });
+    runDraw(host, room);
+    const t = conns[2]!.last('view')!.table;
+    expect(t.reveal!.hands.map((h) => h.length)).toEqual([25, 25, 25, 25]);
+    expect(t.reveal!.bottom).toHaveLength(8);
+    const history = await room.history(token(3));
+    expect(history!.raw!.length).toBeGreaterThan(100);
+  });
+
+  it('keeps other hands hidden at a normal table', async () => {
+    const { host, room, conns } = await fullTable();
+    await send(room, conns[0]!, { t: 'start' });
+    runDraw(host, room);
+    const t = conns[2]!.last('view')!.table;
+    expect(t.testMode).toBeUndefined();
+    expect(t.reveal).toBeUndefined();
+    expect((await room.history(token(3)))!.raw).toBeUndefined();
+  });
+});
+
 describe('Deleting a table', () => {
   it('lets only the creator delete, and only once the table has been idle for a day', async () => {
     const { host, room, conns } = await fullTable();

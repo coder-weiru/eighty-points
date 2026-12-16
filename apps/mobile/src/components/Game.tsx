@@ -3,7 +3,7 @@ import { parseCard, pointsIn, rankLabel } from '@eighty-points/engine';
 import type { PublicEvent, TableView } from '@eighty-points/protocol';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { gameLayout } from '../lib/layout';
 import { sortHand } from '../lib/cards';
 import type { TableConnection } from '../lib/connection';
@@ -12,6 +12,7 @@ import { isPartner, positionOf, type Position } from '../lib/seats';
 import { colors, nativeDriver, radius, shadow } from '../theme';
 import { SuitIcon } from './art';
 import { Avatar } from './Avatar';
+import { RevealPanel } from './RevealPanel';
 import { Button } from './Button';
 import { Card, CardBack, CARD_H, CARD_W } from './Card';
 import { Hand } from './Hand';
@@ -38,6 +39,9 @@ export function Game({ table, me, isCreator, last, send }: Props) {
   const controls = controlsFor(game, me, nameOf);
   const hand = useMemo(() => sortHand(game.hand, level, kingSuit), [game.hand, level, kingSuit]);
   const [selected, setSelected] = useState<Set<CardId>>(new Set());
+  // Test tables: whose cards are laid open ('all', one seat, or none).
+  const [peek, setPeek] = useState<Seat | 'all' | null>(null);
+  const canPeek = !!table.testMode && !!table.reveal;
 
   // Drop selections that left the hand; buzz when I'm asked to act or the King suit changes.
   useEffect(() => {
@@ -96,7 +100,8 @@ export function Game({ table, me, isCreator, last, send }: Props) {
   const tableView = (
     <>
       <Scoreboard table={table} me={me} />
-      <TableArea table={table} me={me} max={layout.tableMax}>{scored && <ResultPanel table={table} me={me} />}</TableArea>
+      <TableArea table={table} me={me} max={layout.tableMax} onPeek={canPeek ? (s) => setPeek(s) : undefined}>{scored && <ResultPanel table={table} me={me} />}</TableArea>
+      {canPeek && peek !== null && <RevealPanel table={table} me={me} only={peek === 'all' ? null : peek} onClose={() => setPeek(null)} />}
     </>
   );
   const controlsView = (
@@ -106,6 +111,7 @@ export function Game({ table, me, isCreator, last, send }: Props) {
             <Text style={styles.status} accessibilityLiveRegion="polite">{tr(paused ? 'Paused by the table creator.' : controls.status)}</Text>
           </View>
           <Button small kind="ghost" title={muted ? '🔇' : '🔊'} onPress={() => setMuted((m) => !m)} />
+          {canPeek && <Button small kind="ghost" title={tr(peek === 'all' ? 'Hide hands' : 'Show hands')} onPress={() => setPeek((p) => (p === 'all' ? null : 'all'))} />}
           {isCreator && table.status === 'playing' && !scored && <Button small kind="ghost" title={tr('Pause')} onPress={() => send({ t: 'pause' })} />}
           {isCreator && paused && <Button small title={tr('Resume')} onPress={() => send({ t: 'resume' })} />}
         </View>
@@ -202,7 +208,10 @@ function Scoreboard({ table, me }: { table: TableView; me: Seat }) {
   );
   return (
     <View>
-    <Text style={styles.tableCode} accessibilityLabel={tr(`Table code ${table.code}`)}>{tr(`Table code ${table.code.slice(0, 3)} ${table.code.slice(3)}`)}</Text>
+    <Text style={styles.tableCode} accessibilityLabel={tr(`Table code ${table.code}`)}>
+      {table.testMode && <Text style={styles.testBadge}>{tr('TEST')} </Text>}
+      {tr(`Table code ${table.code.slice(0, 3)} ${table.code.slice(3)}`)}
+    </Text>
     <View style={styles.scoreboard}>
       {team(us)}
       <View style={styles.kingChip} accessibilityLabel={tr(t?.kingSuit ? `Playing ${t.level}, King suit ${t.kingSuit}` : 'No King suit yet')}>
@@ -224,7 +233,7 @@ const PLAY_OFFSET: Record<Position, { x: number; y: number }> = {
   right: { x: 88, y: 4 },
 };
 
-function TableArea({ table, me, max = 290, children }: { table: TableView; me: Seat; max?: number; children?: ReactNode }) {
+function TableArea({ table, me, max = 290, onPeek, children }: { table: TableView; me: Seat; max?: number; onPeek?: (s: Seat) => void; children?: ReactNode }) {
   const [size, setSize] = useState({ w: 360, h: 360 });
   const onLayout = (e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
   const game = table.game!;
@@ -251,7 +260,7 @@ function TableArea({ table, me, max = 290, children }: { table: TableView; me: S
             (t.pendingOverturn !== null && t.declaration?.seat === s) ||
             (t.phase === 'bottom' && t.hostSeat === s));
         return (
-          <View key={s} style={[styles.seat, style]}>
+          <Pressable key={s} style={[styles.seat, style]} disabled={!onPeek} onPress={() => onPeek?.(s)} accessibilityRole={onPeek ? 'button' : undefined} accessibilityHint={onPeek ? tr('Shows this player\'s cards') : undefined}>
             <Avatar
               name={info.name ?? '?'}
               figure={info.figure}
@@ -262,7 +271,7 @@ function TableArea({ table, me, max = 290, children }: { table: TableView; me: S
               away={!info.connected}
               cards={t?.cardCounts[s] ?? 0}
             />
-          </View>
+          </Pressable>
         );
       })}
       {/* Me, in the bottom-left corner, clear of the cards played in front of me. */}
@@ -491,6 +500,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   sideBySide: { flexDirection: 'row' },
   handColumn: { flex: 1, justifyContent: 'flex-end' },
+  testBadge: { color: '#ffd84a', fontWeight: '900' },
   tableCode: { color: 'rgba(255,255,255,0.6)', fontSize: 11, fontWeight: '700', letterSpacing: 1.5, textAlign: 'center', paddingTop: 4 },
   scoreboard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 2, paddingBottom: 8 },
   teamPill: { flexDirection: 'row', alignItems: 'baseline', gap: 6, backgroundColor: colors.glass, borderWidth: 1.5, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 5, minWidth: 92 },

@@ -211,6 +211,25 @@ export function Lobby({ table, me, isCreator, send }: Props) {
             ))}
           </View>
           <Text style={styles.settingsHint}>{tr('How many failed throws a team may make in one hand. A team that goes over it loses the hand, unless the other team forgives it. Applies to every hand at this table.')}</Text>
+          <View style={styles.row}>
+            <Text style={styles.option}>{tr('Test mode')}</Text>
+            {([false, true] as const).map((on) => {
+              const sel = !!table.testMode === on;
+              return (
+                <Pressable
+                  key={String(on)}
+                  disabled={!isCreator}
+                  onPress={() => send({ t: 'config', testMode: on })}
+                  style={[styles.chip, sel && styles.chipOn, !isCreator && !sel && styles.chipOff]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: sel, disabled: !isCreator }}
+                >
+                  <Text style={[styles.chipText, sel && styles.chipTextOn]}>{tr(on ? 'On' : 'Off')}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={styles.settingsHint}>{tr('Everyone sees every hand, the bottom and the buried cards. For checking the rules and the bots, or recreating a reported problem.')}</Text>
           {!isCreator && <Text style={styles.settingsHint}>{tr('Only the table creator can change these.')}</Text>}
         </View>
       )}
