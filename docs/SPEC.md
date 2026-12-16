@@ -46,7 +46,7 @@ Each hand, the host team defends and the opposing team tries to capture 80 of th
 ### Dealing and choosing the first host
 
 - Players draw one card at a time from the shuffled stack, in counter-clockwise order, until each holds 25. The last 8 cards stay face down as the bottom. The app simulates this draw so it feels like the table.
-- For the very first hand, a random pick decides who draws first (a dice roll at a real table), and the first player to draw a 2 becomes the host. In later hands, the host draws first.
+- For the very first hand, a random pick decides who draws first (a dice roll at a real table), and the **first player to declare** becomes the host and takes the 8 bottom cards. They stay host even if another player overturns with a pair: the overturn changes only the King suit. If nobody declares, the first player to draw a 2 becomes the host. In later hands, the host draws first.
 - After that, the host is always a player of the team that won the hand, and it is the one who sits next to the previous host. In practice:
   - If the host team wins again, the host passes to their partner, so the two partners alternate.
   - If the opponents take over, the opponent next counter-clockwise from the previous host becomes host.

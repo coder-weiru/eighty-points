@@ -14,12 +14,18 @@ describe('Draw and first host (SPEC: Dealing and choosing the first host)', () =
     expect(s.hand!.phase).toBe('finalCall');
   });
 
-  it('makes the first player to draw a 2 the host in the first hand', () => {
+  it('has no host during the first draw until someone declares', () => {
+    const s = drawAll(act(initialGame(), { type: 'startHand', seed: SEED }).state);
+    expect(s.hand!.hostSeat).toBeNull();
+  });
+
+  it('makes the first player to draw a 2 the host when nobody declares in the first hand', () => {
     let s = act(initialGame(), { type: 'startHand', seed: SEED }).state;
     const deck = s.hand!.deck;
     const first = s.hand!.firstDrawSeat;
     const i = deck.findIndex((id) => { const c = parseCard(id); return c.kind === 'normal' && c.rank === 2; });
     s = drawAll(s);
+    for (let k = 0; k < 4; k++) s = act(s, { type: 'pass', seat: ((first + k) % 4) as 0 | 1 | 2 | 3 }).state;
     expect(s.hand!.hostSeat).toBe((first + i) % 4);
   });
 
@@ -61,6 +67,15 @@ describe('Declaring the King suit (SPEC: Declaring the King suit)', () => {
     expect(s.hand!.kingSuit).toBe('D');
     expect(s.hand!.declaration).toMatchObject({ seat: 1, locked: true });
     expect(refused(s, { type: 'declare', seat: 2, cardIds: ids('S2', "S2'") })).toBe('LOCKED');
+  });
+
+  it('keeps the first declarer as host of the first hand when a pair overturns the suit', () => {
+    let s = withHands([['H2'], ['D2', "D2'"], [], []]);
+    s = act(s, { type: 'declare', seat: 0, cardIds: ids('H2') }).state;
+    expect(s.hand!.hostSeat).toBe(0);
+    s = act(s, { type: 'declare', seat: 1, cardIds: ids('D2', "D2'") }).state;
+    expect(s.hand!.kingSuit).toBe('D');
+    expect(s.hand!.hostSeat).toBe(0);
   });
 
   it('asks a declarer who holds the identical card, and overturns if they let it go', () => {
