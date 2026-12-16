@@ -56,7 +56,7 @@ export default function HistoryScreen() {
         <View style={styles.header}>
           <Button small kind="ghost" title={tr('‹ Back')} onPress={shown ? () => setOpen(null) : back} />
           <Text style={styles.title}>{tr(shown ? `Hand ${shown.number}` : `History · ${code.slice(0, 3)} ${code.slice(3)}`)}</Text>
-          {history && hands.length > 0 ? <Button small kind="secondary" title={tr('Export')} onPress={() => void exportHistory(history)} /> : <View style={{ width: 70 }} />}
+          {history && (hands.length > 0 || history.raw) ? <Button small kind="secondary" title={tr('Export')} onPress={() => void exportHistory(history)} /> : <View style={{ width: 70 }} />}
         </View>
         {state === 'loading' && <ActivityIndicator color={colors.white} style={{ marginTop: 40 }} />}
         {state === 'missing' && <Text style={styles.note}>{tr('No history here. Only players seated at this table can see it.')}</Text>}

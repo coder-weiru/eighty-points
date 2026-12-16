@@ -34,6 +34,8 @@ export type RoomMeta = {
   warningLimit: 0 | 1 | 2;
   /** The creator's world and theme, shown to every player. */
   look?: TableLook;
+  /** Test table: every player sees every hand. */
+  testMode?: boolean;
   /** When the game finished or was abandoned. */
   endedAt?: number;
   /** The last move or join. Older tables go by createdAt. */
@@ -140,6 +142,7 @@ export class Room {
         return { seat: s, name: this.nameOf(s), figure: r?.figure ?? null, ...(r?.bot ? { bot: true } : {}) };
       }),
       events: all.slice(0, end).map((e) => historyEvent(e, record.seat)),
+      ...(this.meta.testMode ? { testMode: true, raw: all } : {}),
     };
   }
 
@@ -284,12 +287,13 @@ export class Room {
       case 'config': {
         if (!creator) return this.error(conn, 'NOT_CREATOR', 'Only the table creator can change settings.', msg.rid);
         if (meta.status !== 'lobby') return this.error(conn, 'NOT_NOW', 'Settings are fixed once the game starts.', msg.rid);
-        if (msg.warningLimit === undefined && !msg.world && !msg.theme) return this.error(conn, 'BAD_MESSAGE', 'Nothing to change.', msg.rid);
+        if (msg.warningLimit === undefined && !msg.world && !msg.theme && msg.testMode === undefined) return this.error(conn, 'BAD_MESSAGE', 'Nothing to change.', msg.rid);
         const look: TableLook = { ...(meta.look ?? { world: 'classic', theme: 'auto' }), ...(msg.world ? { world: msg.world } : {}), ...(msg.theme ? { theme: msg.theme } : {}) };
         this.setMeta({
           ...meta,
           ...(msg.warningLimit !== undefined ? { warningLimit: msg.warningLimit } : {}),
           ...(msg.world || msg.theme ? { look } : {}),
+          ...(msg.testMode !== undefined ? { testMode: msg.testMode } : {}),
         });
         return this.broadcast();
       }
@@ -507,6 +511,11 @@ export class Room {
       seats: SEATS.map((s) => ({ seat: s, name: this.nameOf(s), connected: this.connected(s), figure: this.seats.get(s)?.figure ?? null, bot: !!this.seats.get(s)?.bot })),
     };
     if (this.game) view.game = viewFor(this.game, seat);
+    if (meta.testMode) {
+      view.testMode = true;
+      const hand = this.game?.hand;
+      if (hand) view.reveal = { hands: hand.hands.map((h) => [...h]), bottom: [...hand.bottom], buried: [...hand.buried] };
+    }
     return view;
   }
 
