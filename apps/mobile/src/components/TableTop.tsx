@@ -1,6 +1,8 @@
 import { useFestive, useWorld } from '../lib/theme';
 import { CampMapTable } from './squad';
 import { LiangshanTable } from './waterMargin';
+import { GardenTable } from './redChamber';
+import { CloudTable } from './journeyWest';
 import { LacquerTable } from './threeKingdoms';
 import { ChristmasCloth, LaceBobbles } from './festive';
 import { Circle, Defs, G, Path, RadialGradient, Stop, Svg } from 'react-native-svg';
@@ -31,6 +33,8 @@ export function TableTop({ size }: { size: number }) {
   if (world === 'threekingdoms') return <LacquerTable size={size} festive={festive} />;
   if (world === 'squad') return <CampMapTable size={size} festive={festive} />;
   if (world === 'watermargin') return <LiangshanTable size={size} festive={festive} />;
+  if (world === 'redchamber') return <GardenTable size={size} festive={festive} />;
+  if (world === 'journeywest') return <CloudTable size={size} festive={festive} />;
   return (
     <Svg width={size} height={size} viewBox="0 0 200 200">
       <Defs>
