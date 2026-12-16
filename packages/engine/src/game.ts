@@ -258,6 +258,8 @@ export function apply(state: GameState, event: Event): GameState {
           hands: setSeat(h.hands, event.seat, [...h.hands[event.seat], event.cardId]),
           dealt: setSeat(h.dealt, event.seat, [...h.dealt[event.seat], event.cardId]),
           phase: drawn === DRAWN_CARDS ? 'finalCall' : h.phase,
+          // A player who already declared has nothing left to do in the last call, so their turn counts as used.
+          finalCallPassed: drawn === DRAWN_CARDS ? [...h.declaredSeats] : h.finalCallPassed,
         };
       });
     case 'HostAssigned':
@@ -429,7 +431,7 @@ export function decide(state: GameState, action: Action): Decision {
       const seat = drawSeat(h.drawn, h.firstDrawSeat);
       const cardId = h.deck[h.drawn]!;
       emit({ type: 'CardDrawn', seat, cardId });
-      if (s.hand!.drawn === DRAWN_CARDS && s.hand!.declaration?.locked) finishDraw(s, emit);
+      if (s.hand!.drawn === DRAWN_CARDS && (s.hand!.declaration?.locked || s.hand!.finalCallPassed.length === 4)) finishDraw(s, emit);
       return result();
     }
 
