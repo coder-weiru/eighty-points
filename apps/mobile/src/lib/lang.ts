@@ -1,4 +1,4 @@
-/** The player's language, picked in settings and saved per phone. English until they pick. */
+/** The player's language, picked in settings and saved per phone. Chinese until they pick. */
 import { useCallback, useSyncExternalStore } from 'react';
 import { getItem, setItem } from './storage';
 import { isLang, translate, type Lang } from './i18n';
@@ -6,7 +6,7 @@ import { isLang, translate, type Lang } from './i18n';
 export * from './i18n';
 
 const KEY = 'lang';
-let lang: Lang = 'en';
+let lang: Lang = 'zh';
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => {
   listeners.add(l);
