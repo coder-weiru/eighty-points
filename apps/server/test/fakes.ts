@@ -64,10 +64,10 @@ export class FakeHost implements RoomHost {
 export const token = (n: number) => `device-token-${n}`.padEnd(24, 'x');
 
 /** A room with a created table and four seated players (seat i has token(i)). */
-export async function fullTable() {
+export async function fullTable(testMode = false) {
   const host = new FakeHost();
   const room = new Room(host);
-  await room.init('K7QXRM', 'Ann', token(0));
+  await room.init('K7QXRM', 'Ann', token(0), undefined, testMode);
   const conns: FakeConn[] = [];
   for (const [i, name] of ['Ann', 'Bo', 'Cy', 'Di'].entries()) {
     const c = host.open();

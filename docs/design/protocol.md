@@ -26,7 +26,7 @@ Defines every message between the app and a table's room over WebSocket, as Type
 | `hello` | `v`, `token`, `name?` | First message. `name` only when claiming a new seat. |
 | `sit` | `seat` | Lobby: move to an empty seat. |
 | `swap` | `a`, `b` | Lobby, creator only: swap two seats. |
-| `config` | `warningLimit?`, `world?`, `theme?`, `testMode?` | Lobby, creator only. `world` and `theme` set the table's look, which every player sees (`TableView.look`). `testMode` makes it a test table: every view carries `reveal` (all hands, bottom, buried) and the history carries `raw` (every engine event). |
+| `config` | `warningLimit?`, `world?`, `theme?` | Lobby, creator only. `world` and `theme` set the table's look, which every player sees (`TableView.look`). |
 | `start` | | Lobby, creator only, all four seats filled. |
 | `declare` | `cardIds` (1 or 2) | During the draw (or redeal announce). |
 | `strengthen` | `cardId` | Original declarer, when asked after an overturn attempt. |
@@ -88,3 +88,7 @@ A view is about 2 to 4 KB. A full hand is roughly 100 draws, 100 plays and a han
 ## Error codes
 
 `BAD_MESSAGE`, `UNAUTHORIZED`, `UPGRADE_REQUIRED`, `TABLE_FULL`, `NOT_YOUR_TURN`, `RULE` (with the engine's message), `NOT_CREATOR`, `PAUSED`.
+
+## Test tables
+
+`POST /api/tables` takes `testMode: true` with `authorKey`, which must match the Worker secret `AUTHOR_KEY` (else 403). `POST /api/author { key }` answers 204 for the right key so the app can unlock the switch. At a test table every view carries `TableView.testMode` and `reveal` (all hands, bottom, buried), and the history carries `raw` (every engine event).

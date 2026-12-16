@@ -36,7 +36,6 @@ export const ClientMessage = z.discriminatedUnion('t', [
     warningLimit: z.union([z.literal(0), z.literal(1), z.literal(2)]).optional(),
     world: z.enum(WORLD_IDS).optional(),
     theme: z.enum(THEME_CHOICES).optional(),
-    testMode: z.boolean().optional(),
     ...rid,
   }),
   z.object({ t: z.literal('start'), ...rid }),

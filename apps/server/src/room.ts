@@ -34,7 +34,7 @@ export type RoomMeta = {
   warningLimit: 0 | 1 | 2;
   /** The creator's world and theme, shown to every player. */
   look?: TableLook;
-  /** Test table: every player sees every hand. */
+  /** Test table, fixed when the author creates it: every player sees every hand. */
   testMode?: boolean;
   /** When the game finished or was abandoned. */
   endedAt?: number;
@@ -106,10 +106,10 @@ export class Room {
   }
 
   /** Creates the table with its creator in seat 0. False if the code is taken. */
-  async init(code: string, creatorName: string, token: string, look?: TableLook): Promise<boolean> {
+  async init(code: string, creatorName: string, token: string, look?: TableLook, testMode?: boolean): Promise<boolean> {
     if (this.meta) return false;
     const tokenHash = await this.host.sha256(token);
-    this.meta = { code, createdAt: this.host.now(), status: 'lobby', creatorSeat: 0, warningLimit: 1, ...(look ? { look } : {}) };
+    this.meta = { code, createdAt: this.host.now(), status: 'lobby', creatorSeat: 0, warningLimit: 1, ...(look ? { look } : {}), ...(testMode ? { testMode: true } : {}) };
     const record: SeatRecord = { seat: 0, name: creatorName, tokenHash, joinedAt: this.host.now(), figure: FIGURES[0] };
     this.seats.set(0, record);
     this.host.storage.transaction(() => {
@@ -167,10 +167,10 @@ export class Room {
   }
 
   /** Lobby preview for the invite page. */
-  preview(): { code: string; status: TableStatus; names: (string | null)[]; open: boolean } | null {
+  preview(): { code: string; status: TableStatus; names: (string | null)[]; open: boolean; testMode?: boolean } | null {
     if (!this.meta) return null;
     const names = SEATS.map((s) => this.nameOf(s));
-    return { code: this.meta.code, status: this.meta.status, names, open: this.meta.status === 'lobby' && this.seats.size < 4 };
+    return { code: this.meta.code, status: this.meta.status, names, open: this.meta.status === 'lobby' && this.seats.size < 4, ...(this.meta.testMode ? { testMode: true } : {}) };
   }
 
   async onMessage(conn: Conn, text: string): Promise<void> {
@@ -287,13 +287,12 @@ export class Room {
       case 'config': {
         if (!creator) return this.error(conn, 'NOT_CREATOR', 'Only the table creator can change settings.', msg.rid);
         if (meta.status !== 'lobby') return this.error(conn, 'NOT_NOW', 'Settings are fixed once the game starts.', msg.rid);
-        if (msg.warningLimit === undefined && !msg.world && !msg.theme && msg.testMode === undefined) return this.error(conn, 'BAD_MESSAGE', 'Nothing to change.', msg.rid);
+        if (msg.warningLimit === undefined && !msg.world && !msg.theme) return this.error(conn, 'BAD_MESSAGE', 'Nothing to change.', msg.rid);
         const look: TableLook = { ...(meta.look ?? { world: 'classic', theme: 'auto' }), ...(msg.world ? { world: msg.world } : {}), ...(msg.theme ? { theme: msg.theme } : {}) };
         this.setMeta({
           ...meta,
           ...(msg.warningLimit !== undefined ? { warningLimit: msg.warningLimit } : {}),
           ...(msg.world || msg.theme ? { look } : {}),
-          ...(msg.testMode !== undefined ? { testMode: msg.testMode } : {}),
         });
         return this.broadcast();
       }

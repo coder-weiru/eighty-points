@@ -209,7 +209,7 @@ function Scoreboard({ table, me }: { table: TableView; me: Seat }) {
   return (
     <View>
     <Text style={styles.tableCode} accessibilityLabel={tr(`Table code ${table.code}`)}>
-      {table.testMode && <Text style={styles.testBadge}>{tr('TEST')} </Text>}
+      {table.testMode && <Text style={styles.testBadge}>🧪 {tr('TEST TABLE')} · </Text>}
       {tr(`Table code ${table.code.slice(0, 3)} ${table.code.slice(3)}`)}
     </Text>
     <View style={styles.scoreboard}>

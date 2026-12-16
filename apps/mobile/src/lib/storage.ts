@@ -47,3 +47,14 @@ export async function saveTable(code: string, name: string): Promise<void> {
   const list = [{ code, name, lastSeen: Date.now() }, ...rest].slice(0, 10);
   await setItem(TABLES_KEY, JSON.stringify(list));
 }
+
+const AUTHOR_KEY = 'author_key';
+
+/** The author's key, saved once this phone has been unlocked for test tables. Empty when locked. */
+export async function authorKey(): Promise<string> {
+  return (await getItem(AUTHOR_KEY)) ?? '';
+}
+
+export async function setAuthorKey(key: string): Promise<void> {
+  await setItem(AUTHOR_KEY, key);
+}

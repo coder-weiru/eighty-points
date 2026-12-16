@@ -15,6 +15,16 @@ pnpm release                                               # builds the web app,
 
 The free Workers plan covers this: SQLite-backed Durable Objects are included.
 
+## Test tables (author only)
+
+To create test tables, where everyone sees every hand, set your own secret author key once:
+
+```sh
+pnpm --filter @eighty-points/server exec wrangler secret put AUTHOR_KEY   # type any long secret
+```
+
+Then on your phone, tap **Author** at the bottom of the home screen, enter the same key, and tap Unlock. A Test table switch appears above New table. Without the secret, nobody can create test tables.
+
 ## Later deploys
 
 Run `pnpm release` again. Tables in progress keep their state; players reconnect on their own.

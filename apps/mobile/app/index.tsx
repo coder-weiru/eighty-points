@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../src/components/Button';
 import { Card } from '../src/components/Card';
@@ -8,9 +8,9 @@ import { Felt } from '../src/components/Felt';
 import { Lights } from '../src/components/festive';
 import { autoTheme, phoneLook, setThemeChoice, setWorld, THEMES, useFestive, usePhoneThemeChoice, usePhoneWorld, useThemeId, WORLDS } from '../src/lib/theme';
 import { LANGS, setLang, tr, useLang } from '../src/lib/lang';
-import { createTable, deleteTable, normalizeCode, previewTable } from '../src/lib/api';
+import { checkAuthorKey, createTable, deleteTable, normalizeCode, previewTable } from '../src/lib/api';
 import { tablePath } from '../src/lib/config';
-import { deviceToken, forgetTable, savedTables, saveTable, type SavedTable } from '../src/lib/storage';
+import { authorKey, deviceToken, forgetTable, savedTables, saveTable, setAuthorKey, type SavedTable } from '../src/lib/storage';
 import { colors, radius } from '../src/theme';
 
 const HERO = ['SA-0', 'HK-0', 'BJK-0', 'D10-0', 'C5-0'];
@@ -28,6 +28,29 @@ export default function Home() {
   const themeId = useThemeId();
   const world = usePhoneWorld();
   const [picking, setPicking] = useState(false);
+  // The author's own phone can create test tables, where everyone sees every hand.
+  const [author, setAuthor] = useState('');
+  const [authorOpen, setAuthorOpen] = useState(false);
+  const [keyDraft, setKeyDraft] = useState('');
+  const [keyMsg, setKeyMsg] = useState<string | null>(null);
+  const [testTable, setTestTable] = useState(false);
+  useEffect(() => { void authorKey().then(setAuthor); }, []);
+  const unlock = async () => {
+    setKeyMsg(null);
+    try {
+      if (!(await checkAuthorKey(keyDraft.trim()))) return setKeyMsg('Wrong key.');
+      await setAuthorKey(keyDraft.trim());
+      setAuthor(keyDraft.trim());
+      setKeyDraft('');
+    } catch {
+      setKeyMsg('Could not reach the server. Check your connection and try again.');
+    }
+  };
+  const lock = async () => {
+    await setAuthorKey('');
+    setAuthor('');
+    setTestTable(false);
+  };
   const themeName = (id: string) => THEMES.find((t) => t.id === id)!.name;
   const themeLabel = choice === 'auto' ? tr(`Auto (${tr(themeName(themeId))})`) : tr(themeName(choice));
   const worldLabel = tr(WORLDS.find((w) => w.id === world)!.name);
@@ -73,7 +96,7 @@ export default function Home() {
     setError(null);
     try {
       const token = await deviceToken();
-      const t = await createTable(name.trim(), token, phoneLook());
+      const t = await createTable(name.trim(), token, phoneLook(), author && testTable ? author : undefined);
       await saveTable(t.code, name.trim());
       router.push(tablePath(t.code));
     } catch (e) {
@@ -138,6 +161,12 @@ export default function Home() {
             <Text style={styles.label}>{tr('Your name')}</Text>
             <TextInput style={styles.input} value={name} onChangeText={setName} placeholder={tr(`Your name (optional: ${{ classic: 'Bear, Fox', threekingdoms: 'Liu Bei, Guan Yu', squad: 'Captain, Sniper', watermargin: 'Song Jiang, Wu Song', redchamber: 'Baoyu, Daiyu', journeywest: 'Wukong, Bajie' }[world]}…)`)} placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
             <Text style={styles.hint}>{tr('Leave it empty to go by your figure\'s name. You can change it later in the lobby.')}</Text>
+            {!!author && (
+              <View style={styles.testRow}>
+                <Text style={styles.testText}>🧪 {tr('Test table (everyone sees every hand)')}</Text>
+                <Switch value={testTable} onValueChange={setTestTable} accessibilityLabel={tr('Test table (everyone sees every hand)')} />
+              </View>
+            )}
             <Button title={tr(busy ? 'Creating…' : 'New table')} onPress={newTable} disabled={busy} />
           </View>
 
@@ -181,6 +210,26 @@ export default function Home() {
               ))}
             </View>
           )}
+
+          <Pressable onPress={() => setAuthorOpen((o) => !o)} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.authorLink}>{tr('Author')}</Text>
+          </Pressable>
+          {authorOpen && (
+            <View style={styles.panel}>
+              {author ? (
+                <View style={styles.joinRow}>
+                  <Text style={[styles.hint, { flex: 1 }]}>{tr('Test tables unlocked on this phone.')}</Text>
+                  <Button title={tr('Lock')} kind="secondary" onPress={() => void lock()} />
+                </View>
+              ) : (
+                <View style={styles.joinRow}>
+                  <TextInput style={[styles.input, styles.codeInput]} value={keyDraft} onChangeText={setKeyDraft} placeholder={tr('Author key')} placeholderTextColor="#9aa" secureTextEntry autoCapitalize="none" />
+                  <Button title={tr('Unlock')} kind="secondary" onPress={() => void unlock()} />
+                </View>
+              )}
+              {keyMsg && <Text style={styles.error}>{tr(keyMsg)}</Text>}
+            </View>
+          )}
         </ScrollView>
       </SafeAreaView>
     </Felt>
@@ -188,6 +237,9 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  testRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 },
+  testText: { color: '#ffd84a', fontWeight: '800', fontSize: 13, flex: 1 },
+  authorLink: { color: 'rgba(255,255,255,0.35)', fontSize: 12, textAlign: 'center', paddingVertical: 8 },
   screen: { flex: 1 },
   content: { padding: 20, gap: 14, maxWidth: 480, width: '100%', alignSelf: 'center' },
   hero: { flexDirection: 'row', justifyContent: 'center', marginTop: 24, marginBottom: 8, height: 110 },

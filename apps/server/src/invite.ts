@@ -1,6 +1,6 @@
 /** The invite page at /t/CODE: what a friend sees after tapping the link. See docs/design/invites-identity.md. */
 
-export type Preview = { code: string; status: string; names: (string | null)[]; open: boolean };
+export type Preview = { code: string; status: string; names: (string | null)[]; open: boolean; testMode?: boolean };
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -36,6 +36,7 @@ export function invitePage(code: string, preview: Preview | null, appUrl = ''): 
 <h1>80 Points</h1>
 <div class="code">${esc(spaced(code))}</div>
 <p>${who} ${state}</p>
+${preview.testMode ? '<p><b>🧪 This is a test table:</b> everyone can see every hand.</p>' : ''}
 <a class="btn" href="/play/${esc(code)}">Play in the browser</a>
 ${app}`;
   }
