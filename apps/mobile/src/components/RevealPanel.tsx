@@ -1,6 +1,6 @@
 /**
  * Test tables only: every player's hand, the bottom and the buried cards, face up. Opened from the
- * "Show hands" button (everyone) or by tapping a figure (just that player). Cards overlap so only each
+ * "Show hands" button (everyone) or by tapping a figure (just that player, plus the bottom if they host). Cards overlap so only each
  * card's corner shows; the gap shrinks to fit the panel's width.
  */
 import type { CardId, Rank, Seat, Suit } from '@eighty-points/engine';
@@ -24,6 +24,8 @@ export function RevealPanel({ table, me, only, onClose }: { table: TableView; me
   const kingSuit = t?.kingSuit ?? null;
   if (!reveal) return null;
   const seats = only !== null ? [only] : ([0, 1, 2, 3] as Seat[]);
+  // A single player's peek also shows the bottom and the buried cards when that player is the host.
+  const withBottom = only === null || t?.hostSeat === only;
   const nameOf = (s: Seat) => (s === me ? tr('You') : table.seats[s]?.name ?? `Seat ${s + 1}`);
 
   return (
@@ -47,8 +49,8 @@ export function RevealPanel({ table, me, only, onClose }: { table: TableView; me
               kingSuit={kingSuit}
             />
           ))}
-          {only === null && reveal.bottom.length > 0 && <Row label={tr('Bottom')} cardIds={reveal.bottom} width={width} level={level} kingSuit={kingSuit} />}
-          {only === null && reveal.buried.length > 0 && <Row label={tr('Buried')} cardIds={reveal.buried} width={width} level={level} kingSuit={kingSuit} />}
+          {withBottom && reveal.bottom.length > 0 && <Row label={tr('Bottom')} cardIds={reveal.bottom} width={width} level={level} kingSuit={kingSuit} />}
+          {withBottom && reveal.buried.length > 0 && <Row label={tr('Buried')} cardIds={reveal.buried} width={width} level={level} kingSuit={kingSuit} />}
         </ScrollView>
       </View>
     </View>
