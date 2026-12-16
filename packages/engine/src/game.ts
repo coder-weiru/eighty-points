@@ -429,11 +429,6 @@ export function decide(state: GameState, action: Action): Decision {
       const seat = drawSeat(h.drawn, h.firstDrawSeat);
       const cardId = h.deck[h.drawn]!;
       emit({ type: 'CardDrawn', seat, cardId });
-      const c = card(cardId);
-      // First hand: the first player to draw a 2 hosts.
-      if (h.hostSeat === null && !h.redeal && c.kind === 'normal' && c.rank === 2) {
-        emit({ type: 'HostAssigned', seat, level: 2 });
-      }
       if (s.hand!.drawn === DRAWN_CARDS && s.hand!.declaration?.locked) finishDraw(s, emit);
       return result();
     }
@@ -456,7 +451,9 @@ export function decide(state: GameState, action: Action): Decision {
       if (cs.some((c) => c.kind !== 'normal' || c.rank !== level)) return err('NOT_LEVEL', 'Declare with a card of the current level.');
 
       if (!h.declaration) {
-        if (announcing) emit({ type: 'HostAssigned', seat: action.seat, level });
+        // First hand: the first to declare hosts and takes the bottom, even if a pair later overturns the suit.
+        // In a redeal nobody hosts yet, so the first to announce hosts at their own team's level.
+        if (h.hostSeat === null) emit({ type: 'HostAssigned', seat: action.seat, level });
         emit({ type: 'Declared', seat: action.seat, cardIds: ids });
         if (h.phase === 'finalCall' && ids.length === 2) finishDraw(s, emit);
         return result();
@@ -554,8 +551,13 @@ function finishLastCallIfDone(s: GameState, emit: (e: Event) => void): void {
 function finishDraw(s: GameState, emit: (e: Event) => void): void {
   let h = s.hand!;
   if (h.hostSeat === null) {
-    // No 2 was drawn in the first hand, or nobody announced in a redeal.
-    const seat = h.firstDrawSeat;
+    // Nobody declared in the first hand (or announced in a redeal): the first to draw a 2 hosts,
+    // or the first to draw if no 2 was drawn.
+    let seat = h.firstDrawSeat;
+    if (!h.redeal) {
+      const i = h.deck.slice(0, DRAWN_CARDS).findIndex((id) => { const c = card(id); return c.kind === 'normal' && c.rank === 2; });
+      if (i >= 0) seat = drawSeat(i, h.firstDrawSeat);
+    }
     emit({ type: 'HostAssigned', seat, level: h.level ?? s.teams[teamOf(seat)].level });
     h = { ...h, hostSeat: seat, level: h.level ?? s.teams[teamOf(seat)].level };
   }

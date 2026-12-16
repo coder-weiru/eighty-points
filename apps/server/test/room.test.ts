@@ -165,7 +165,7 @@ describe('Playing', () => {
     for (const other of [1, 2, 3] as const) {
       for (const id of h.hands[other]) if (!declared.has(id)) expect(view).not.toContain(`"${id}"`);
     }
-    for (const id of h.bottom) expect(h.hands[h.hostSeat!].includes(id) || !view.includes(`"${id}"`)).toBe(true);
+    for (const id of h.bottom) expect((h.hostSeat !== null && h.hands[h.hostSeat].includes(id)) || !view.includes(`"${id}"`)).toBe(true);
   });
 
   it('starts the next hand on request', async () => {

@@ -95,7 +95,7 @@ DRAWING --(all 100 drawn)--> BOTTOM --(bury)--> PLAYING --(25 tricks)--> SCORED
 
 - `HandStarted { seed, level, firstDrawSeat, hostSeat | null }` starts a hand. The deck order comes from `shuffle(seed)` (Fisher-Yates with a seeded generator, ADR 0011). Cards 0 to 99 are drawn; cards 100 to 107 are the bottom. In the first hand, `firstDrawSeat` is picked at random from the same seed, like a dice roll at the table. In later hands the host draws first.
 - `CardDrawn { seat, cardId }` is emitted by the server's timer, one at a time, seat order counter-clockwise from `firstDrawSeat`.
-- First hand only: the first seat to draw a 2 becomes host (`HostAssigned`).
+- First hand only: the first seat to declare becomes host (`HostAssigned`), and an overturn does not change that. If nobody declares, the first seat to draw a 2 hosts when the draw ends.
 - Declarations, allowed any time during the draw:
   - `Declare { seat, cardIds }` with one level card: legal if no declaration exists and the seat has not declared before.
   - With two identical level cards: legal if the current declaration is a single, and is not the seat's own. It overturns.
