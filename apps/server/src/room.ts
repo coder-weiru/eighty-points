@@ -19,6 +19,9 @@ export const BOT_DELAY_MS = 900;
 /** A bot host holds the bottom this long before burying, so everyone sees the bottom being taken. */
 export const BOT_BURY_DELAY_MS = 4000;
 const BOT_NAMES = ['Bolt', 'Gizmo', 'Sprocket', 'Widget'] as const;
+/** A creator may delete a table that has had no move or join for this long. */
+export const IDLE_DELETE_MS = 24 * 60 * 60 * 1000;
+
 export const RATE_LIMIT_PER_SECOND = 20;
 /** A finished, abandoned or never-started table is deleted this long after it ended (or was created). */
 export const RETENTION_MS = 365 * 24 * 60 * 60 * 1000;
@@ -33,6 +36,8 @@ export type RoomMeta = {
   look?: TableLook;
   /** When the game finished or was abandoned. */
   endedAt?: number;
+  /** The last move or join. Older tables go by createdAt. */
+  lastActiveAt?: number;
 };
 
 export type SeatRecord = { seat: Seat; name: string; tokenHash: string; joinedAt: number; figure?: Figure | null; bot?: boolean };
@@ -138,6 +143,26 @@ export class Room {
     };
   }
 
+  /**
+   * Whether this phone may delete the table: only its creator, and only once it is finished or abandoned, or has
+   * had no move or join for a day. A game still being played can't be deleted.
+   */
+  async canDelete(token: string): Promise<boolean> {
+    if (!this.meta || !token) return false;
+    const creator = this.seats.get(this.meta.creatorSeat);
+    if (!creator || creator.tokenHash !== (await this.host.sha256(token))) return false;
+    const m = this.meta;
+    if (m.status === 'over' || m.status === 'abandoned') return true;
+    return this.host.now() - (m.lastActiveAt ?? m.createdAt) >= IDLE_DELETE_MS;
+  }
+
+  /** Delete the table for its creator, if allowed (see canDelete). */
+  async deleteTable(token: string): Promise<boolean> {
+    if (!(await this.canDelete(token))) return false;
+    this.purge('Table deleted');
+    return true;
+  }
+
   /** Lobby preview for the invite page. */
   preview(): { code: string; status: TableStatus; names: (string | null)[]; open: boolean } | null {
     if (!this.meta) return null;
@@ -196,6 +221,8 @@ export class Room {
       record = { seat: free, name: msg.name ?? '', tokenHash, joinedAt: this.host.now(), figure: this.freeFigure() };
       this.seats.set(free, record);
       this.host.storage.putSeat(record);
+      this.meta = { ...this.meta!, lastActiveAt: this.host.now() };
+      this.host.storage.setMeta(this.meta);
     }
     // A newer socket for the same seat replaces the old one.
     for (const other of this.host.conns()) {
@@ -323,13 +350,14 @@ export class Room {
     if (events.length === 0) return;
     const before = this.game!;
     const after = events.reduce(apply, before);
-    const meta = after.phase === 'over' ? { ...this.meta!, status: 'over' as const, endedAt: this.host.now() } : null;
+    const now = this.host.now();
+    const meta = after.phase === 'over' ? { ...this.meta!, status: 'over' as const, endedAt: now, lastActiveAt: now } : { ...this.meta!, lastActiveAt: now };
     this.host.storage.transaction(() => {
       this.host.storage.appendEvents(events);
-      if (meta) this.host.storage.setMeta(meta);
+      this.host.storage.setMeta(meta);
     });
     this.game = after;
-    if (meta) this.meta = meta;
+    this.meta = meta;
     this.seq += events.length;
     this.broadcast(events[events.length - 1]);
   }
@@ -370,8 +398,8 @@ export class Room {
     return null;
   }
 
-  private purge(): void {
-    for (const c of this.host.conns()) c.close(CLOSE.UNAUTHORIZED, 'Table expired');
+  private purge(reason = 'Table expired'): void {
+    for (const c of this.host.conns()) c.close(CLOSE.UNAUTHORIZED, reason);
     this.host.deleteAll();
     this.meta = null;
     this.seats.clear();

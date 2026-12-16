@@ -92,6 +92,16 @@ export class TableRoom extends DurableObject<Env> {
   }
 
   /** RPC from the Worker. */
+  canDelete(token: string) {
+    return this.room.canDelete(token);
+  }
+
+  /** RPC from the Worker. */
+  deleteTable(token: string) {
+    return this.room.deleteTable(token);
+  }
+
+  /** RPC from the Worker. */
   preview() {
     return this.room.preview();
   }

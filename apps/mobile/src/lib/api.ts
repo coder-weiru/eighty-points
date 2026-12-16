@@ -12,13 +12,22 @@ export async function createTable(name: string, token: string, look?: TableLook)
   return (await r.json()) as { code: string; seat: 0 };
 }
 
-export type TablePreview = { code: string; status: string; names: (string | null)[]; open: boolean };
+export type TablePreview = { code: string; status: string; names: (string | null)[]; open: boolean; canDelete?: boolean };
 
-export async function previewTable(code: string): Promise<TablePreview | null> {
-  const r = await fetch(`${SERVER_URL}/api/tables/${encodeURIComponent(code)}`);
+/** A table's preview. With this phone's token it also says whether this phone may delete it. */
+export async function previewTable(code: string, token?: string): Promise<TablePreview | null> {
+  const r = await fetch(`${SERVER_URL}/api/tables/${encodeURIComponent(code)}`, token ? { headers: { authorization: `Bearer ${token}` } } : undefined);
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('Could not reach the server.');
   return (await r.json()) as TablePreview;
+}
+
+/** Delete a table this phone created, once it is finished or idle for a day. Throws with the server's reason. */
+export async function deleteTable(code: string, token: string): Promise<void> {
+  const r = await fetch(`${SERVER_URL}/api/tables/${encodeURIComponent(code)}`, { method: 'DELETE', headers: { authorization: `Bearer ${token}` } });
+  if (r.ok || r.status === 404) return;
+  const body = (await r.json().catch(() => null)) as { error?: string } | null;
+  throw new Error(body?.error ?? 'Could not delete this table.');
 }
 
 /** Codes are shown as "K7Q XRM"; accept any spacing or case. */
