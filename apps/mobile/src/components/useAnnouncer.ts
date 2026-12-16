@@ -27,7 +27,7 @@ export function useAnnouncer(table: TableView, muted: boolean) {
  * When the table has been waiting on one human player for 20 seconds, the player before them teases them out
  * loud, up to three times. Every phone at the table hears it; bots are never nudged.
  */
-export function useNudges(table: TableView, muted: boolean, theme: string) {
+export function useNudges(table: TableView, muted: boolean, world: string, festive: boolean) {
   const t = table.game?.table ?? null;
   const waitingOn =
     table.status !== 'playing' || !t ? null
@@ -37,8 +37,8 @@ export function useNudges(table: TableView, muted: boolean, theme: string) {
             : null;
   const seat = waitingOn !== null ? table.seats[waitingOn] : undefined;
   const key = waitingOn === null || !seat || seat.bot ? null : JSON.stringify([waitingOn, t!.phase, t!.cardCounts, t!.pendingOverturn?.seat ?? null]);
-  const settings = useRef({ muted, theme });
-  settings.current = { muted, theme };
+  const settings = useRef({ muted, world, festive });
+  settings.current = { muted, world, festive };
   useEffect(() => {
     if (key === null || waitingOn === null) return;
     const name = table.seats[waitingOn]?.name ?? 'friend';
@@ -54,7 +54,7 @@ export function useNudges(table: TableView, muted: boolean, theme: string) {
       if (waitingOn === table.you) buzz('nudge');
       if (settings.current.muted) return;
       Speech.stop();
-      Speech.speak(nudgeLine(name, start + count, settings.current.theme, speaker?.name ?? 'Your friend'), { ...VOICES[figure], volume: 1, language: 'en-US' });
+      Speech.speak(nudgeLine(name, start + count, settings.current.world, settings.current.festive, speaker?.name ?? 'Your friend'), { ...VOICES[figure], volume: 1, language: 'en-US' });
     }, NUDGE_AFTER_MS);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps

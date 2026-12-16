@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../src/components/Button';
 import { themedSeats } from '../../src/components/themedNames';
-import { useThemeId } from '../../src/lib/theme';
+import { useWorld } from '../../src/lib/theme';
 import { Felt } from '../../src/components/Felt';
 import { Game } from '../../src/components/Game';
 import { Lobby } from '../../src/components/Lobby';
@@ -31,7 +31,7 @@ export default function TableScreen() {
   }, [code]);
 
   const t = useTable(code, token, name);
-  const theme = useThemeId();
+  const theme = useWorld();
 
   if (!loaded) return <Centered><ActivityIndicator color={colors.white} /></Centered>;
 

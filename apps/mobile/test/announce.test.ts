@@ -27,12 +27,13 @@ describe('announcements', () => {
 });
 
 describe('nudges', () => {
-  it('teases the slow player by name, with Christmas lines in the Christmas look', async () => {
+  it('teases the slow player by name, with Christmas lines in the Christmas theme of any world', async () => {
     const { nudgeLine } = await import('../src/lib/announce');
     expect(nudgeLine('Wei', 0, 'classic')).toBe('Wake up, Wei! Are you still playing?');
-    expect(nudgeLine('Wei', 0, 'christmas')).toContain('Santa');
-    expect(nudgeLine('Wei', 0, 'threekingdoms', 'Zhang Fei')).toBe('Zhang Fei grows impatient! Play your card, Wei!');
-    const lines = new Set(Array.from({ length: 9 }, (_, i) => nudgeLine('Wei', i, 'christmas')));
+    expect(nudgeLine('Wei', 0, 'classic', true)).toContain('Santa');
+    expect(nudgeLine('Wei', 0, 'threekingdoms', true, 'Zhang Fei')).toContain('Santa');
+    expect(nudgeLine('Wei', 0, 'threekingdoms', false, 'Zhang Fei')).toBe('Zhang Fei grows impatient! Play your card, Wei!');
+    const lines = new Set(Array.from({ length: 9 }, (_, i) => nudgeLine('Wei', i, 'classic', true)));
     expect(lines.size).toBe(9);
     for (const l of lines) expect(l).toContain('Wei');
   });
