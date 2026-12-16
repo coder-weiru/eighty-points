@@ -72,9 +72,18 @@ export function Game({ table, me, isCreator, last, send }: Props) {
   const selectedPoints = pointsIn(selectedIds.map(parseCard));
   const paused = table.status === 'paused';
   const scored = game.phase === 'scored' || game.phase === 'over';
+  // One move per turn: a second tap or a swipe right after Play would reach the server after the
+  // turn has passed and come back as "It is not your turn". The lock lifts when a new view arrives.
+  const [sentFor, setSentFor] = useState<object | null>(null);
+  const waiting = sentFor === game;
+  const sendMove = (m: { t: 'play' | 'bury'; cardIds: CardId[] }) => {
+    if (waiting) return;
+    setSentFor(game);
+    send(m);
+  };
   const submit = () => {
-    if (controls.play && selectedIds.length > 0) send({ t: 'play', cardIds: selectedIds });
-    else if (controls.bury && selectedIds.length === 8) send({ t: 'bury', cardIds: selectedIds });
+    if (controls.play && selectedIds.length > 0) sendMove({ t: 'play', cardIds: selectedIds });
+    else if (controls.bury && selectedIds.length === 8) sendMove({ t: 'bury', cardIds: selectedIds });
   };
 
   return (
@@ -117,11 +126,11 @@ export function Game({ table, me, isCreator, last, send }: Props) {
           {controls.bury && (
             <Button
               title={`Bury ${selectedIds.length}/8${selectedPoints ? ` · ${selectedPoints} pts` : ''}`}
-              disabled={selectedIds.length !== 8}
-              onPress={() => send({ t: 'bury', cardIds: selectedIds })}
+              disabled={selectedIds.length !== 8 || waiting}
+              onPress={() => sendMove({ t: 'bury', cardIds: selectedIds })}
             />
           )}
-          {controls.play && <Button title="Play" disabled={selectedIds.length === 0} onPress={() => send({ t: 'play', cardIds: selectedIds })} />}
+          {controls.play && <Button title="Play" disabled={selectedIds.length === 0 || waiting} onPress={() => sendMove({ t: 'play', cardIds: selectedIds })} />}
           {controls.forgiveOrClaim && (
             <>
               <Button title="Forgive" kind="secondary" onPress={() => send({ t: 'forgive' })} />
