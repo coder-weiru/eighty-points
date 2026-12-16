@@ -9,6 +9,7 @@ import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
 import { themedSeats } from '../../src/components/themedNames';
 import { useWorld } from '../../src/lib/theme';
+import { tr, useLang } from '../../src/lib/lang';
 import { Felt } from '../../src/components/Felt';
 import { SuitIcon } from '../../src/components/art';
 import { fetchHistory, normalizeCode } from '../../src/lib/api';
@@ -19,6 +20,7 @@ import { deviceToken } from '../../src/lib/storage';
 import { colors, radius } from '../../src/theme';
 
 export default function HistoryScreen() {
+  const lang = useLang();
   const params = useLocalSearchParams<{ code: string }>();
   const code = normalizeCode(String(params.code ?? ''));
   const [history, setHistory] = useState<TableHistory | null>(null);
@@ -39,7 +41,7 @@ export default function HistoryScreen() {
   }, [code]);
 
   const theme = useWorld();
-  const shownHistory = useMemo(() => (history ? themedSeats(history, theme) : null), [history, theme]);
+  const shownHistory = useMemo(() => (history ? themedSeats(history, theme, lang) : null), [history, theme, lang]);
   const hands = useMemo(() => (history ? handsFrom(history.events) : []), [history]);
   const shown = hands.find((h) => h.number === open) ?? null;
 
@@ -49,17 +51,17 @@ export default function HistoryScreen() {
     <Felt>
       <SafeAreaView style={styles.screen}>
         <View style={styles.header}>
-          <Button small kind="ghost" title="‹ Back" onPress={shown ? () => setOpen(null) : back} />
-          <Text style={styles.title}>{shown ? `Hand ${shown.number}` : `History · ${code.slice(0, 3)} ${code.slice(3)}`}</Text>
-          {history && hands.length > 0 ? <Button small kind="secondary" title="Export" onPress={() => void exportHistory(history)} /> : <View style={{ width: 70 }} />}
+          <Button small kind="ghost" title={tr('‹ Back')} onPress={shown ? () => setOpen(null) : back} />
+          <Text style={styles.title}>{tr(shown ? `Hand ${shown.number}` : `History · ${code.slice(0, 3)} ${code.slice(3)}`)}</Text>
+          {history && hands.length > 0 ? <Button small kind="secondary" title={tr('Export')} onPress={() => void exportHistory(history)} /> : <View style={{ width: 70 }} />}
         </View>
         {state === 'loading' && <ActivityIndicator color={colors.white} style={{ marginTop: 40 }} />}
-        {state === 'missing' && <Text style={styles.note}>No history here. Only players seated at this table can see it.</Text>}
-        {state === 'error' && <Text style={styles.note}>Could not reach the server. Check your connection and try again.</Text>}
+        {state === 'missing' && <Text style={styles.note}>{tr('No history here. Only players seated at this table can see it.')}</Text>}
+        {state === 'error' && <Text style={styles.note}>{tr('Could not reach the server. Check your connection and try again.')}</Text>}
         {state === 'ready' && shownHistory && (
           shown ? <Replay history={shownHistory} hand={shown} key={shown.number} /> : (
             <ScrollView contentContainerStyle={styles.list}>
-              {hands.length === 0 && <Text style={styles.note}>No hands finished yet. Each hand shows up here once it is scored.</Text>}
+              {hands.length === 0 && <Text style={styles.note}>{tr('No hands finished yet. Each hand shows up here once it is scored.')}</Text>}
               {hands.map((h) => <HandRow key={h.number} history={shownHistory} hand={h} onPress={() => setOpen(h.number)} />)}
             </ScrollView>
           )
@@ -83,19 +85,19 @@ function HandRow({ history, hand, onPress }: { history: TableHistory; hand: Hand
       ? `${side(r.hostTeam)} kept the host${r.steps ? `, up ${r.steps}` : ''}`
       : `${nonHost} took the host${r.steps ? `, up ${r.steps}` : ''}`;
   return (
-    <Pressable style={styles.row} onPress={onPress} accessibilityRole="button" accessibilityLabel={`Replay hand ${hand.number}`}>
+    <Pressable style={styles.row} onPress={onPress} accessibilityRole="button" accessibilityLabel={tr(`Replay hand ${hand.number}`)}>
       <View style={styles.rowTop}>
-        <Text style={styles.rowTitle}>Hand {hand.number}</Text>
+        <Text style={styles.rowTitle}>{tr(`Hand ${hand.number}`)}</Text>
         <View style={styles.king}>
           <Text style={styles.kingText}>{hand.level ? rankLabel(hand.level) : '?'}</Text>
           {hand.kingSuit ? <SuitIcon suit={hand.kingSuit} size={15} /> : <Text style={styles.kingText}>–</Text>}
         </View>
       </View>
       <Text style={styles.rowLine}>
-        Host {nameOf(history, r.hostSeat)} ({side(r.hostTeam).toLowerCase()}){hand.call ? `, called by ${nameOf(history, hand.call.seat)}` : ''}. {nonHost === 'Us' ? 'We' : 'They'} took {r.opponentsPoints} points.
+        {tr(`Host ${nameOf(history, r.hostSeat)} (${side(r.hostTeam).toLowerCase()})${hand.call ? `, called by ${nameOf(history, hand.call.seat)}` : ''}.`)} {tr(`${nonHost === 'Us' ? 'We' : 'They'} took ${r.opponentsPoints} points.`)}
       </Text>
       <Text style={[styles.rowLine, { color: good ? '#9be3b9' : '#ffc1b8', fontWeight: '800' }]}>
-        {outcome}{'  '}· Us {rankLabel(r.levels[us]!)}, Them {rankLabel(r.levels[1 - us]!)}  ›
+        {tr(outcome)}{'  '}· {tr('Us')} {rankLabel(r.levels[us]!)}, {tr('Them')} {rankLabel(r.levels[1 - us]!)}  ›
       </Text>
     </Pressable>
   );
@@ -132,18 +134,18 @@ function Replay({ history, hand }: { history: TableHistory; hand: HandSummary })
         ) : step === 0 ? (
           <View style={styles.center}>
             <Text style={styles.caption}>
-              {hand.call ? `${nameOf(history, hand.call.seat)} called the King suit` : 'Nobody called: the bottom set the King suit'}
+              {tr(hand.call ? `${nameOf(history, hand.call.seat)} called the King suit` : 'Nobody called: the bottom set the King suit')}
             </Text>
             {hand.call && (
               <View style={styles.cards}>
                 {hand.call.cardIds.map((id) => <Card key={id} id={id} level={level} kingSuit={kingSuit} scale={0.7} />)}
               </View>
             )}
-            <Text style={styles.caption}>Host: {nameOf(history, hand.result.hostSeat)}</Text>
+            <Text style={styles.caption}>{tr(`Host: ${nameOf(history, hand.result.hostSeat)}`)}</Text>
           </View>
         ) : (
           <View style={styles.center}>
-            <Text style={styles.caption}>The bottom ({hand.result.bottomPoints} points{hand.result.multiplier > 0 ? `, × ${hand.result.multiplier} to the other side` : ''})</Text>
+            <Text style={styles.caption}>{tr(`The bottom (${hand.result.bottomPoints} points${hand.result.multiplier > 0 ? `, × ${hand.result.multiplier} to the other side` : ''})`)}</Text>
             <View style={styles.cards}>
               {hand.result.buried.map((id, i) => (
                 <View key={id} style={{ marginLeft: i === 0 ? 0 : -22 }}>
@@ -151,21 +153,21 @@ function Replay({ history, hand }: { history: TableHistory; hand: HandSummary })
                 </View>
               ))}
             </View>
-            <Text style={styles.caption}>{hand.result.hostTeam === me % 2 ? 'They' : 'We'} finished with {hand.result.opponentsPoints} points.</Text>
+            <Text style={styles.caption}>{tr(`${hand.result.hostTeam === me % 2 ? 'They' : 'We'} finished with ${hand.result.opponentsPoints} points.`)}</Text>
           </View>
         )}
       </View>
 
       <Text style={styles.stepLine}>
-        {trick
+        {tr(trick
           ? `Trick ${step} of ${total} · ${trick.points ? `${trick.points} points to ${trick.winner % 2 === me % 2 ? 'us' : 'them'}` : 'no points'} · ${hostTeam === me % 2 ? 'they have' : 'we have'} ${runningPoints(hand, step)}`
-          : step === 0 ? 'The call' : 'The bottom'}
+          : step === 0 ? 'The call' : 'The bottom')}
       </Text>
       <View style={styles.controls}>
-        <Button small kind="secondary" title="« First" disabled={step === 0} onPress={() => setStep(0)} />
-        <Button small kind="secondary" title="‹ Prev" disabled={step === 0} onPress={() => setStep((s) => Math.max(0, s - 1))} />
-        <Button small title="Next ›" disabled={step === total + 1} onPress={() => setStep((s) => Math.min(total + 1, s + 1))} />
-        <Button small kind="secondary" title="Last »" disabled={step === total + 1} onPress={() => setStep(total + 1)} />
+        <Button small kind="secondary" title={tr('« First')} disabled={step === 0} onPress={() => setStep(0)} />
+        <Button small kind="secondary" title={tr('‹ Prev')} disabled={step === 0} onPress={() => setStep((s) => Math.max(0, s - 1))} />
+        <Button small title={tr('Next ›')} disabled={step === total + 1} onPress={() => setStep((s) => Math.min(total + 1, s + 1))} />
+        <Button small kind="secondary" title={tr('Last »')} disabled={step === total + 1} onPress={() => setStep(total + 1)} />
       </View>
     </View>
   );

@@ -6,6 +6,7 @@ import { colors, nativeDriver } from '../theme';
 import { CrownIcon } from './art';
 import { SantaHat, Scarf } from './festive';
 import { useFestive, useWorld } from '../lib/theme';
+import { tr } from '../lib/lang';
 import { HeroBody, HeroHead, heroFor } from './heroes';
 import { FigureBody, FigureHead } from './figures';
 
@@ -39,7 +40,7 @@ export function Avatar({ name, label, figure, seat = 0, team, host, active, away
         )}
       </View>
       <Text style={[styles.name, { color: ring }]} numberOfLines={1}>{label ?? name}</Text>
-      {away && <Text style={styles.awayText}>away</Text>}
+      {away && <Text style={styles.awayText}>{tr('away')}</Text>}
     </View>
   );
 }
