@@ -1,5 +1,6 @@
 /** The Worker: HTTP routes in front of one TableRoom per table. See docs/design/server.md. */
 import { TableRoom, type Env } from './table-room.js';
+import { isAuthor } from './author.js';
 import { CODE_PATTERN, newCode } from './codes.js';
 import { invitePage } from './invite.js';
 import { THEME_CHOICES, WORLD_IDS } from '@eighty-points/protocol';
@@ -32,12 +33,18 @@ export default {
       });
     }
 
+    // POST /api/author  { key }: 204 if it is the author's key, so the app can unlock test tables.
+    if (parts[0] === 'api' && parts[1] === 'author' && parts.length === 2 && request.method === 'POST') {
+      const body = (await request.json().catch(() => null)) as { key?: unknown } | null;
+      return (await isAuthor(env, body?.key)) ? new Response(null, { status: 204, headers: CORS }) : json({ error: 'Wrong key' }, 403);
+    }
+
     if (parts[0] !== 'api' || parts[1] !== 'tables') return json({ error: 'Not found' }, 404);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 
-    // POST /api/tables  { name, token, look? }
+    // POST /api/tables  { name, token, look?, testMode?, authorKey? }
     if (parts.length === 2 && request.method === 'POST') {
-      const body = (await request.json().catch(() => null)) as { name?: unknown; token?: unknown; look?: { world?: unknown; theme?: unknown } } | null;
+      const body = (await request.json().catch(() => null)) as { name?: unknown; token?: unknown; look?: { world?: unknown; theme?: unknown }; testMode?: unknown; authorKey?: unknown } | null;
       const name = typeof body?.name === 'string' ? body.name.trim() : '';
       const token = typeof body?.token === 'string' ? body.token : '';
       const world = WORLD_IDS.find((w) => w === body?.look?.world);
@@ -45,9 +52,11 @@ export default {
       const look = world && theme ? { world, theme } : undefined;
       // The name may be empty: the player is then called by their figure's name.
       if (name.length > 24 || token.length < 16 || token.length > 128) return json({ error: 'Token required' }, 400);
+      const testMode = body?.testMode === true;
+      if (testMode && !(await isAuthor(env, body?.authorKey))) return json({ error: 'Only the author can create test tables' }, 403);
       for (let attempt = 0; attempt < 5; attempt++) {
         const code = newCode();
-        if (await env.TABLES.get(env.TABLES.idFromName(code)).init(code, name, token, look)) return json({ code, seat: 0 }, 201);
+        if (await env.TABLES.get(env.TABLES.idFromName(code)).init(code, name, token, look, testMode)) return json({ code, seat: 0 }, 201);
       }
       return json({ error: 'Try again' }, 503);
     }
@@ -88,3 +97,4 @@ export default {
     return json({ error: 'Not found' }, 404);
   },
 } satisfies ExportedHandler<Env>;
+

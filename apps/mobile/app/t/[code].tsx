@@ -9,7 +9,7 @@ import { tr, useLang } from '../../src/lib/lang';
 import { Felt } from '../../src/components/Felt';
 import { Game } from '../../src/components/Game';
 import { Lobby } from '../../src/components/Lobby';
-import { normalizeCode } from '../../src/lib/api';
+import { normalizeCode, previewTable } from '../../src/lib/api';
 import { deviceToken, savedTables, saveTable } from '../../src/lib/storage';
 import { useTable } from '../../src/lib/useTable';
 import { colors, radius } from '../../src/theme';
@@ -22,6 +22,7 @@ export default function TableScreen() {
   const [name, setName] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [isTest, setIsTest] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -29,6 +30,8 @@ export default function TableScreen() {
       const saved = (await savedTables()).find((t) => t.code === code);
       if (saved) setName(saved.name); // '' = go by my figure's name
       setLoaded(true);
+      // Warn before joining a test table, where every hand is shown to everyone.
+      if (!saved) void previewTable(code).then((p) => setIsTest(!!p?.testMode)).catch(() => {});
     })();
   }, [code]);
 
@@ -43,7 +46,8 @@ export default function TableScreen() {
     return (
       <Centered>
         <View style={styles.panel}>
-          <Text style={styles.heading}>Join table {code.slice(0, 3)} {code.slice(3)}</Text>
+          <Text style={styles.heading}>{tr(`Join table ${code.slice(0, 3)} ${code.slice(3)}`)}</Text>
+          {isTest && <Text style={styles.testNote}>🧪 {tr('Test table: everyone can see every hand.')}</Text>}
           <TextInput style={styles.input} value={draft} onChangeText={setDraft} placeholder={tr('Your name (optional: Bear, Fox…)')} maxLength={24} autoFocus />
           <Button
             title={tr('Join')}
@@ -109,6 +113,7 @@ function Centered({ children }: { children: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  testNote: { color: '#ffd84a', fontWeight: '800', fontSize: 14, marginBottom: 10 },
   screen: { flex: 1 },
   centered: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
   panel: { backgroundColor: colors.feltDark, borderRadius: radius, padding: 16, gap: 12, width: '100%', maxWidth: 420 },

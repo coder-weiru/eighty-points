@@ -359,11 +359,8 @@ describe('Table look', () => {
 });
 
 describe('Test mode', () => {
-  it('shows every hand to every player only at a test table', async () => {
-    const { host, room, conns } = await fullTable();
-    await send(room, conns[1]!, { t: 'config', testMode: true });
-    expect(conns[1]!.last('error')).toBeTruthy(); // creator only
-    await send(room, conns[0]!, { t: 'config', testMode: true });
+  it('shows every hand to every player at a table the author created as a test table', async () => {
+    const { host, room, conns } = await fullTable(true);
     expect(conns[2]!.last('view')!.table.testMode).toBe(true);
     await send(room, conns[0]!, { t: 'start' });
     runDraw(host, room);

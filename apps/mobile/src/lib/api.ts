@@ -2,17 +2,18 @@ import type { TableLook } from '@eighty-points/protocol';
 import type { TableHistory } from '@eighty-points/protocol';
 import { SERVER_URL } from './config';
 
-export async function createTable(name: string, token: string, look?: TableLook): Promise<{ code: string; seat: 0 }> {
+export async function createTable(name: string, token: string, look?: TableLook, testKey?: string): Promise<{ code: string; seat: 0 }> {
   const r = await fetch(`${SERVER_URL}/api/tables`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name, token, ...(look ? { look } : {}) }),
+    body: JSON.stringify({ name, token, ...(look ? { look } : {}), ...(testKey ? { testMode: true, authorKey: testKey } : {}) }),
   });
+  if (r.status === 403) throw new Error('Only the author can create test tables. Check the author key.');
   if (!r.ok) throw new Error('Could not create a table. Check your connection and try again.');
   return (await r.json()) as { code: string; seat: 0 };
 }
 
-export type TablePreview = { code: string; status: string; names: (string | null)[]; open: boolean; canDelete?: boolean };
+export type TablePreview = { code: string; status: string; names: (string | null)[]; open: boolean; canDelete?: boolean; testMode?: boolean };
 
 /** A table's preview. With this phone's token it also says whether this phone may delete it. */
 export async function previewTable(code: string, token?: string): Promise<TablePreview | null> {
@@ -41,4 +42,10 @@ export async function fetchHistory(code: string, token: string): Promise<TableHi
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('Could not reach the server.');
   return (await r.json()) as TableHistory;
+}
+
+/** Whether a key is the author's, which unlocks test tables on this phone. */
+export async function checkAuthorKey(key: string): Promise<boolean> {
+  const r = await fetch(`${SERVER_URL}/api/author`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key }) });
+  return r.status === 204;
 }

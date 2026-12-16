@@ -8,6 +8,8 @@ export interface Env {
   TABLES: DurableObjectNamespace<TableRoom>;
   /** Expo Go link to the published app, for the invite page's "Open in the app" button. Empty hides it. */
   APP_URL?: string;
+  /** The author's secret (set with `wrangler secret put AUTHOR_KEY`). Only it can create test tables. Empty: nobody can. */
+  AUTHOR_KEY?: string;
 }
 
 type Attachment = { seat: Seat | null };
@@ -82,8 +84,8 @@ export class TableRoom extends DurableObject<Env> {
   }
 
   /** RPC from the Worker. */
-  init(code: string, creatorName: string, token: string, look?: TableLook): Promise<boolean> {
-    return this.room.init(code, creatorName, token, look);
+  init(code: string, creatorName: string, token: string, look?: TableLook, testMode?: boolean): Promise<boolean> {
+    return this.room.init(code, creatorName, token, look, testMode);
   }
 
   /** RPC from the Worker. */

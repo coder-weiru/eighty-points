@@ -60,6 +60,12 @@ export function Lobby({ table, me, isCreator, send }: Props) {
 
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
+      {table.testMode && (
+        <View style={styles.testBanner} accessibilityRole="alert">
+          <Text style={styles.testBannerTitle}>🧪 {tr('Test table')}</Text>
+          <Text style={styles.testBannerText}>{tr('Everyone at this table can see every hand, the bottom and the buried cards. It is for testing the game.')}</Text>
+        </View>
+      )}
       <View style={styles.square}>
         <View style={[styles.tableTop, { left: '50%', marginLeft: -TABLE / 2 }]}>
           <View style={StyleSheet.absoluteFill}>
@@ -211,25 +217,6 @@ export function Lobby({ table, me, isCreator, send }: Props) {
             ))}
           </View>
           <Text style={styles.settingsHint}>{tr('How many failed throws a team may make in one hand. A team that goes over it loses the hand, unless the other team forgives it. Applies to every hand at this table.')}</Text>
-          <View style={styles.row}>
-            <Text style={styles.option}>{tr('Test mode')}</Text>
-            {([false, true] as const).map((on) => {
-              const sel = !!table.testMode === on;
-              return (
-                <Pressable
-                  key={String(on)}
-                  disabled={!isCreator}
-                  onPress={() => send({ t: 'config', testMode: on })}
-                  style={[styles.chip, sel && styles.chipOn, !isCreator && !sel && styles.chipOff]}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: sel, disabled: !isCreator }}
-                >
-                  <Text style={[styles.chipText, sel && styles.chipTextOn]}>{tr(on ? 'On' : 'Off')}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          <Text style={styles.settingsHint}>{tr('Everyone sees every hand, the bottom and the buried cards. For checking the rules and the bots, or recreating a reported problem.')}</Text>
           {!isCreator && <Text style={styles.settingsHint}>{tr('Only the table creator can change these.')}</Text>}
         </View>
       )}
@@ -253,6 +240,9 @@ export function Lobby({ table, me, isCreator, send }: Props) {
 }
 
 const styles = StyleSheet.create({
+  testBanner: { alignSelf: 'stretch', backgroundColor: 'rgba(255,216,74,0.16)', borderColor: '#ffd84a', borderWidth: 1, borderRadius: 12, padding: 10, marginBottom: 10 },
+  testBannerTitle: { color: '#ffd84a', fontWeight: '900', fontSize: 15 },
+  testBannerText: { color: colors.white, fontSize: 13, marginTop: 2 },
   wrap: { flexGrow: 1, padding: 20, gap: 14, maxWidth: 480, width: '100%', alignSelf: 'center', justifyContent: 'center' },
   square: { height: 430, position: 'relative' },
   tableTop: { position: 'absolute', top: 117, width: TABLE, height: TABLE, alignItems: 'center', justifyContent: 'center', gap: 2 },
