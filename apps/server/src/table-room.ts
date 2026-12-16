@@ -1,7 +1,7 @@
 /** The Durable Object for one table: adapts SQLite storage, hibernating WebSockets and alarms to Room. */
 import { DurableObject } from 'cloudflare:workers';
 import type { Event, Seat } from '@eighty-points/engine';
-import type { Figure } from '@eighty-points/protocol';
+import type { Figure, TableLook } from '@eighty-points/protocol';
 import { Room, type Conn, type RoomMeta, type RoomStorage, type SeatRecord } from './room.js';
 
 export interface Env {
@@ -82,8 +82,8 @@ export class TableRoom extends DurableObject<Env> {
   }
 
   /** RPC from the Worker. */
-  init(code: string, creatorName: string, token: string): Promise<boolean> {
-    return this.room.init(code, creatorName, token);
+  init(code: string, creatorName: string, token: string, look?: TableLook): Promise<boolean> {
+    return this.room.init(code, creatorName, token, look);
   }
 
   /** RPC from the Worker. */

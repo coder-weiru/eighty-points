@@ -1,11 +1,12 @@
+import type { TableLook } from '@eighty-points/protocol';
 import type { TableHistory } from '@eighty-points/protocol';
 import { SERVER_URL } from './config';
 
-export async function createTable(name: string, token: string): Promise<{ code: string; seat: 0 }> {
+export async function createTable(name: string, token: string, look?: TableLook): Promise<{ code: string; seat: 0 }> {
   const r = await fetch(`${SERVER_URL}/api/tables`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name, token }),
+    body: JSON.stringify({ name, token, ...(look ? { look } : {}) }),
   });
   if (!r.ok) throw new Error('Could not create a table. Check your connection and try again.');
   return (await r.json()) as { code: string; seat: 0 };

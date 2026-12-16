@@ -10,7 +10,7 @@ import { isPartner, positionOf } from '../lib/seats';
 import { colors, radius } from '../theme';
 import { Avatar, FigureView } from './Avatar';
 import { figureLabel } from './themedNames';
-import { useWorld } from '../lib/theme';
+import { autoTheme, THEMES, useThemeChoice, useWorld, WORLDS } from '../lib/theme';
 import { LANGS, setLang, tr, useLang } from '../lib/lang';
 import { TableTop } from './TableTop';
 
@@ -51,6 +51,8 @@ export function Lobby({ table, me, isCreator, send }: Props) {
   };
   const mine = table.seats[me]?.figure ?? null;
   const theme = useWorld();
+  const world = theme;
+  const themeChoice = useThemeChoice();
   const figureName = mine ? figureLabel(mine, theme, lang) : tr('your figure');
   const takenBy = new Map(table.seats.filter((s) => s.seat !== me && s.figure).map((s) => [s.figure!, s.name ?? '']));
 
@@ -163,6 +165,37 @@ export function Lobby({ table, me, isCreator, send }: Props) {
           </View>
           <Text style={styles.settingsTitle}>{tr('Game settings')}</Text>
           <View style={styles.row}>
+            <Text style={styles.option}>{tr('World')}</Text>
+            {WORLDS.map((w) => (
+              <Pressable
+                key={w.id}
+                disabled={!isCreator}
+                onPress={() => send({ t: 'config', world: w.id })}
+                style={[styles.langChip, world === w.id && styles.chipOn, !isCreator && world !== w.id && styles.chipOff]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: world === w.id, disabled: !isCreator }}
+              >
+                <Text style={[styles.chipText, world === w.id && styles.chipTextOn]}>{w.emoji} {tr(w.name)}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.option}>{tr('Theme')}</Text>
+            {[{ id: 'auto' as const, name: tr(`Auto (${tr(THEMES.find((x) => x.id === autoTheme(new Date()))!.name)})`), emoji: '✨' }, ...THEMES.map((x) => ({ ...x, name: tr(x.name) }))].map((x) => (
+              <Pressable
+                key={x.id}
+                disabled={!isCreator}
+                onPress={() => send({ t: 'config', theme: x.id })}
+                style={[styles.langChip, themeChoice === x.id && styles.chipOn, !isCreator && themeChoice !== x.id && styles.chipOff]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: themeChoice === x.id, disabled: !isCreator }}
+              >
+                <Text style={[styles.chipText, themeChoice === x.id && styles.chipTextOn]}>{x.emoji} {x.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={styles.settingsHint}>{tr('Everyone at this table sees the same world and theme, so names match on every phone. Language is your own.')}</Text>
+          <View style={styles.row}>
             <Text style={styles.option}>{tr('Warnings per hand')}</Text>
             {([0, 1, 2] as const).map((n) => (
               <Pressable
@@ -178,7 +211,7 @@ export function Lobby({ table, me, isCreator, send }: Props) {
             ))}
           </View>
           <Text style={styles.settingsHint}>{tr('How many failed throws a team may make in one hand. A team that goes over it loses the hand, unless the other team forgives it. Applies to every hand at this table.')}</Text>
-          {!isCreator && <Text style={styles.settingsHint}>{tr('Only the table creator can change this.')}</Text>}
+          {!isCreator && <Text style={styles.settingsHint}>{tr('Only the table creator can change these.')}</Text>}
         </View>
       )}
 
