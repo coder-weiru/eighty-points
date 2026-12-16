@@ -69,6 +69,31 @@ describe('Declaring the King suit (SPEC: Declaring the King suit)', () => {
     expect(refused(s, { type: 'declare', seat: 2, cardIds: ids('S2', "S2'") })).toBe('LOCKED');
   });
 
+  it('does not ask a player who already declared to pass the last call', () => {
+    let s = act(initialGame(), { type: 'startHand', seed: SEED }).state;
+    // Draw until someone holds a 2, then let them declare it.
+    let declarer = -1;
+    while (s.hand!.drawn < 100) {
+      s = act(s, { type: 'drawNext' }).state;
+      if (declarer < 0) {
+        const seat = s.hand!.hands.findIndex((h) => h.some((id) => { const c = parseCard(id); return c.kind === 'normal' && c.rank === 2; }));
+        if (seat >= 0) {
+          const id = s.hand!.hands[seat]!.find((x) => { const c = parseCard(x); return c.kind === 'normal' && c.rank === 2; })!;
+          s = act(s, { type: 'declare', seat: seat as 0 | 1 | 2 | 3, cardIds: [id] }).state;
+          declarer = seat;
+        }
+      }
+      if (s.hand!.pendingOverturn) break;
+    }
+    expect(s.hand!.phase).toBe('finalCall');
+    expect(s.hand!.finalCallPassed).toEqual([declarer]);
+    expect(refused(s, { type: 'pass', seat: declarer as 0 | 1 | 2 | 3 })).toBe('ALREADY_PASSED');
+    for (const seat of [0, 1, 2, 3].filter((x) => x !== declarer)) s = act(s, { type: 'pass', seat: seat as 0 | 1 | 2 | 3 }).state;
+    expect(s.hand!.phase).toBe('bottom');
+    expect(s.hand!.hostSeat).toBe(declarer);
+    expect(s.hand!.hands[declarer]).toHaveLength(33);
+  });
+
   it('keeps the first declarer as host of the first hand when a pair overturns the suit', () => {
     let s = withHands([['H2'], ['D2', "D2'"], [], []]);
     s = act(s, { type: 'declare', seat: 0, cardIds: ids('H2') }).state;

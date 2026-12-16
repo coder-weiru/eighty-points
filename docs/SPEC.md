@@ -59,7 +59,7 @@ Each hand, the host team defends and the opposing team tries to capture 80 of th
 - **An overturn takes effect at once.** The pair is shown on the table and becomes the call; nobody else is asked. Only the first overturn counts, because a pair is final. An overturn changes only the King suit: the overturning player does not become host.
 - **Strengthening:** the one exception is when the original declarer holds a second identical level card at that moment. Then the draw pauses and asks only them: show it, and their call becomes a pair and stands; pass, and the overturn stands. A card drawn later doesn't count.
 - **Alerts:** when a player draws a level card, or holds a pair that could overturn, the app boxes those cards in gold, raises them in the hand, buzzes the phone and lights the Declare button. Each call is announced aloud in the voice of the caller's figure.
-- **Last call:** after the final card is drawn, the app asks every player once whether they want to declare or overturn. Each player gets one turn only: a declaration or overturn there does not give players who already passed another chance.
+- **Last call:** after the final card is drawn, the app asks every player once whether they want to declare or overturn. Each player gets one turn only: a declaration or overturn there does not give players who already passed another chance. A player who already declared during the draw isn't asked again, since they can't declare a second time.
 - A player who has already declared loses the right to declare again (strengthening aside).
 - Jokers cannot be used to declare.
 - Once the draw ends, the host and King suit are fixed for the rest of the hand.
