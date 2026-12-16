@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../src/components/Button';
 import { themedSeats } from '../../src/components/themedNames';
 import { useWorld } from '../../src/lib/theme';
+import { tr, useLang } from '../../src/lib/lang';
 import { Felt } from '../../src/components/Felt';
 import { Game } from '../../src/components/Game';
 import { Lobby } from '../../src/components/Lobby';
@@ -14,6 +15,7 @@ import { useTable } from '../../src/lib/useTable';
 import { colors, radius } from '../../src/theme';
 
 export default function TableScreen() {
+  const lang = useLang();
   const params = useLocalSearchParams<{ code: string }>();
   const code = normalizeCode(String(params.code ?? ''));
   const [token, setToken] = useState<string | null>(null);
@@ -40,9 +42,9 @@ export default function TableScreen() {
       <Centered>
         <View style={styles.panel}>
           <Text style={styles.heading}>Join table {code.slice(0, 3)} {code.slice(3)}</Text>
-          <TextInput style={styles.input} value={draft} onChangeText={setDraft} placeholder="Your name (optional: Bear, Fox…)" maxLength={24} autoFocus />
+          <TextInput style={styles.input} value={draft} onChangeText={setDraft} placeholder={tr('Your name (optional: Bear, Fox…)')} maxLength={24} autoFocus />
           <Button
-            title="Join"
+            title={tr('Join')}
             onPress={() => {
               const n = draft.trim();
               void saveTable(code, n).then(() => setName(n));
@@ -56,8 +58,8 @@ export default function TableScreen() {
   if (t.status === 'stopped' && !t.table) {
     return (
       <Centered>
-        <Text style={styles.message}>{t.error ?? t.stopReason ?? 'Could not join this table.'}</Text>
-        <Button title="Home" kind="secondary" onPress={() => router.replace('/')} />
+        <Text style={styles.message}>{tr(t.error ?? t.stopReason ?? 'Could not join this table.')}</Text>
+        <Button title={tr('Home')} kind="secondary" onPress={() => router.replace('/')} />
       </Centered>
     );
   }
@@ -66,7 +68,7 @@ export default function TableScreen() {
     return (
       <Centered>
         <ActivityIndicator color={colors.white} />
-        <Text style={styles.message}>{t.error ?? 'Connecting…'}</Text>
+        <Text style={styles.message}>{tr(t.error ?? 'Connecting…')}</Text>
       </Centered>
     );
   }
@@ -76,17 +78,17 @@ export default function TableScreen() {
     <SafeAreaView style={styles.screen}>
       {t.status !== 'open' && (
         <View style={styles.banner}>
-          <Text style={styles.bannerText}>{t.status === 'stopped' ? t.stopReason ?? 'Disconnected' : 'Reconnecting…'}</Text>
+          <Text style={styles.bannerText}>{tr(t.status === 'stopped' ? t.stopReason ?? 'Disconnected' : 'Reconnecting…')}</Text>
         </View>
       )}
       {t.table.status === 'lobby' ? (
-        <Lobby table={themedSeats(t.table, theme)} me={t.seat} isCreator={t.isCreator} send={t.send} />
+        <Lobby table={themedSeats(t.table, theme, lang)} me={t.seat} isCreator={t.isCreator} send={t.send} />
       ) : (
-        <Game table={themedSeats(t.table, theme)} me={t.seat} isCreator={t.isCreator} last={t.last} send={t.send} />
+        <Game table={themedSeats(t.table, theme, lang)} me={t.seat} isCreator={t.isCreator} last={t.last} send={t.send} />
       )}
       {t.error && (
         <View style={styles.toast}>
-          <Text style={styles.toastText} onPress={t.clearError}>{t.error}</Text>
+          <Text style={styles.toastText} onPress={t.clearError}>{tr(t.error)}</Text>
         </View>
       )}
     </SafeAreaView>

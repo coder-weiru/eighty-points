@@ -7,6 +7,7 @@ import { Card } from '../src/components/Card';
 import { Felt } from '../src/components/Felt';
 import { Lights } from '../src/components/festive';
 import { autoTheme, setThemeChoice, setWorld, THEMES, useFestive, useThemeChoice, useThemeId, useWorld, WORLDS } from '../src/lib/theme';
+import { LANGS, setLang, tr, useLang } from '../src/lib/lang';
 import { createTable, normalizeCode } from '../src/lib/api';
 import { tablePath } from '../src/lib/config';
 import { deviceToken, savedTables, saveTable, type SavedTable } from '../src/lib/storage';
@@ -15,6 +16,7 @@ import { colors, radius } from '../src/theme';
 const HERO = ['SA-0', 'HK-0', 'BJK-0', 'D10-0', 'C5-0'];
 
 export default function Home() {
+  const lang = useLang();
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,8 +28,8 @@ export default function Home() {
   const world = useWorld();
   const [picking, setPicking] = useState(false);
   const themeName = (id: string) => THEMES.find((t) => t.id === id)!.name;
-  const themeLabel = choice === 'auto' ? `Auto (${themeName(themeId)})` : themeName(choice);
-  const worldLabel = WORLDS.find((w) => w.id === world)!.name;
+  const themeLabel = choice === 'auto' ? tr(`Auto (${tr(themeName(themeId))})`) : tr(themeName(choice));
+  const worldLabel = tr(WORLDS.find((w) => w.id === world)!.name);
   const { width } = useWindowDimensions();
 
   useEffect(() => {
@@ -71,69 +73,75 @@ export default function Home() {
               </View>
             ))}
           </View>
-          <Text style={styles.title}>80 Points</Text>
-          <Text style={styles.subtitle}>{festive ? 'Merry Christmas! ' : { classic: '', threekingdoms: '天下三分 · ', squad: '穿越大宋 · ', watermargin: '替天行道 · ' }[world]}The card game for four friends, two teams and one King suit.</Text>
+          <Text style={styles.title}>{tr('80 Points')}</Text>
+          <Text style={styles.subtitle}>{festive ? tr('Merry Christmas! ') : { classic: '', threekingdoms: '天下三分 · ', squad: '穿越大宋 · ', watermargin: '替天行道 · ' }[world]}{tr('The card game for four friends, two teams and one King suit.')}</Text>
           <View style={styles.themeWrap}>
-            <Pressable style={styles.themeButton} onPress={() => setPicking((p) => !p)} accessibilityRole="button" accessibilityLabel={`World: ${worldLabel}. Theme: ${themeLabel}. Change`}>
-              <Text style={styles.themeButtonText}>🌏 {worldLabel}  ·  🎨 {themeLabel}  {picking ? '▴' : '▾'}</Text>
+            <Pressable style={styles.themeButton} onPress={() => setPicking((p) => !p)} accessibilityRole="button" accessibilityLabel={tr(`World: ${worldLabel}. Theme: ${themeLabel}. Change`)}>
+              <Text style={styles.themeButtonText}>⚙️ 🌏 {worldLabel}  ·  🎨 {themeLabel}  ·  🌐 {LANGS.find((l) => l.id === lang)!.name}  {picking ? '▴' : '▾'}</Text>
             </Pressable>
             {picking && (
               <View style={styles.themeOptions}>
-                <Text style={styles.pickerTitle}>World</Text>
+                <Text style={styles.pickerTitle}>{tr('World')}</Text>
                 <View style={styles.chipRow}>
                   {WORLDS.map((w) => (
-                    <Chip key={w.id} on={world === w.id} label={`${w.emoji} ${w.name}`} onPress={() => setWorld(w.id)} />
+                    <Chip key={w.id} on={world === w.id} label={`${w.emoji} ${tr(w.name)}`} onPress={() => setWorld(w.id)} />
                   ))}
                 </View>
-                <Text style={styles.pickerTitle}>Theme</Text>
+                <Text style={styles.pickerTitle}>{tr('Theme')}</Text>
                 <View style={styles.chipRow}>
                   {[{ id: 'auto' as const, name: `Auto (${themeName(autoTheme(new Date()))})`, emoji: '✨' }, ...THEMES].map((t) => (
-                    <Chip key={t.id} on={choice === t.id} label={`${t.emoji} ${t.name}`} onPress={() => setThemeChoice(t.id)} />
+                    <Chip key={t.id} on={choice === t.id} label={`${t.emoji} ${tr(t.name)}`} onPress={() => setThemeChoice(t.id)} />
                   ))}
                 </View>
-                <Text style={styles.hint}>The world sets who sits at the table. The theme decorates any world. Auto turns on Christmas from Dec 1 to Jan 6. More worlds are coming.</Text>
-                <Button small title="Done" onPress={() => setPicking(false)} />
+                <Text style={styles.pickerTitle}>{tr('Language')}</Text>
+                <View style={styles.chipRow}>
+                  {LANGS.map((l) => (
+                    <Chip key={l.id} on={lang === l.id} label={l.name} onPress={() => setLang(l.id)} />
+                  ))}
+                </View>
+                <Text style={styles.hint}>{tr('The world sets who sits at the table. The theme decorates any world. Auto turns on Christmas from Dec 1 to Jan 6. More worlds are coming.')}</Text>
+                <Button small title={tr('Done')} onPress={() => setPicking(false)} />
               </View>
             )}
           </View>
 
           <View style={styles.panel}>
-            <Text style={styles.label}>Your name</Text>
-            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder={`Your name (optional: ${{ classic: 'Bear, Fox', threekingdoms: 'Liu Bei, Guan Yu', squad: 'Captain, Sniper', watermargin: 'Song Jiang, Wu Song' }[world]}…)`} placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
-            <Text style={styles.hint}>Leave it empty to go by your figure's name. You can change it later in the lobby.</Text>
-            <Button title={busy ? 'Creating…' : 'New table'} onPress={newTable} disabled={busy} />
+            <Text style={styles.label}>{tr('Your name')}</Text>
+            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder={tr(`Your name (optional: ${{ classic: 'Bear, Fox', threekingdoms: 'Liu Bei, Guan Yu', squad: 'Captain, Sniper', watermargin: 'Song Jiang, Wu Song' }[world]}…)`)} placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
+            <Text style={styles.hint}>{tr('Leave it empty to go by your figure\'s name. You can change it later in the lobby.')}</Text>
+            <Button title={tr(busy ? 'Creating…' : 'New table')} onPress={newTable} disabled={busy} />
           </View>
 
           <View style={styles.panel}>
-            <Text style={styles.label}>Have a code?</Text>
+            <Text style={styles.label}>{tr('Have a code?')}</Text>
             <View style={styles.joinRow}>
               <TextInput
                 style={[styles.input, styles.codeInput]}
                 value={code}
                 onChangeText={setCode}
-                placeholder="K7Q XRM"
+                placeholder={tr('K7Q XRM')}
                 placeholderTextColor="#9aa"
                 autoCapitalize="characters"
                 maxLength={8}
               />
-              <Button title="Join" kind="secondary" onPress={join} />
+              <Button title={tr('Join')} kind="secondary" onPress={join} />
             </View>
           </View>
 
           {busy && <ActivityIndicator color={colors.white} />}
-          {error && <Text style={styles.error}>{error}</Text>}
+          {error && <Text style={styles.error}>{tr(error)}</Text>}
 
           {recent.length > 0 && (
             <View style={styles.panel}>
-              <Text style={styles.label}>Your tables</Text>
+              <Text style={styles.label}>{tr('Your tables')}</Text>
               {recent.map((item) => (
                 <View key={item.code} style={styles.resume}>
-                  <Pressable style={styles.resumeMain} onPress={() => router.push(tablePath(item.code))} accessibilityRole="button" accessibilityLabel={`Resume table ${item.code}${item.name ? ` as ${item.name}` : ''}`}>
+                  <Pressable style={styles.resumeMain} onPress={() => router.push(tablePath(item.code))} accessibilityRole="button" accessibilityLabel={tr(`Resume table ${item.code}${item.name ? ` as ${item.name}` : ''}`)}>
                     <Text style={styles.resumeCode}>{item.code.slice(0, 3)} {item.code.slice(3)}</Text>
                     <Text style={styles.resumeName}>{item.name ? `as ${item.name}` : 'Resume'}  ›</Text>
                   </Pressable>
-                  <Pressable onPress={() => router.push(`/history/${item.code}`)} accessibilityRole="button" accessibilityLabel={`History of table ${item.code}`} hitSlop={8}>
-                    <Text style={styles.historyLink}>History</Text>
+                  <Pressable onPress={() => router.push(`/history/${item.code}`)} accessibilityRole="button" accessibilityLabel={tr(`History of table ${item.code}`)} hitSlop={8}>
+                    <Text style={styles.historyLink}>{tr('History')}</Text>
                   </Pressable>
                 </View>
               ))}

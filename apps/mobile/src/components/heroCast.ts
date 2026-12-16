@@ -47,12 +47,13 @@ export const HEROES: Record<HeroId, Hero> = {
   zhouyu: { name: 'Zhou Yu', zh: '周瑜', skin: SKIN, hat: 'cap', hatColor: '#b2312f', beard: 'none', robe: '#d9534f', trim: '#f5f0e1', armor: false, weapon: 'flute' },
   simayi: { name: 'Sima Yi', zh: '司马懿', skin: '#ecc39b', hat: 'scholar', hatColor: '#3b2a4a', beard: 'goatee', robe: '#4b3260', trim: '#b9a6d1', armor: false, weapon: 'scroll' },
   huangzhong: { name: 'Huang Zhong', zh: '黄忠', skin: '#e6bf98', hat: 'helmet', hatColor: '#c9a227', plume: '#d62f3a', beard: 'whiteLong', robe: '#8a6d2b', trim: '#f2d98b', armor: true, weapon: 'bow' },
-  // Time-Travel Squad: original characters, known by their call signs.
-  captain: { name: 'Captain', zh: '队长', skin: SKIN, hat: 'beret', hatColor: '#a3262e', beard: 'stubble', robe: '#5b6b3a', trim: '#3d4a26', armor: false, weapon: 'binoculars', modern: true },
-  sniper: { name: 'Sniper', zh: '狙击手', skin: '#e9bd93', hat: 'ghillie', hatColor: '#4f6b2f', beard: 'none', robe: '#4f6b2f', trim: '#2f421b', armor: false, weapon: 'rifle', modern: true },
-  engineer: { name: 'Engineer', zh: '工兵', skin: '#e2b48a', hat: 'combat', hatColor: '#6b6f3c', beard: 'bristly', robe: '#6b6f3c', trim: '#40431f', armor: false, weapon: 'wrench', modern: true },
-  radioman: { name: 'Radio', zh: '通讯员', skin: SKIN, hat: 'headset', hatColor: '#5b6b3a', beard: 'none', robe: '#5b6b3a', trim: '#3d4a26', armor: false, weapon: 'radio', modern: true },
-  medic: { name: 'Doc', zh: '军医', skin: '#f6d2ae', hat: 'medic', hatColor: '#eef0ea', beard: 'none', robe: '#677a4a', trim: '#43532c', armor: false, weapon: 'medkit', modern: true },
+  // Time-Travel Squad: original characters. English uses their call signs; Chinese uses their names:
+  // 郑北辰 the captain, 苏一枪 "one-shot" Su, 鲁大锤 "big hammer" Lu, 何收到 "copy that" He, 白小药 "little pill" Bai.
+  captain: { name: 'Captain', zh: '郑北辰', skin: SKIN, hat: 'beret', hatColor: '#a3262e', beard: 'stubble', robe: '#5b6b3a', trim: '#3d4a26', armor: false, weapon: 'binoculars', modern: true },
+  sniper: { name: 'Sniper', zh: '苏一枪', skin: '#e9bd93', hat: 'ghillie', hatColor: '#4f6b2f', beard: 'none', robe: '#4f6b2f', trim: '#2f421b', armor: false, weapon: 'rifle', modern: true },
+  engineer: { name: 'Engineer', zh: '鲁大锤', skin: '#e2b48a', hat: 'combat', hatColor: '#6b6f3c', beard: 'bristly', robe: '#6b6f3c', trim: '#40431f', armor: false, weapon: 'wrench', modern: true },
+  radioman: { name: 'Radio', zh: '何收到', skin: SKIN, hat: 'headset', hatColor: '#5b6b3a', beard: 'none', robe: '#5b6b3a', trim: '#3d4a26', armor: false, weapon: 'radio', modern: true },
+  medic: { name: 'Doc', zh: '白小药', skin: '#f6d2ae', hat: 'medic', hatColor: '#eef0ea', beard: 'none', robe: '#677a4a', trim: '#43532c', armor: false, weapon: 'medkit', modern: true },
   yuefei: { name: 'Yue Fei', zh: '岳飞', skin: SKIN, hat: 'helmet', hatColor: '#c9a227', plume: '#d62f3a', beard: 'mustache', robe: '#a3262e', trim: '#e8c86a', armor: true, weapon: 'spear' },
   liqingzhao: { name: 'Li Qingzhao', zh: '李清照', skin: '#f8dcc0', hat: 'bun', hatColor: '#1d1a18', beard: 'none', robe: '#7fa7c9', trim: '#f1ede2', armor: false, weapon: 'brush' },
   diqing: { name: 'Di Qing', zh: '狄青', skin: SKIN, hat: 'helmet', hatColor: '#8a8578', plume: '#1d1a18', beard: 'mask', robe: '#3a3a44', trim: '#b08d57', armor: true, weapon: 'halberd' },

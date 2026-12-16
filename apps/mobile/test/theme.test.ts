@@ -38,3 +38,18 @@ describe('worlds', () => {
     }
   });
 });
+
+describe('language', () => {
+  it('translates fixed lines, lines with names and numbers, and leaves unknown lines in English', async () => {
+    const { translate } = await import('../src/lib/i18n');
+    expect(translate('zh', 'Your turn.')).toBe('轮到你了。');
+    expect(translate('zh', "Bear's turn.")).toBe('轮到 熊。');
+    expect(translate('zh', "Wei's turn.")).toBe('轮到 Wei。');
+    expect(translate('zh', 'Bury 5/8 · 15 pts')).toBe('扣底 5/8 · 15分');
+    expect(translate('zh', 'Bury 5/8')).toBe('扣底 5/8');
+    expect(translate('zh', 'I call spades!')).toBe('我亮黑桃！');
+    expect(translate('zh', 'Liu Bei')).toBe('刘备');
+    expect(translate('zh', 'Something new')).toBe('Something new');
+    expect(translate('en', 'Your turn.')).toBe('Your turn.');
+  });
+});

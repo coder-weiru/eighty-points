@@ -5,6 +5,9 @@ import { useEffect, useRef } from 'react';
 import { announcement, nudgeLine, NUDGE_AFTER_MS, NUDGE_TIMES, type CallState } from '../lib/announce';
 import { buzz } from '../lib/buzz';
 import { VOICES } from '../lib/voices';
+import { getLang, tr } from '../lib/lang';
+
+const speechLang = () => (getLang() === 'zh' ? 'zh-CN' : 'en-US');
 
 /** Calls out declarations, overturns and strengthens aloud, in the voice of the caller's figure. */
 export function useAnnouncer(table: TableView, muted: boolean) {
@@ -18,7 +21,7 @@ export function useAnnouncer(table: TableView, muted: boolean) {
     if (!said || muted) return;
     const figure = table.seats[said.seat]?.figure ?? FIGURES[said.seat]!;
     Speech.stop();
-    Speech.speak(said.text, { ...VOICES[figure], volume: 1, language: 'en-US' });
+    Speech.speak(tr(said.text), { ...VOICES[figure], volume: 1, language: speechLang() });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 }
@@ -54,7 +57,7 @@ export function useNudges(table: TableView, muted: boolean, world: string, festi
       if (waitingOn === table.you) buzz('nudge');
       if (settings.current.muted) return;
       Speech.stop();
-      Speech.speak(nudgeLine(name, start + count, settings.current.world, settings.current.festive, speaker?.name ?? 'Your friend'), { ...VOICES[figure], volume: 1, language: 'en-US' });
+      Speech.speak(tr(nudgeLine(name, start + count, settings.current.world, settings.current.festive, speaker?.name ?? 'Your friend')), { ...VOICES[figure], volume: 1, language: speechLang() });
     }, NUDGE_AFTER_MS);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps

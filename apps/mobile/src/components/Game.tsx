@@ -17,6 +17,7 @@ import { Hand } from './Hand';
 import { TableTop } from './TableTop';
 import { buzz } from '../lib/buzz';
 import { useFestive, useWorld } from '../lib/theme';
+import { tr, useLang } from '../lib/lang';
 import { useAnnouncer, useNudges } from './useAnnouncer';
 
 type Props = { table: TableView; me: Seat; isCreator: boolean; last: PublicEvent | null; send: TableConnection['send'] };
@@ -27,6 +28,7 @@ const TRICK_SCALE = 0.82;
 const TRICK_FACE_UP_MS = 1800;
 
 export function Game({ table, me, isCreator, last, send }: Props) {
+  useLang();
   const game = table.game!;
   const t = game.table;
   const level = t?.level ?? null;
@@ -96,11 +98,11 @@ export function Game({ table, me, isCreator, last, send }: Props) {
       <View style={styles.controls}>
         <View style={styles.statusRow}>
           <View style={[styles.statusPill, (canCall || controls.play || controls.bury || controls.lastCall || controls.strengthenPrompt || controls.forgiveOrClaim) && styles.statusActive]}>
-            <Text style={styles.status} accessibilityLiveRegion="polite">{paused ? 'Paused by the table creator.' : controls.status}</Text>
+            <Text style={styles.status} accessibilityLiveRegion="polite">{tr(paused ? 'Paused by the table creator.' : controls.status)}</Text>
           </View>
           <Button small kind="ghost" title={muted ? '🔇' : '🔊'} onPress={() => setMuted((m) => !m)} />
-          {isCreator && table.status === 'playing' && !scored && <Button small kind="ghost" title="Pause" onPress={() => send({ t: 'pause' })} />}
-          {isCreator && paused && <Button small title="Resume" onPress={() => send({ t: 'resume' })} />}
+          {isCreator && table.status === 'playing' && !scored && <Button small kind="ghost" title={tr('Pause')} onPress={() => send({ t: 'pause' })} />}
+          {isCreator && paused && <Button small title={tr('Resume')} onPress={() => send({ t: 'resume' })} />}
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.buttons}>
           {controls.declare.map((opt) => {
@@ -108,7 +110,7 @@ export function Game({ table, me, isCreator, last, send }: Props) {
             return (
               <Button
                 key={opt.join()}
-                title={opt.length === 2 ? 'Pair' : 'Declare'}
+                title={tr(opt.length === 2 ? 'Pair' : 'Declare')}
                 icon={c.kind === 'normal' ? <SuitIcon suit={c.suit} size={16} /> : undefined}
                 onPress={() => send({ t: 'declare', cardIds: opt })}
               />
@@ -117,34 +119,34 @@ export function Game({ table, me, isCreator, last, send }: Props) {
           {controls.strengthenPrompt && (
             <>
               <Button
-                title="Strengthen"
+                title={tr('Strengthen')}
                 disabled={!controls.strengthenWith}
                 onPress={() => controls.strengthenWith && send({ t: 'strengthen', cardId: controls.strengthenWith })}
               />
-              <Button title="Let it go" kind="secondary" onPress={() => send({ t: 'pass' })} />
+              <Button title={tr('Let it go')} kind="secondary" onPress={() => send({ t: 'pass' })} />
             </>
           )}
-          {controls.lastCall && <Button title="Pass" kind="secondary" onPress={() => send({ t: 'pass' })} />}
+          {controls.lastCall && <Button title={tr('Pass')} kind="secondary" onPress={() => send({ t: 'pass' })} />}
           {controls.bury && (
             <Button
-              title={`Bury ${selectedIds.length}/8${selectedPoints ? ` · ${selectedPoints} pts` : ''}`}
+              title={tr(`Bury ${selectedIds.length}/8${selectedPoints ? ` · ${selectedPoints} pts` : ''}`)}
               disabled={selectedIds.length !== 8 || waiting}
               onPress={() => sendMove({ t: 'bury', cardIds: selectedIds })}
             />
           )}
-          {controls.play && <Button title="Play" disabled={selectedIds.length === 0 || waiting} onPress={() => sendMove({ t: 'play', cardIds: selectedIds })} />}
+          {controls.play && <Button title={tr('Play')} disabled={selectedIds.length === 0 || waiting} onPress={() => sendMove({ t: 'play', cardIds: selectedIds })} />}
           {controls.forgiveOrClaim && (
             <>
-              <Button title="Forgive" kind="secondary" onPress={() => send({ t: 'forgive' })} />
-              <Button title="Take the win" onPress={() => send({ t: 'claim' })} />
+              <Button title={tr('Forgive')} kind="secondary" onPress={() => send({ t: 'forgive' })} />
+              <Button title={tr('Take the win')} onPress={() => send({ t: 'claim' })} />
             </>
           )}
-          {controls.rebel && <Button title="Rebel (redeal)" kind="danger" onPress={() => send({ t: 'rebel' })} />}
-          {controls.nextHand && <Button title="Next hand" onPress={() => send({ t: 'nextHand' })} />}
-          {scored && <Button title="History" kind="secondary" onPress={() => router.push(`/history/${table.code}`)} />}
+          {controls.rebel && <Button title={tr('Rebel (redeal)')} kind="danger" onPress={() => send({ t: 'rebel' })} />}
+          {controls.nextHand && <Button title={tr('Next hand')} onPress={() => send({ t: 'nextHand' })} />}
+          {scored && <Button title={tr('History')} kind="secondary" onPress={() => router.push(`/history/${table.code}`)} />}
         </ScrollView>
         {controls.bury && selectedPoints > 0 && (
-          <Text style={styles.warn}>Buried points count double or more if the other team wins the last trick.</Text>
+          <Text style={styles.warn}>{tr('Buried points count double or more if the other team wins the last trick.')}</Text>
         )}
       </View>
 
@@ -170,16 +172,16 @@ function Scoreboard({ table, me }: { table: TableView; me: Seat }) {
   const hostTeam = t?.hostSeat != null ? t.hostSeat % 2 : null;
   const team = (n: number) => (
     <View style={[styles.teamPill, { borderColor: n === us ? colors.us : colors.them }]}>
-      <Text style={[styles.teamName, { color: n === us ? colors.us : colors.them }]}>{n === us ? 'Us' : 'Them'}</Text>
+      <Text style={[styles.teamName, { color: n === us ? colors.us : colors.them }]}>{tr(n === us ? 'Us' : 'Them')}</Text>
       <Text style={styles.teamLevel}>{rankLabel(game.teams[n]!.level)}</Text>
-      {hostTeam === n && <Text style={styles.hostTag}>host</Text>}
+      {hostTeam === n && <Text style={styles.hostTag}>{tr('host')}</Text>}
     </View>
   );
   return (
     <View style={styles.scoreboard}>
       {team(us)}
-      <View style={styles.kingChip} accessibilityLabel={t?.kingSuit ? `Playing ${t.level}, King suit ${t.kingSuit}` : 'No King suit yet'}>
-        <Text style={styles.kingLabel}>KING</Text>
+      <View style={styles.kingChip} accessibilityLabel={tr(t?.kingSuit ? `Playing ${t.level}, King suit ${t.kingSuit}` : 'No King suit yet')}>
+        <Text style={styles.kingLabel}>{tr('KING')}</Text>
         <Text style={styles.kingRank}>{t?.level ? rankLabel(t.level) : '?'}</Text>
         {t?.kingSuit ? <SuitIcon suit={t.kingSuit} size={18} /> : <Text style={styles.kingRank}>–</Text>}
       </View>
@@ -241,7 +243,7 @@ function TableArea({ table, me, children }: { table: TableView; me: Seat; childr
       <View style={[styles.seat, { left: 4, bottom: 0 }]}>
         <Avatar
           name={table.seats[me]?.name ?? '?'}
-          label="You"
+          label={tr('You')}
           figure={table.seats[me]?.figure}
           seat={me}
           team="us"
@@ -277,7 +279,7 @@ function PointPile({ cardIds, points, pos, cx, cy, level, kingSuit }: { cardIds:
         : pos === 'right' ? { right: 4, top: cy + 30, alignItems: 'flex-end' as const }
           : { left: 58, bottom: 4 };
   return (
-    <View style={[styles.pointPile, where]} pointerEvents="none" accessibilityLabel={`Points won by the other side: ${points}`}>
+    <View style={[styles.pointPile, where]} pointerEvents="none" accessibilityLabel={tr(`Points won by the other side: ${points}`)}>
       <View style={styles.pointPileBadge}><Text style={styles.pointPileText}>{points}</Text></View>
       {rows.map((row, r) => (
         <View key={r} style={{ flexDirection: 'row', height: CARD_H * scale * 0.62, overflow: 'hidden' }}>
@@ -306,11 +308,11 @@ function DrawCenter({ table, cx, cy }: { table: TableView; cx: number; cy: numbe
           ))}
         </View>
       )}
-      <Text style={styles.centerText}>{left > 0 ? `${left} cards left to draw` : t.phase === 'bottom' ? `${table.seats[t.hostSeat!]!.name} takes the bottom` : 'All cards drawn'}</Text>
+      <Text style={styles.centerText}>{tr(left > 0 ? `${left} cards left to draw` : t.phase === 'bottom' ? `${table.seats[t.hostSeat!]!.name} takes the bottom` : 'All cards drawn')}</Text>
       {t.declaration && (
         <View style={styles.declared}>
           <Text style={styles.centerText}>
-            {table.seats[t.declaration.seat]!.name} {t.declaration.locked && t.declaration.cardIds.length === 2 ? 'set the King suit with a pair' : 'declared'}
+            {tr(`${table.seats[t.declaration.seat]!.name} ${t.declaration.locked && t.declaration.cardIds.length === 2 ? 'set the King suit with a pair' : 'declared'}`)}
           </Text>
           <View style={styles.playRow}>
             {t.declaration.cardIds.map((id) => <Card key={id} id={id} level={t.level} kingSuit={t.kingSuit} scale={0.7} />)}
@@ -421,22 +423,22 @@ function ResultPanel({ table, me }: { table: TableView; me: Seat }) {
   return (
     <View style={[styles.result, shadow]}>
       <Text style={[styles.resultTitle, { color: good ? '#1b7f4b' : colors.danger }]}>
-        {won === null ? resultHeadline(r, me) : won ? 'Your team won the game!' : 'The other team won the game'}
+        {tr(won === null ? resultHeadline(r, me) : won ? 'Your team won the game!' : 'The other team won the game')}
       </Text>
       <View style={styles.resultRow}>
-        <Stat label={r.hostTeam === us ? "Their points" : "Our points"} value={String(r.opponentsPoints)} />
-        <Stat label="Us" value={rankLabel(r.levels[us]!)} />
-        <Stat label="Them" value={rankLabel(r.levels[1 - us]!)} />
+        <Stat label={tr(r.hostTeam === us ? "Their points" : "Our points")} value={String(r.opponentsPoints)} />
+        <Stat label={tr('Us')} value={rankLabel(r.levels[us]!)} />
+        <Stat label={tr('Them')} value={rankLabel(r.levels[1 - us]!)} />
       </View>
       <Text style={styles.resultLine}>
-        {r.multiplier > 0 ? `Includes the bottom: ${r.bottomPoints} × ${r.multiplier}. ` : ''}
-        {r.steps ? `Levels +${r.steps}. ` : ''}
-        {r.dragged ? 'Dragged down. ' : ''}
-        Next host: {table.seats[r.nextHost]!.name}.
+        {r.multiplier > 0 ? tr(`Includes the bottom: ${r.bottomPoints} × ${r.multiplier}. `) : ''}
+        {r.steps ? tr(`Levels +${r.steps}. `) : ''}
+        {r.dragged ? tr('Dragged down. ') : ''}
+        {tr(`Next host: ${table.seats[r.nextHost]!.name}.`)}
       </Text>
       {r.buried.length > 0 && (
         <>
-          <Text style={styles.resultLabel}>The bottom</Text>
+          <Text style={styles.resultLabel}>{tr('The bottom')}</Text>
           <View style={styles.playRow}>
             {r.buried.map((id, i) => (
               <View key={id} style={{ marginLeft: i === 0 ? 0 : -18 }}>
