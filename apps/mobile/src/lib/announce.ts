@@ -56,9 +56,29 @@ const THREE_KINGDOMS_NUDGES = [
   '{name}, has your horse wandered off?',
 ];
 
+/** Time-Travel Squad: radio chatter meets the Northern Song. */
+const SQUAD_NUDGES = [
+  '{speaker} to {name}, do you copy? Play your card, over!',
+  '{name}, the Jin cavalry will not wait for you!',
+  'Radio check, {name}! Are you still with us, or did you join the Song army?',
+  '{name}, even the imperial exams were faster than this!',
+  '{speaker} here. {name}, we need that card before the year 1127!',
+  '{name}, your tea has gone cold. Make your move!',
+];
+
+/** Water Margin: the heroes of Liangshan grow restless. */
+const WATER_MARGIN_NUDGES = [
+  '{speaker} slams the wine bowl! {name}, play your card!',
+  '{name}, Wu Song beat a tiger faster than this!',
+  'The 108 heroes are waiting, {name}!',
+  '{name}, are you hiding in the reeds of Liangshan?',
+  '{speaker} says: act for Heaven, {name}, and play!',
+  '{name}, the wine is getting warm. Make your move!',
+];
+
 /** A teasing line for a slow player, said by `speaker`. `n` picks the line, so repeats vary. */
 export function nudgeLine(name: string, n: number, world: string = 'classic', festive = false, speaker = 'Your friend'): string {
-  const base = world === 'threekingdoms' ? THREE_KINGDOMS_NUDGES : NUDGES;
+  const base = world === 'threekingdoms' ? THREE_KINGDOMS_NUDGES : world === 'squad' ? SQUAD_NUDGES : world === 'watermargin' ? WATER_MARGIN_NUDGES : NUDGES;
   const lines = festive ? [...FESTIVE_NUDGES, ...base] : base;
   return lines[Math.abs(n) % lines.length]!.replace('{name}', name).replace('{speaker}', speaker);
 }

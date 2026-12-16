@@ -1,18 +1,25 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
-import { useFestive, useThreeKingdoms } from '../lib/theme';
+import { useFestive, useWorld } from '../lib/theme';
 import { InkLandscape } from './threeKingdoms';
+import { SongSkyline } from './squad';
+import { MarshReeds } from './waterMargin';
 import { colors } from '../theme';
 import { Snowfall } from './festive';
 
 /** The green table background used on every screen, with falling snow in the Christmas look. */
 export function Felt({ children }: { children: ReactNode }) {
   const festive = useFestive();
-  const heroes = useThreeKingdoms();
+  const world = useWorld();
+  const heroes = world === 'threekingdoms';
+  const squad = world === 'squad';
+  const marsh = world === 'watermargin';
   return (
-    <LinearGradient colors={heroes ? ['#44524e', '#2a3532', '#141b19'] : festive ? ['#23744f', '#17583a', '#0c3322'] : [colors.feltLight, colors.felt, colors.feltDark]} locations={[0, 0.45, 1]} style={styles.fill}>
+    <LinearGradient colors={heroes ? ['#44524e', '#2a3532', '#141b19'] : squad ? ['#5a5440', '#37382a', '#1c1e16'] : marsh ? ['#2f5a55', '#1d3b38', '#0e201e'] : festive ? ['#23744f', '#17583a', '#0c3322'] : [colors.feltLight, colors.felt, colors.feltDark]} locations={[0, 0.45, 1]} style={styles.fill}>
       {heroes && <InkLandscape />}
+      {squad && <SongSkyline />}
+      {marsh && <MarshReeds />}
       {children}
       {festive && <Snowfall />}
     </LinearGradient>

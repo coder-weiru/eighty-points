@@ -72,7 +72,7 @@ export default function Home() {
             ))}
           </View>
           <Text style={styles.title}>80 Points</Text>
-          <Text style={styles.subtitle}>{festive ? 'Merry Christmas! ' : world === 'threekingdoms' ? '天下三分 · ' : ''}The card game for four friends, two teams and one King suit.</Text>
+          <Text style={styles.subtitle}>{festive ? 'Merry Christmas! ' : { classic: '', threekingdoms: '天下三分 · ', squad: '穿越大宋 · ', watermargin: '替天行道 · ' }[world]}The card game for four friends, two teams and one King suit.</Text>
           <View style={styles.themeWrap}>
             <Pressable style={styles.themeButton} onPress={() => setPicking((p) => !p)} accessibilityRole="button" accessibilityLabel={`World: ${worldLabel}. Theme: ${themeLabel}. Change`}>
               <Text style={styles.themeButtonText}>🌏 {worldLabel}  ·  🎨 {themeLabel}  {picking ? '▴' : '▾'}</Text>
@@ -99,7 +99,7 @@ export default function Home() {
 
           <View style={styles.panel}>
             <Text style={styles.label}>Your name</Text>
-            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder={world === 'threekingdoms' ? 'Your name (optional: Liu Bei, Guan Yu…)' : 'Your name (optional: Bear, Fox…)'} placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
+            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder={`Your name (optional: ${{ classic: 'Bear, Fox', threekingdoms: 'Liu Bei, Guan Yu', squad: 'Captain, Sniper', watermargin: 'Song Jiang, Wu Song' }[world]}…)`} placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
             <Text style={styles.hint}>Leave it empty to go by your figure's name. You can change it later in the lobby.</Text>
             <Button title={busy ? 'Creating…' : 'New table'} onPress={newTable} disabled={busy} />
           </View>

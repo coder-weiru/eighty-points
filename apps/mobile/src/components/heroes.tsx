@@ -1,58 +1,14 @@
 /**
- * Three Kingdoms theme: original cartoon heroes from the classic novel, drawn here in SVG in the same boxes as
- * the animal figures (head 64×56, body 64×36). Each animal figure maps to a hero; bots get their own heroes.
+ * Hero figures for the worlds that replace the animals, drawn in SVG in the same boxes as the animal figures
+ * (head 64×56, body 64×36). Three Kingdoms: original cartoon heroes from the classic novel. Time-Travel Squad:
+ * five original modern soldiers stranded in the Northern Song, with real Song heroes alongside them. Water Margin:
+ * the outlaws of Liangshan from the classic novel.
+ * Each animal figure maps to a hero per world; bots get their own heroes.
  */
-import type { Figure } from '@eighty-points/protocol';
+import { BLACK, HEROES, type Hero, type HeroId, type HeroWorld } from './heroCast';
 import { Circle, Ellipse, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 
-export type HeroId =
-  | 'liubei' | 'guanyu' | 'zhangfei' | 'zhuge' | 'caocao' | 'zhaoyun' | 'sunquan'
-  | 'lubu' | 'zhouyu' | 'simayi' | 'huangzhong';
-
-type Hat = 'crown' | 'scholar' | 'hood' | 'helmet' | 'pheasant' | 'headband' | 'cap';
-type Beard = 'none' | 'long' | 'bristly' | 'goatee' | 'mustache' | 'whiteLong' | 'purple';
-type Weapon = 'swords' | 'blade' | 'spear' | 'fan' | 'sword' | 'lance' | 'halberd' | 'bow' | 'flute' | 'scroll' | 'saber';
-
-type Hero = {
-  name: string;
-  zh: string;
-  skin: string;
-  hat: Hat;
-  hatColor: string;
-  plume?: string;
-  beard: Beard;
-  robe: string;
-  trim: string;
-  armor: boolean;
-  weapon: Weapon;
-};
-
-const SKIN = '#f3c9a0';
-const BLACK = '#1d1a18';
-
-export const HEROES: Record<HeroId, Hero> = {
-  liubei: { name: 'Liu Bei', zh: '刘备', skin: SKIN, hat: 'crown', hatColor: '#d4a537', beard: 'mustache', robe: '#2f6f3e', trim: '#e8c86a', armor: false, weapon: 'swords' },
-  guanyu: { name: 'Guan Yu', zh: '关羽', skin: '#c8443a', hat: 'hood', hatColor: '#2e7d4f', beard: 'long', robe: '#2e7d4f', trim: '#d4a537', armor: true, weapon: 'blade' },
-  zhangfei: { name: 'Zhang Fei', zh: '张飞', skin: '#e2b48a', hat: 'headband', hatColor: '#222', beard: 'bristly', robe: '#3a3a44', trim: '#b23a3a', armor: true, weapon: 'spear' },
-  zhuge: { name: 'Zhuge Liang', zh: '诸葛亮', skin: SKIN, hat: 'scholar', hatColor: '#2b2b33', beard: 'goatee', robe: '#f1ede2', trim: '#3d5a80', armor: false, weapon: 'fan' },
-  caocao: { name: 'Cao Cao', zh: '曹操', skin: SKIN, hat: 'cap', hatColor: '#1f2a44', beard: 'goatee', robe: '#1f2a44', trim: '#c9a227', armor: true, weapon: 'sword' },
-  zhaoyun: { name: 'Zhao Yun', zh: '赵云', skin: SKIN, hat: 'helmet', hatColor: '#e9eef2', plume: '#d62f3a', beard: 'none', robe: '#e9eef2', trim: '#7fa7c9', armor: true, weapon: 'lance' },
-  sunquan: { name: 'Sun Quan', zh: '孙权', skin: SKIN, hat: 'crown', hatColor: '#d4a537', beard: 'purple', robe: '#b2312f', trim: '#e8c86a', armor: true, weapon: 'saber' },
-  lubu: { name: 'Lü Bu', zh: '吕布', skin: SKIN, hat: 'pheasant', hatColor: '#c9a227', plume: '#8a3b2a', beard: 'none', robe: '#6b2230', trim: '#c9a227', armor: true, weapon: 'halberd' },
-  zhouyu: { name: 'Zhou Yu', zh: '周瑜', skin: SKIN, hat: 'cap', hatColor: '#b2312f', beard: 'none', robe: '#d9534f', trim: '#f5f0e1', armor: false, weapon: 'flute' },
-  simayi: { name: 'Sima Yi', zh: '司马懿', skin: '#ecc39b', hat: 'scholar', hatColor: '#3b2a4a', beard: 'goatee', robe: '#4b3260', trim: '#b9a6d1', armor: false, weapon: 'scroll' },
-  huangzhong: { name: 'Huang Zhong', zh: '黄忠', skin: '#e6bf98', hat: 'helmet', hatColor: '#c9a227', plume: '#d62f3a', beard: 'whiteLong', robe: '#8a6d2b', trim: '#f2d98b', armor: true, weapon: 'bow' },
-};
-
-const FIGURE_HERO: Record<Exclude<Figure, 'robot'>, HeroId> = {
-  bear: 'liubei', fox: 'guanyu', frog: 'zhangfei', bunny: 'zhuge', panda: 'caocao', cat: 'zhaoyun', owl: 'sunquan',
-};
-/** Bots, by seat. */
-export const BOT_HEROES: HeroId[] = ['lubu', 'zhouyu', 'simayi', 'huangzhong'];
-
-export function heroFor(figure: Figure, tint?: number): HeroId {
-  return figure === 'robot' ? BOT_HEROES[(tint ?? 0) % BOT_HEROES.length]! : FIGURE_HERO[figure];
-}
+export { HEROES, heroFor, type HeroId } from './heroCast';
 
 function Face({ h, blink }: { h: Hero; blink: boolean }) {
   const eye = (x: number) =>
@@ -108,6 +64,20 @@ function BeardArt({ h }: { h: Hero }) {
       );
     case 'mustache':
       return <Path d="M25 41.5 Q29 39 32 41 Q35 39 39 41.5" stroke={BLACK} strokeWidth={2} fill="none" strokeLinecap="round" />;
+    case 'stubble':
+      return (
+        <G fill="#6b5a4a" opacity={0.45}>
+          {([[24, 42], [28, 44], [32, 45], [36, 44], [40, 42], [26, 46], [30, 47.5], [34, 47.5], [38, 46]] as const).map(([x, y]) => <Circle key={`${x}-${y}`} cx={x} cy={y} r={0.9} />)}
+        </G>
+      );
+    case 'mask':
+      // Di Qing's bronze war mask, pushed up off his face onto his brow.
+      return (
+        <G>
+          <Path d="M17 25 Q32 17 47 25 L46 29 Q32 23 18 29 Z" fill="#b08d57" stroke="#6f5a1a" strokeWidth={0.6} />
+          <Path d="M22 26 L27 25 M37 25 L42 26" stroke="#4a3a1a" strokeWidth={1.4} strokeLinecap="round" />
+        </G>
+      );
     case 'purple':
       return (
         <G>
@@ -166,6 +136,82 @@ function HatArt({ h }: { h: Hero }) {
           <Circle cx={32} cy={17} r={2} fill="#d4a537" />
         </G>
       );
+    case 'beret':
+      return (
+        <G>
+          <Path d="M14 30 Q14 16 32 15 Q50 16 50 30 Q45 22 32 22 Q19 22 14 30 Z" fill="#3a2a1f" />
+          <Path d="M13 22 Q14 9 33 9 Q52 10 54 19 Q44 15 30 19 Q20 21 13 22 Z" fill={c} />
+          <Rect x={18} y={17} width={7} height={6} rx={1} fill="#d4a537" transform="rotate(-10 21 20)" />
+        </G>
+      );
+    case 'ghillie':
+      return (
+        <G>
+          <Path d="M11 34 Q9 9 32 8 Q55 9 53 34 Q49 20 32 19 Q15 20 11 34 Z" fill={c} />
+          {([[14, 14], [22, 8], [32, 5], [42, 8], [50, 14], [10, 24], [54, 24]] as const).map(([x, y], i) => (
+            <Path key={i} d={`M${x} ${y + 4} Q${x - 4} ${y - 3} ${x + 1} ${y - 4} Q${x + 3} ${y} ${x} ${y + 4} Z`} fill={i % 2 ? '#7a8f3a' : '#3d5222'} />
+          ))}
+          <Rect x={17} y={22} width={30} height={4} rx={2} fill="#2f421b" opacity={0.7} />
+        </G>
+      );
+    case 'combat':
+    case 'headset':
+    case 'medic':
+      return (
+        <G>
+          <Path d="M11 31 Q10 9 32 8 Q54 9 53 31 L48 31 Q47 19 32 19 Q17 19 16 31 Z" fill={c} stroke={h.hat === 'medic' ? '#b9bdb2' : '#3d4022'} strokeWidth={0.8} />
+          <Path d="M12 24 Q32 19 52 24" stroke="#000" strokeOpacity={0.18} strokeWidth={2} fill="none" />
+          {h.hat === 'combat' && (
+            <G>
+              <Rect x={19} y={14} width={26} height={5} rx={2.5} fill="#2b2b2b" />
+              <Ellipse cx={26} cy={16.5} rx={4.2} ry={3.2} fill="#7fc4e6" stroke="#2b2b2b" strokeWidth={1.2} />
+              <Ellipse cx={38} cy={16.5} rx={4.2} ry={3.2} fill="#7fc4e6" stroke="#2b2b2b" strokeWidth={1.2} />
+            </G>
+          )}
+          {h.hat === 'medic' && (
+            <G>
+              <Rect x={28.5} y={9.5} width={7} height={7} rx={1} fill="#fff" />
+              <Rect x={30.7} y={10.3} width={2.6} height={5.4} fill="#d62f3a" />
+              <Rect x={29.3} y={11.7} width={5.4} height={2.6} fill="#d62f3a" />
+            </G>
+          )}
+          {h.hat === 'headset' && (
+            <G>
+              <Path d="M12 30 Q10 12 32 11 Q54 12 52 30" stroke="#2b2b2b" strokeWidth={2.4} fill="none" />
+              <Rect x={8} y={27} width={7} height={11} rx={3} fill="#2b2b2b" />
+              <Rect x={49} y={27} width={7} height={11} rx={3} fill="#2b2b2b" />
+              <Path d="M11 37 Q14 45 24 44" stroke="#2b2b2b" strokeWidth={1.6} fill="none" strokeLinecap="round" />
+              <Circle cx={25} cy={44} r={2} fill="#2b2b2b" />
+              <Line x1={51} y1={10} x2={56} y2={-2} stroke="#2b2b2b" strokeWidth={1.2} />
+            </G>
+          )}
+        </G>
+      );
+    case 'bald':
+      // A monk's shaved head with the six ordination dots.
+      return (
+        <G>
+          <Path d="M14 30 Q14 12 32 12 Q50 12 50 30 Q46 22 32 21 Q18 22 14 30 Z" fill={c} />
+          <Path d="M18 18 Q32 10 46 18" stroke="#fff" strokeOpacity={0.35} strokeWidth={2} fill="none" strokeLinecap="round" />
+          {[26, 32, 38].map((x) => <Circle key={x} cx={x} cy={16} r={1.1} fill="#7a4a2a" />)}
+          {[29, 35].map((x) => <Circle key={x} cx={x} cy={19.5} r={1.1} fill="#7a4a2a" />)}
+        </G>
+      );
+    case 'bun':
+      return (
+        <G>
+          <Path d="M13 33 Q11 12 32 12 Q53 12 51 33 Q47 21 32 20 Q17 21 13 33 Z" fill={c} />
+          <Circle cx={32} cy={8} r={8} fill={c} />
+          <Line x1={20} y1={4} x2={45} y2={10} stroke="#d4a537" strokeWidth={1.6} strokeLinecap="round" />
+          <Circle cx={45} cy={10} r={2} fill="#d4a537" />
+          <G>
+            {[0, 72, 144, 216, 288].map((a) => (
+              <Ellipse key={a} cx={19} cy={14} rx={1.8} ry={3} fill={h.robe === '#c8443a' ? '#f2c14e' : '#f29bb2'} transform={`rotate(${a} 19 17)`} />
+            ))}
+            <Circle cx={19} cy={17} r={1.4} fill="#f2c14e" />
+          </G>
+        </G>
+      );
     case 'helmet':
     case 'pheasant':
       return (
@@ -218,7 +264,19 @@ export function HeroBody({ hero }: { hero: HeroId }) {
       <Ellipse cx={12} cy={17} rx={5} ry={8.5} fill={h.robe} transform="rotate(24 12 17)" />
       <Ellipse cx={52} cy={17} rx={5} ry={8.5} fill={h.robe} transform="rotate(-24 52 17)" />
       <Path d="M15 33 Q13 6 32 4 Q51 6 49 33 Z" fill={h.robe} stroke={h.robe === '#f1ede2' || h.robe === '#e9eef2' ? '#c9c4b8' : 'none'} strokeWidth={0.8} />
-      {h.armor ? (
+      {h.modern ? (
+        <G>
+          {([[20, 10, 5], [42, 8, 4], [27, 26, 4], [44, 22, 5], [12, 18, 3], [53, 15, 3]] as const).map(([x, y, r]) => (
+            <Ellipse key={`${x}-${y}`} cx={x} cy={y} rx={r} ry={r * 0.6} fill={h.trim} opacity={0.55} />
+          ))}
+          <Path d="M20 8 Q32 13 44 8 L44 23 L20 23 Z" fill={h.trim} opacity={0.9} />
+          <Rect x={22} y={14} width={8} height={7} rx={1} fill={h.robe} stroke={h.trim} strokeWidth={0.8} />
+          <Rect x={34} y={14} width={8} height={7} rx={1} fill={h.robe} stroke={h.trim} strokeWidth={0.8} />
+          <Path d="M26 5 L32 11 L38 5" stroke="#d8d2b8" strokeWidth={1.4} fill="none" />
+          {h.weapon === 'medkit' && <Rect x={10} y={13} width={6} height={6} rx={1} fill="#fff" transform="rotate(24 13 16)" />}
+          {h.weapon === 'medkit' && <Path d="M13 14 L13 18 M11 16 L15 16" stroke="#d62f3a" strokeWidth={1.4} transform="rotate(24 13 16)" />}
+        </G>
+      ) : h.armor ? (
         <G>
           {[11, 16, 21].map((y) => <Path key={y} d={`M18 ${y} Q32 ${y + 4} 46 ${y}`} stroke={h.trim} strokeWidth={1.2} fill="none" opacity={0.8} />)}
           <Circle cx={32} cy={13} r={3.6} fill={h.trim} stroke="#6f5a1a" strokeWidth={0.6} />
@@ -227,9 +285,17 @@ export function HeroBody({ hero }: { hero: HeroId }) {
       ) : (
         <Path d="M24 5 L32 18 L40 5" stroke={h.trim} strokeWidth={2.6} fill="none" strokeLinejoin="round" />
       )}
-      <Rect x={16} y={24} width={32} height={3.6} rx={1.5} fill={h.trim} />
+      <Rect x={16} y={24} width={32} height={3.6} rx={1.5} fill={h.modern ? '#2b2b2b' : h.trim} />
       {h.beard === 'long' && <Path d="M27 0 Q32 14 37 0 Z" fill={BLACK} />}
       {h.beard === 'whiteLong' && <Path d="M27 0 Q32 12 37 0 Z" fill="#f4f4f4" />}
+      {h.hat === 'bald' && (
+        <G>
+          {Array.from({ length: 11 }, (_, i) => {
+            const a = Math.PI * (0.1 + (0.8 * i) / 10);
+            return <Circle key={i} cx={32 - 13 * Math.cos(a)} cy={3 + 11 * Math.sin(a)} r={1.7} fill="#6b3a1a" />;
+          })}
+        </G>
+      )}
       <WeaponFront h={h} />
       <Ellipse cx={24} cy={33} rx={7.5} ry={3.4} fill={BLACK} />
       <Ellipse cx={40} cy={33} rx={7.5} ry={3.4} fill={BLACK} />
@@ -275,6 +341,33 @@ function WeaponBack({ h }: { h: Hero }) {
           <Path d="M58 6 Q50 6 50 12 Q54 10 58 11 Z M58 6 Q64 5 64 11 Q61 10 58 11 Z" fill="#cfd6dc" stroke="#7a8591" strokeWidth={0.5} />
         </G>
       );
+    case 'monkspade':
+      return (
+        <G>
+          <Line x1={58} y1={36} x2={58} y2={2} stroke="#9aa3ab" strokeWidth={2.2} strokeLinecap="round" />
+          <Path d="M53 2 Q58 -4 63 2 Q58 0 53 2 Z" fill="#cfd6dc" stroke="#7a8591" strokeWidth={0.6} />
+          <Path d="M55 36 Q58 30 61 36 Z" fill="#cfd6dc" />
+        </G>
+      );
+    case 'rifle':
+      return (
+        <G transform="rotate(14 56 18)">
+          <Rect x={54.5} y={-2} width={3} height={36} rx={1} fill="#2b2b2b" />
+          <Rect x={52.5} y={6} width={7} height={4} rx={1.5} fill="#1a1a1a" />
+          <Circle cx={56} cy={6} r={2.2} fill="#7fc4e6" stroke="#1a1a1a" strokeWidth={0.8} />
+          <Rect x={54} y={24} width={4} height={10} rx={1} fill="#6b4a2b" />
+        </G>
+      );
+    case 'radio':
+      return (
+        <G>
+          <Rect x={46} y={6} width={14} height={18} rx={2} fill="#4a5230" stroke="#2b2f1a" strokeWidth={0.8} />
+          <Circle cx={50} cy={11} r={1.6} fill="#d4a537" />
+          <Rect x={52.5} y={9.5} width={5} height={3} rx={0.6} fill="#7fe07a" />
+          <Line x1={57} y1={6} x2={62} y2={-10} stroke="#2b2b2b" strokeWidth={1.2} />
+          <Circle cx={62} cy={-10} r={1} fill="#d62f3a" />
+        </G>
+      );
     case 'bow':
       return (
         <G>
@@ -305,6 +398,68 @@ function WeaponFront({ h }: { h: Hero }) {
           <Rect x={18} y={23} width={6} height={2.4} fill="#8a6d1a" transform="rotate(-35 21 24)" />
         </G>
       );
+    case 'binoculars':
+      return (
+        <G>
+          <Rect x={23} y={13} width={8} height={10} rx={2.4} fill="#2b2b2b" />
+          <Rect x={33} y={13} width={8} height={10} rx={2.4} fill="#2b2b2b" />
+          <Rect x={30} y={15} width={4} height={4} fill="#444" />
+          <Circle cx={27} cy={14.5} r={2.6} fill="#7fc4e6" />
+          <Circle cx={37} cy={14.5} r={2.6} fill="#7fc4e6" />
+        </G>
+      );
+    case 'wrench':
+      return (
+        <G>
+          <G transform="rotate(-40 48 20)">
+            <Rect x={46.5} y={14} width={3.6} height={17} rx={1.4} fill="#9aa3ab" />
+            <Path d="M44 14 Q44 7 48.3 7 Q52.6 7 52.6 14 L50.4 14 L50.4 10 L46.2 10 L46.2 14 Z" fill="#9aa3ab" />
+          </G>
+          <G transform="translate(6 18) rotate(-20)">
+            <Line x1={0} y1={0} x2={12} y2={0} stroke="#6b4a2b" strokeWidth={2.2} />
+            <Path d="M2 -6 Q-2 0 2 6" stroke="#6b4a2b" strokeWidth={1.6} fill="none" />
+            <Line x1={2} y1={-6} x2={2} y2={6} stroke="#ddd" strokeWidth={0.5} />
+          </G>
+        </G>
+      );
+    case 'medkit':
+      return (
+        <G>
+          <Rect x={40} y={16} width={14} height={11} rx={2} fill="#fff" stroke="#c9c4b8" strokeWidth={0.8} />
+          <Rect x={45.6} y={17.8} width={2.8} height={7.4} fill="#d62f3a" />
+          <Rect x={43.3} y={20.1} width={7.4} height={2.8} fill="#d62f3a" />
+          <Path d="M44 16 Q47 12 50 16" stroke="#9a9a9a" strokeWidth={1.2} fill="none" />
+        </G>
+      );
+    case 'brush':
+      return (
+        <G>
+          <Rect x={6} y={16} width={14} height={11} rx={1} fill="#f5efe0" stroke="#b9ad8c" strokeWidth={0.6} />
+          <Path d="M9 19 L9 25 M12 19 L12 24 M15 19 L15 25" stroke="#333" strokeWidth={0.9} strokeLinecap="round" />
+          <Line x1={44} y1={26} x2={54} y2={10} stroke="#6b4a2b" strokeWidth={1.8} strokeLinecap="round" />
+          <Path d="M54 10 L57 5 L55 10 Z" fill="#222" />
+        </G>
+      );
+    case 'axes':
+      return (
+        <G>
+          {[[44, 26, 56, 8, 1], [20, 26, 8, 8, -1]].map(([x1, y1, x2, y2, d]) => (
+            <G key={x1}>
+              <Line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#6b4a2b" strokeWidth={2.2} strokeLinecap="round" />
+              <Path d={`M${x2} ${y2} Q${x2! + 8 * d!} ${y2! - 2} ${x2! + 7 * d!} ${y2! + 7} Q${x2! + 3 * d!} ${y2! + 4} ${x2! - 1 * d!} ${y2! + 5} Z`} fill="#cfd6dc" stroke="#7a8591" strokeWidth={0.6} />
+            </G>
+          ))}
+        </G>
+      );
+    case 'drumsticks':
+      return (
+        <G>
+          <Line x1={42} y1={24} x2={56} y2={8} stroke="#8a5a2b" strokeWidth={1.8} strokeLinecap="round" />
+          <Line x1={22} y1={24} x2={8} y2={8} stroke="#8a5a2b" strokeWidth={1.8} strokeLinecap="round" />
+          <Circle cx={56} cy={8} r={2.4} fill="#d62f3a" />
+          <Circle cx={8} cy={8} r={2.4} fill="#d62f3a" />
+        </G>
+      );
     case 'flute':
       return <Line x1={40} y1={22} x2={56} y2={10} stroke="#6b8f3a" strokeWidth={2.4} strokeLinecap="round" />;
     case 'scroll':
@@ -321,11 +476,13 @@ function WeaponFront({ h }: { h: Hero }) {
 }
 
 /**
- * A hero as a joker face, in the card's 52×74 box: Guan Yu on the big joker (red), Cao Cao on the small joker
- * (black). The left strip keeps the JOKER index.
+ * A hero as a joker face, in the card's 52×74 box. Three Kingdoms: Guan Yu on the big joker (red), Cao Cao on
+ * the small joker (black). Time-Travel Squad: the Captain on the big joker, the Sniper on the small one. Water
+ * Margin: Wu Song on the big joker, Li Kui, the Black Whirlwind, on the small one. The left strip keeps the JOKER index.
  */
-export function HeroJoker({ big }: { big: boolean }) {
-  const hero: HeroId = big ? 'guanyu' : 'caocao';
+export function HeroJoker({ big, world = 'threekingdoms' }: { big: boolean; world?: HeroWorld }) {
+  const hero: HeroId =
+    world === 'squad' ? (big ? 'captain' : 'sniper') : world === 'watermargin' ? (big ? 'wusong' : 'likui') : big ? 'guanyu' : 'caocao';
   const ink = big ? '#b3202a' : '#1d1a18';
   return (
     <G>
@@ -338,7 +495,7 @@ export function HeroJoker({ big }: { big: boolean }) {
         <HeroBody hero={hero} />
       </G>
       <Rect x={22} y={57.5} width={19} height={12} rx={1.5} fill={ink} />
-      <SvgText x={31.5} y={66.6} fontSize={8} fontWeight="700" fill="#fff" textAnchor="middle">{HEROES[hero].zh}</SvgText>
+      <SvgText x={31.5} y={66.6} fontSize={HEROES[hero].zh.length > 2 ? 5.6 : 8} fontWeight="700" fill="#fff" textAnchor="middle">{HEROES[hero].zh}</SvgText>
     </G>
   );
 }
