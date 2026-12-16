@@ -31,7 +31,8 @@ export function useTable(code: string, token: string | null, name: string | null
       onMessage: (m) => {
         if (m.t === 'welcome') setState((s) => ({ ...s, seat: m.seat, isCreator: m.isCreator, error: null }));
         else if (m.t === 'view') setState((s) => ({ ...s, table: m.table, last: m.last ?? null, seat: m.table.you, isCreator: m.table.you === m.table.creatorSeat }));
-        else if (m.t === 'error') setState((s) => ({ ...s, error: m.message }));
+        // A move that arrives just after the turn has passed changes nothing, so there's nothing to report.
+        else if (m.t === 'error' && m.code !== 'NOT_YOUR_TURN') setState((s) => ({ ...s, error: m.message }));
       },
     });
     conn.current = c;
