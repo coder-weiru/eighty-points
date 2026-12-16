@@ -76,9 +76,29 @@ const WATER_MARGIN_NUDGES = [
   '{name}, the wine is getting warm. Make your move!',
 ];
 
+/** Red Chamber: the garden's poets and Grandma Liu grow impatient. */
+const RED_CHAMBER_NUDGES = [
+  '{name}, Daiyu could write a whole poem in the time you take!',
+  '{speaker} sighs: the flowers are falling, {name}. Play your card!',
+  '{name}, even Grandma Liu found her way around the Grand View Garden faster!',
+  '{speaker} says: Sister Feng is counting on her abacus, {name}!',
+  '{name}, the tea is getting cold. Your move!',
+  '{name}, are you lost in a dream of the red chamber?',
+];
+
+/** Journey to the West: the pilgrims want to get going. */
+const JOURNEY_WEST_NUDGES = [
+  '{name}, Wukong could somersault 108,000 li in the time you take!',
+  '{speaker} says: Master, {name} is dawdling again!',
+  '{name}, even Bajie has woken up from his nap. Play!',
+  '{speaker} says: the scriptures are still far away, {name}!',
+  '{name}, is a demon holding up your card?',
+  '{speaker} taps the golden staff. Your move, {name}!',
+];
+
 /** A teasing line for a slow player, said by `speaker`. `n` picks the line, so repeats vary. */
 export function nudgeLine(name: string, n: number, world: string = 'classic', festive = false, speaker = 'Your friend'): string {
-  const base = world === 'threekingdoms' ? THREE_KINGDOMS_NUDGES : world === 'squad' ? SQUAD_NUDGES : world === 'watermargin' ? WATER_MARGIN_NUDGES : NUDGES;
+  const base = world === 'threekingdoms' ? THREE_KINGDOMS_NUDGES : world === 'squad' ? SQUAD_NUDGES : world === 'watermargin' ? WATER_MARGIN_NUDGES : world === 'redchamber' ? RED_CHAMBER_NUDGES : world === 'journeywest' ? JOURNEY_WEST_NUDGES : NUDGES;
   const lines = festive ? [...FESTIVE_NUDGES, ...base] : base;
   return lines[Math.abs(n) % lines.length]!.replace('{name}', name).replace('{speaker}', speaker);
 }

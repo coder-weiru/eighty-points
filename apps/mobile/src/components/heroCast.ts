@@ -8,13 +8,23 @@ export type HeroId =
   | 'captain' | 'sniper' | 'engineer' | 'radioman' | 'medic' | 'yuefei' | 'liqingzhao'
   | 'diqing' | 'hanshizhong' | 'lianghongyu' | 'zhongshizhong'
   | 'songjiang' | 'wusong' | 'luzhishen' | 'linchong' | 'likui' | 'wuyong' | 'husanniang'
-  | 'yanqing' | 'huarong' | 'gongsunsheng' | 'sunerniang';
+  | 'yanqing' | 'huarong' | 'gongsunsheng' | 'sunerniang'
+  | 'baoyu' | 'daiyu' | 'baochai' | 'xifeng' | 'liulaolao' | 'xiangyun' | 'tanchun'
+  | 'qingwen' | 'xiren' | 'pinger' | 'zijuan'
+  | 'tangseng' | 'wukong' | 'bajie' | 'shaseng' | 'longma' | 'guanyin' | 'honghaier'
+  | 'niumowang' | 'tieshan' | 'jinjiao' | 'baigujing';
 
-export type Hat = 'crown' | 'scholar' | 'hood' | 'helmet' | 'pheasant' | 'headband' | 'cap' | 'beret' | 'ghillie' | 'combat' | 'headset' | 'medic' | 'bun' | 'bald';
-export type Beard = 'none' | 'long' | 'bristly' | 'goatee' | 'mustache' | 'whiteLong' | 'purple' | 'stubble' | 'mask';
+export type Hat =
+  | 'crown' | 'scholar' | 'hood' | 'helmet' | 'pheasant' | 'headband' | 'cap' | 'beret' | 'ghillie' | 'combat' | 'headset' | 'medic' | 'bun' | 'bald'
+  | 'goldcrown' | 'updo' | 'phoenix' | 'kerchief' | 'vairocana' | 'circlet' | 'pigears' | 'dragonhorns' | 'veil' | 'tufts' | 'bullhorns' | 'goldhorn';
+export type Beard = 'none' | 'long' | 'bristly' | 'goatee' | 'mustache' | 'whiteLong' | 'purple' | 'stubble' | 'mask' | 'redBristly';
+/** A non-human face drawn over the round face. */
+export type Face = 'monkey' | 'pig' | 'dragon' | 'bull';
 export type Weapon =
   | 'swords' | 'blade' | 'spear' | 'fan' | 'sword' | 'lance' | 'halberd' | 'bow' | 'flute' | 'scroll' | 'saber'
-  | 'binoculars' | 'rifle' | 'wrench' | 'radio' | 'medkit' | 'brush' | 'drumsticks' | 'axes' | 'monkspade';
+  | 'binoculars' | 'rifle' | 'wrench' | 'radio' | 'medkit' | 'brush' | 'drumsticks' | 'axes' | 'monkspade'
+  | 'jade' | 'hoe' | 'roundfan' | 'abacus' | 'basket' | 'peony' | 'kite' | 'teapot'
+  | 'ringstaff' | 'goldstaff' | 'rake' | 'pearl' | 'vase' | 'firespear' | 'palmfan' | 'gourd';
 
 export type Hero = {
   name: string;
@@ -30,6 +40,11 @@ export type Hero = {
   weapon: Weapon;
   /** Modern camouflage uniform and vest instead of a robe. */
   modern?: boolean;
+  face?: Face;
+  /** Flower or tassel colour in the hair. */
+  flower?: string;
+  /** A string of prayer beads round the neck. */
+  beads?: boolean;
 };
 
 const SKIN = '#f3c9a0';
@@ -71,6 +86,30 @@ export const HEROES: Record<HeroId, Hero> = {
   huarong: { name: 'Hua Rong', zh: '花荣', skin: SKIN, hat: 'helmet', hatColor: '#e9eef2', plume: '#f29bb2', beard: 'none', robe: '#e9eef2', trim: '#7fa7c9', armor: true, weapon: 'bow' },
   gongsunsheng: { name: 'Gongsun Sheng', zh: '公孙胜', skin: SKIN, hat: 'scholar', hatColor: '#3b2a4a', beard: 'long', robe: '#4b3260', trim: '#e8c86a', armor: false, weapon: 'sword' },
   sunerniang: { name: 'Sun Erniang', zh: '孙二娘', skin: '#f2cfa8', hat: 'bun', hatColor: '#1d1a18', beard: 'none', robe: '#8a3b5a', trim: '#f2c14e', armor: false, weapon: 'saber' },
+  // Dream of the Red Chamber: the young people of the Jia mansion and Grandmother Liu, with maids as bots.
+  baoyu: { name: 'Jia Baoyu', zh: '贾宝玉', skin: '#f8dcc0', hat: 'goldcrown', hatColor: '#d4a537', flower: '#d62f3a', beard: 'none', robe: '#c8443a', trim: '#e8c86a', armor: false, weapon: 'jade' },
+  daiyu: { name: 'Lin Daiyu', zh: '林黛玉', skin: '#fbe6d4', hat: 'updo', hatColor: BLACK, flower: '#f29bb2', beard: 'none', robe: '#9fc3a8', trim: '#f1ede2', armor: false, weapon: 'hoe' },
+  baochai: { name: 'Xue Baochai', zh: '薛宝钗', skin: '#f8dcc0', hat: 'updo', hatColor: BLACK, flower: '#d4a537', beard: 'none', robe: '#f2d98b', trim: '#c9a227', armor: false, weapon: 'roundfan' },
+  xifeng: { name: 'Wang Xifeng', zh: '王熙凤', skin: '#f8dcc0', hat: 'phoenix', hatColor: BLACK, flower: '#d4a537', beard: 'none', robe: '#b2312f', trim: '#e8c86a', armor: false, weapon: 'abacus' },
+  liulaolao: { name: 'Grandma Liu', zh: '刘姥姥', skin: '#e6bf98', hat: 'kerchief', hatColor: '#4a6b8a', beard: 'none', robe: '#8a6d4a', trim: '#d9c08a', armor: false, weapon: 'basket' },
+  xiangyun: { name: 'Shi Xiangyun', zh: '史湘云', skin: '#f8dcc0', hat: 'updo', hatColor: BLACK, flower: '#e86a92', beard: 'none', robe: '#e58aa8', trim: '#fff0f4', armor: false, weapon: 'peony' },
+  tanchun: { name: 'Jia Tanchun', zh: '贾探春', skin: '#f8dcc0', hat: 'updo', hatColor: BLACK, flower: '#f2c14e', beard: 'none', robe: '#d98c3a', trim: '#fbe9c8', armor: false, weapon: 'kite' },
+  qingwen: { name: 'Qingwen', zh: '晴雯', skin: '#f8dcc0', hat: 'bun', hatColor: BLACK, flower: '#7fa7c9', beard: 'none', robe: '#5b8fb5', trim: '#f1ede2', armor: false, weapon: 'fan' },
+  xiren: { name: 'Xiren', zh: '袭人', skin: '#f2cfa8', hat: 'bun', hatColor: BLACK, flower: '#f29bb2', beard: 'none', robe: '#c98aa8', trim: '#f6e3ec', armor: false, weapon: 'teapot' },
+  pinger: { name: 'Ping\'er', zh: '平儿', skin: '#f8dcc0', hat: 'bun', hatColor: BLACK, flower: '#f2c14e', beard: 'none', robe: '#6b9a6a', trim: '#eef3e6', armor: false, weapon: 'scroll' },
+  zijuan: { name: 'Zijuan', zh: '紫鹃', skin: '#f8dcc0', hat: 'bun', hatColor: BLACK, flower: '#b9a6d1', beard: 'none', robe: '#7d5a9a', trim: '#ece4f4', armor: false, weapon: 'flute' },
+  // Journey to the West: the pilgrim monk, his disciples and the white dragon horse, with demon kings as bots.
+  tangseng: { name: 'Tang Sanzang', zh: '唐僧', skin: '#f8dcc0', hat: 'vairocana', hatColor: '#d4a537', beard: 'none', robe: '#b8352f', trim: '#e8c86a', armor: false, weapon: 'ringstaff', beads: true },
+  wukong: { name: 'Sun Wukong', zh: '孙悟空', skin: '#f2d2a6', face: 'monkey', hat: 'circlet', hatColor: '#d4a537', beard: 'none', robe: '#d9a845', trim: '#b8352f', armor: false, weapon: 'goldstaff' },
+  bajie: { name: 'Zhu Bajie', zh: '猪八戒', skin: '#f4b8c0', face: 'pig', hat: 'pigears', hatColor: '#f4b8c0', beard: 'none', robe: '#2b2b33', trim: '#d4a537', armor: false, weapon: 'rake' },
+  shaseng: { name: 'Sha Wujing', zh: '沙僧', skin: '#9fb4c8', hat: 'bald', hatColor: '#9fb4c8', beard: 'redBristly', robe: '#4a6b8a', trim: '#d4a537', armor: false, weapon: 'monkspade', beads: true },
+  longma: { name: 'White Dragon Horse', zh: '白龙马', skin: '#f4f6f8', face: 'dragon', hat: 'dragonhorns', hatColor: '#d4a537', beard: 'none', robe: '#e9eef2', trim: '#7fa7c9', armor: false, weapon: 'pearl' },
+  guanyin: { name: 'Guanyin', zh: '观音', skin: '#fbe6d4', hat: 'veil', hatColor: '#fbfaf6', beard: 'none', robe: '#f1ede2', trim: '#7fa7c9', armor: false, weapon: 'vase' },
+  honghaier: { name: 'Red Boy', zh: '红孩儿', skin: '#f8d0b0', hat: 'tufts', hatColor: BLACK, beard: 'none', robe: '#d62f3a', trim: '#f2c14e', armor: false, weapon: 'firespear' },
+  niumowang: { name: 'Bull Demon King', zh: '牛魔王', skin: '#8a5a3a', face: 'bull', hat: 'bullhorns', hatColor: '#e9e0c8', beard: 'none', robe: '#2b2b33', trim: '#b8352f', armor: true, weapon: 'halberd' },
+  tieshan: { name: 'Princess Iron Fan', zh: '铁扇公主', skin: '#f8dcc0', hat: 'updo', hatColor: BLACK, flower: '#d62f3a', beard: 'none', robe: '#3d5a40', trim: '#e8c86a', armor: false, weapon: 'palmfan' },
+  jinjiao: { name: 'Golden Horn King', zh: '金角大王', skin: '#c9d4a8', hat: 'goldhorn', hatColor: '#d4a537', beard: 'bristly', robe: '#6b4a8a', trim: '#d4a537', armor: true, weapon: 'gourd' },
+  baigujing: { name: 'White Bone Lady', zh: '白骨精', skin: '#eef0f2', hat: 'updo', hatColor: '#e9eef2', flower: '#b9a6d1', beard: 'none', robe: '#f4f6f8', trim: '#9aa3ab', armor: false, weapon: 'sword' },
   zhongshizhong: { name: 'Zhong Shizhong', zh: '种师中', skin: '#e6bf98', hat: 'helmet', hatColor: '#e9eef2', plume: '#d62f3a', beard: 'whiteLong', robe: '#6b4a2b', trim: '#d9c08a', armor: true, weapon: 'bow' },
 };
 
@@ -80,12 +119,25 @@ const FIGURE_HERO: Record<HeroWorld, Record<Exclude<Figure, 'robot'>, HeroId>> =
   threekingdoms: { bear: 'liubei', fox: 'guanyu', frog: 'zhangfei', bunny: 'zhuge', panda: 'caocao', cat: 'zhaoyun', owl: 'sunquan' },
   squad: { bear: 'captain', fox: 'sniper', frog: 'engineer', bunny: 'radioman', panda: 'medic', cat: 'yuefei', owl: 'liqingzhao' },
   watermargin: { bear: 'songjiang', fox: 'wusong', frog: 'luzhishen', bunny: 'wuyong', panda: 'likui', cat: 'linchong', owl: 'husanniang' },
+  redchamber: { bear: 'baoyu', fox: 'daiyu', frog: 'baochai', bunny: 'xifeng', panda: 'liulaolao', cat: 'xiangyun', owl: 'tanchun' },
+  journeywest: { bear: 'tangseng', fox: 'wukong', frog: 'bajie', bunny: 'shaseng', panda: 'longma', cat: 'guanyin', owl: 'honghaier' },
 };
 /** Bots, by seat. */
 const BOT_HEROES: Record<HeroWorld, HeroId[]> = {
   threekingdoms: ['lubu', 'zhouyu', 'simayi', 'huangzhong'],
   squad: ['diqing', 'hanshizhong', 'lianghongyu', 'zhongshizhong'],
   watermargin: ['yanqing', 'huarong', 'gongsunsheng', 'sunerniang'],
+  redchamber: ['qingwen', 'xiren', 'pinger', 'zijuan'],
+  journeywest: ['niumowang', 'tieshan', 'jinjiao', 'baigujing'],
+};
+
+/** The two joker faces of each world: the big (red) joker and the small (black) one. */
+export const JOKER_HEROES: Record<HeroWorld, [HeroId, HeroId]> = {
+  threekingdoms: ['guanyu', 'caocao'],
+  squad: ['captain', 'sniper'],
+  watermargin: ['wusong', 'likui'],
+  redchamber: ['baoyu', 'daiyu'],
+  journeywest: ['wukong', 'bajie'],
 };
 
 export function heroFor(figure: Figure, tint?: number, world: HeroWorld = 'threekingdoms'): HeroId {

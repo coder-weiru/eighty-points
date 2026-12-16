@@ -9,6 +9,8 @@ export const WORLDS = [
   { id: 'threekingdoms', name: 'Three Kingdoms', emoji: '⚔️' },
   { id: 'squad', name: 'Time-Travel Squad', emoji: '🪖' },
   { id: 'watermargin', name: 'Water Margin', emoji: '🏴' },
+  { id: 'redchamber', name: 'Red Chamber', emoji: '🌸' },
+  { id: 'journeywest', name: 'Journey to the West', emoji: '🐒' },
 ] as const;
 
 export const THEMES = [

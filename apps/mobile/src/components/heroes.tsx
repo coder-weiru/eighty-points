@@ -2,10 +2,11 @@
  * Hero figures for the worlds that replace the animals, drawn in SVG in the same boxes as the animal figures
  * (head 64×56, body 64×36). Three Kingdoms: original cartoon heroes from the classic novel. Time-Travel Squad:
  * five original modern soldiers stranded in the Northern Song, with real Song heroes alongside them. Water Margin:
- * the outlaws of Liangshan from the classic novel.
+ * the outlaws of Liangshan from the classic novel. Red Chamber: the young people of the Jia mansion, from Dream of
+ * the Red Chamber. Journey to the West: the pilgrim monk, his disciples and the white dragon horse.
  * Each animal figure maps to a hero per world; bots get their own heroes.
  */
-import { BLACK, HEROES, type Hero, type HeroId, type HeroWorld } from './heroCast';
+import { BLACK, HEROES, JOKER_HEROES, type Hero, type HeroId, type HeroWorld } from './heroCast';
 import { Circle, Ellipse, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 export { HEROES, heroFor, type HeroId } from './heroCast';
@@ -21,17 +22,56 @@ function Face({ h, blink }: { h: Hero; blink: boolean }) {
         <Circle cx={x + 1.3} cy={31.4} r={0.8} fill="#fff" />
       </G>
     );
-  const brow = h.beard === 'bristly' || h.name === 'Guan Yu' || h.name === 'Cao Cao' || h.name === 'Lü Bu';
+  const brow = h.beard === 'bristly' || h.name === 'Guan Yu' || h.name === 'Cao Cao' || h.name === 'Lü Bu' || h.face === 'bull';
   return (
     <G>
-      <Circle cx={32} cy={33} r={18} fill={h.skin} />
+      {h.face === 'monkey' && (
+        <G>
+          <Circle cx={13} cy={34} r={5.5} fill="#b5763a" />
+          <Circle cx={51} cy={34} r={5.5} fill="#b5763a" />
+          <Circle cx={13} cy={34} r={3} fill={h.skin} />
+          <Circle cx={51} cy={34} r={3} fill={h.skin} />
+          <Circle cx={32} cy={33} r={19} fill="#b5763a" />
+        </G>
+      )}
+      {h.face === 'monkey' ? (
+        <Path d="M32 52 Q17 50 17 37 Q17 27 24 26 Q29 25.5 32 29 Q35 25.5 40 26 Q47 27 47 37 Q47 50 32 52 Z" fill={h.skin} />
+      ) : (
+        <Circle cx={32} cy={33} r={18} fill={h.skin} />
+      )}
       {[24, 40].map(eye)}
       <Path d={brow ? 'M19 26 L28 28.5 M45 26 L36 28.5' : 'M20 27 Q24 25 28 26.5 M44 27 Q40 25 36 26.5'} stroke={BLACK} strokeWidth={brow ? 2.4 : 1.6} strokeLinecap="round" fill="none" />
       <G opacity={0.5}>
         <Ellipse cx={19} cy={38} rx={3} ry={1.9} fill="#ff8f8f" />
         <Ellipse cx={45} cy={38} rx={3} ry={1.9} fill="#ff8f8f" />
       </G>
-      {h.beard === 'none' && <Path d="M28.5 41 Q32 44 35.5 41" stroke={BLACK} strokeWidth={1.6} fill="none" strokeLinecap="round" />}
+      {h.beard === 'none' && !h.face && <Path d="M28.5 41 Q32 44 35.5 41" stroke={BLACK} strokeWidth={1.6} fill="none" strokeLinecap="round" />}
+      {h.face === 'monkey' && <Path d="M27 42 Q32 46 37 42" stroke={BLACK} strokeWidth={1.6} fill="none" strokeLinecap="round" />}
+      {h.face === 'pig' && (
+        <G>
+          <Ellipse cx={32} cy={41} rx={7.5} ry={5.2} fill="#e98d9c" stroke="#c96a7a" strokeWidth={0.8} />
+          <Ellipse cx={29.2} cy={41} rx={1.4} ry={2} fill="#8a3a4a" />
+          <Ellipse cx={34.8} cy={41} rx={1.4} ry={2} fill="#8a3a4a" />
+          <Path d="M27 48 Q32 50.5 37 48" stroke={BLACK} strokeWidth={1.4} fill="none" strokeLinecap="round" />
+        </G>
+      )}
+      {h.face === 'dragon' && (
+        <G>
+          <Path d="M22 39 Q22 49 32 50 Q42 49 42 39 Q32 36 22 39 Z" fill="#e3e9ee" stroke="#b8c4cc" strokeWidth={0.8} />
+          <Circle cx={28.5} cy={42} r={1} fill="#5a6a78" />
+          <Circle cx={35.5} cy={42} r={1} fill="#5a6a78" />
+          <Path d="M23 44 Q14 44 9 50 M41 44 Q50 44 55 50" stroke="#d4a537" strokeWidth={1.2} fill="none" strokeLinecap="round" />
+          <Path d="M28 46.5 Q32 48 36 46.5" stroke="#5a6a78" strokeWidth={1.1} fill="none" strokeLinecap="round" />
+        </G>
+      )}
+      {h.face === 'bull' && (
+        <G>
+          <Ellipse cx={32} cy={43} rx={9} ry={6} fill="#c99a72" />
+          <Ellipse cx={28.5} cy={42.5} rx={1.4} ry={1.9} fill="#3a241a" />
+          <Ellipse cx={35.5} cy={42.5} rx={1.4} ry={1.9} fill="#3a241a" />
+          <Circle cx={32} cy={47.5} r={3} fill="none" stroke="#d4a537" strokeWidth={1.4} />
+        </G>
+      )}
     </G>
   );
 }
@@ -49,9 +89,10 @@ function BeardArt({ h }: { h: Hero }) {
       );
     }
     case 'bristly':
+    case 'redBristly':
       return (
         <G>
-          <Path d="M15 34 L18 40 L16 42 L21 45 L20 49 L25 48 L27 52 L31 49 L33 53 L36 49 L40 52 L42 47 L46 48 L45 44 L49 42 L47 39 L50 34 Q44 43 32 43 Q20 43 15 34 Z" fill={BLACK} />
+          <Path d="M15 34 L18 40 L16 42 L21 45 L20 49 L25 48 L27 52 L31 49 L33 53 L36 49 L40 52 L42 47 L46 48 L45 44 L49 42 L47 39 L50 34 Q44 43 32 43 Q20 43 15 34 Z" fill={h.beard === 'redBristly' ? '#b8352f' : BLACK} />
           <Path d="M27 40.5 Q32 38 37 40.5" stroke="#fff" strokeWidth={1.2} fill="none" strokeLinecap="round" opacity={0.6} />
         </G>
       );
@@ -212,6 +253,132 @@ function HatArt({ h }: { h: Hero }) {
           </G>
         </G>
       );
+    case 'goldcrown':
+      // A small gold crown on a topknot, a red pompom, and a band across the brow.
+      return (
+        <G>
+          <Path d="M14 31 Q13 13 32 13 Q51 13 50 31 Q46 21 32 21 Q18 21 14 31 Z" fill={BLACK} />
+          <Rect x={14} y={21} width={36} height={3.4} rx={1.7} fill="#c8443a" />
+          <Circle cx={32} cy={22.7} r={2.1} fill="#e8f0f4" stroke="#d4a537" strokeWidth={0.6} />
+          <Path d="M23 14 L24 4 L28 9 L32 2 L36 9 L40 4 L41 14 Z" fill={c} stroke="#8a6d1a" strokeWidth={0.8} />
+          <Circle cx={32} cy={2} r={2.6} fill={h.flower ?? '#d62f3a'} />
+          <Circle cx={32} cy={10} r={1.5} fill="#2e9e6a" />
+        </G>
+      );
+    case 'updo':
+    case 'phoenix':
+      // Hair pinned up in two loops, with a dangling hairpin and a flower; Xifeng wears a gold phoenix.
+      return (
+        <G>
+          <Path d="M13 34 Q11 12 32 12 Q53 12 51 34 Q47 21 32 20 Q17 21 13 34 Z" fill={c} />
+          <Ellipse cx={22} cy={8} rx={8} ry={6} fill={c} transform="rotate(-20 22 8)" />
+          <Ellipse cx={42} cy={8} rx={8} ry={6} fill={c} transform="rotate(20 42 8)" />
+          {h.hat === 'phoenix' ? (
+            <G>
+              <Path d="M24 6 Q32 -6 42 2 Q36 1 34 6 Q40 6 46 10 Q36 11 32 8 Q28 10 24 6 Z" fill="#d4a537" stroke="#8a6d1a" strokeWidth={0.6} />
+              <Circle cx={39} cy={2.5} r={1} fill="#d62f3a" />
+            </G>
+          ) : (
+            <G>
+              {[0, 72, 144, 216, 288].map((a) => (
+                <Ellipse key={a} cx={44} cy={14} rx={1.8} ry={3} fill={h.flower ?? '#f29bb2'} transform={`rotate(${a} 44 17)`} />
+              ))}
+              <Circle cx={44} cy={17} r={1.4} fill="#f2c14e" />
+            </G>
+          )}
+          <Line x1={14} y1={10} x2={26} y2={14} stroke="#d4a537" strokeWidth={1.4} strokeLinecap="round" />
+          <Line x1={15} y1={11} x2={13} y2={22} stroke="#d4a537" strokeWidth={0.6} />
+          <Circle cx={13} cy={23} r={1.4} fill={h.hat === 'phoenix' ? '#d62f3a' : (h.flower ?? '#f29bb2')} />
+        </G>
+      );
+    case 'kerchief':
+      // Grandma Liu: grey hair under a blue headscarf, knotted on top.
+      return (
+        <G>
+          <Path d="M14 31 Q13 16 32 16 Q51 16 50 31 Q46 23 32 23 Q18 23 14 31 Z" fill="#c9c4bc" />
+          <Path d="M12 26 Q12 8 32 8 Q52 8 52 26 Q44 19 32 19 Q20 19 12 26 Z" fill={c} />
+          <Path d="M28 9 Q24 2 29 2 Q32 5 32 8 Q32 5 35 2 Q40 2 36 9 Z" fill={c} stroke="#2e4a66" strokeWidth={0.6} />
+          {[20, 28, 36, 44].map((x) => <Circle key={x} cx={x} cy={14} r={1} fill="#fff" opacity={0.6} />)}
+        </G>
+      );
+    case 'vairocana':
+      // The pilgrim's five-panel crown over a shaved head.
+      return (
+        <G>
+          <Path d="M14 30 Q14 13 32 13 Q50 13 50 30 Q46 22 32 21 Q18 22 14 30 Z" fill={h.skin} />
+          {[-2, -1, 0, 1, 2].map((i) => (
+            <G key={i} transform={`rotate(${i * 18} 32 26)`}>
+              <Path d="M28 18 L28 8 Q32 3 36 8 L36 18 Z" fill={c} stroke="#8a6d1a" strokeWidth={0.7} />
+              <Circle cx={32} cy={11} r={1.6} fill={i === 0 ? '#d62f3a' : '#2e7d9e'} />
+            </G>
+          ))}
+          <Rect x={16} y={17} width={32} height={3.2} rx={1.6} fill={c} stroke="#8a6d1a" strokeWidth={0.6} />
+          <Path d="M16 19 Q9 24 10 34 M48 19 Q55 24 54 34" stroke="#d62f3a" strokeWidth={1.6} fill="none" strokeLinecap="round" />
+        </G>
+      );
+    case 'circlet':
+      // The monkey's furry crown and the golden headband.
+      return (
+        <G>
+          <Path d="M14 28 Q14 11 32 11 Q50 11 50 28 Q44 19 32 19 Q20 19 14 28 Z" fill="#9a5f2c" />
+          <Path d="M15 24 Q32 15 49 24 L49 27.5 Q32 18.5 15 27.5 Z" fill={c} stroke="#8a6d1a" strokeWidth={0.6} />
+          <Circle cx={32} cy={20.5} r={2} fill={c} stroke="#8a6d1a" strokeWidth={0.6} />
+          <Path d="M28 11 Q30 5 32 10 Q34 5 36 11" stroke="#9a5f2c" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+        </G>
+      );
+    case 'pigears':
+      return (
+        <G>
+          <Path d="M17 20 Q2 14 5 34 Q12 30 19 27 Z" fill={c} stroke="#c96a7a" strokeWidth={0.8} />
+          <Path d="M47 20 Q62 14 59 34 Q52 30 45 27 Z" fill={c} stroke="#c96a7a" strokeWidth={0.8} />
+          <Path d="M20 21 Q20 9 32 9 Q44 9 44 21 Q38 17 32 17 Q26 17 20 21 Z" fill={BLACK} />
+          <Rect x={20} y={18} width={24} height={3.4} rx={1.7} fill="#d4a537" />
+        </G>
+      );
+    case 'dragonhorns':
+      return (
+        <G>
+          <Path d="M22 16 Q16 6 18 -2 M19 7 Q13 5 11 0 M42 16 Q48 6 46 -2 M45 7 Q51 5 53 0" stroke={c} strokeWidth={2.4} fill="none" strokeLinecap="round" />
+          <Path d="M16 27 Q14 12 32 13 Q50 12 48 27 Q44 19 32 19 Q20 19 16 27 Z" fill="#7fb7d9" />
+          <Path d="M24 14 Q26 8 29 13 Q31 7 33 13 Q35 7 37 13 Q40 8 40 14" stroke="#5a9ac4" strokeWidth={1.6} fill="none" strokeLinecap="round" />
+        </G>
+      );
+    case 'veil':
+      // A white hood and veil with a jewel at the brow.
+      return (
+        <G>
+          <Path d="M10 46 Q8 9 32 8 Q56 9 54 46 Q51 40 49 30 Q46 19 32 19 Q18 19 15 30 Q13 40 10 46 Z" fill={c} stroke="#d9d4c4" strokeWidth={0.8} />
+          <Path d="M18 21 Q32 14 46 21" stroke="#d4a537" strokeWidth={1.4} fill="none" />
+          <Circle cx={32} cy={17} r={2.4} fill="#2e9e6a" stroke="#d4a537" strokeWidth={0.8} />
+        </G>
+      );
+    case 'tufts':
+      // A boy's two little topknots.
+      return (
+        <G>
+          <Path d="M16 27 Q15 14 32 14 Q49 14 48 27 Q44 20 32 20 Q20 20 16 27 Z" fill={c} opacity={0.85} />
+          <Circle cx={20} cy={11} r={5.5} fill={c} />
+          <Circle cx={44} cy={11} r={5.5} fill={c} />
+          <Rect x={16.5} y={14} width={7} height={2.4} rx={1.2} fill="#d62f3a" />
+          <Rect x={40.5} y={14} width={7} height={2.4} rx={1.2} fill="#d62f3a" />
+        </G>
+      );
+    case 'bullhorns':
+      return (
+        <G>
+          <Path d="M17 22 Q4 20 3 6 Q10 14 20 16 Z" fill={c} stroke="#a89a78" strokeWidth={0.8} />
+          <Path d="M47 22 Q60 20 61 6 Q54 14 44 16 Z" fill={c} stroke="#a89a78" strokeWidth={0.8} />
+          <Path d="M15 29 Q14 13 32 13 Q50 13 49 29 Q44 20 32 20 Q20 20 15 29 Z" fill={BLACK} />
+        </G>
+      );
+    case 'goldhorn':
+      return (
+        <G>
+          <Path d="M13 31 L12 20 L17 22 L18 13 L24 17 L32 10 L40 17 L46 13 L47 22 L52 20 L51 31 Q46 20 32 20 Q18 20 13 31 Z" fill="#3b2a4a" />
+          <Path d="M28 14 Q32 -6 36 14 Z" fill={c} stroke="#8a6d1a" strokeWidth={0.8} />
+          <Rect x={15} y={19} width={34} height={3.4} rx={1.7} fill={c} />
+        </G>
+      );
     case 'helmet':
     case 'pheasant':
       return (
@@ -288,7 +455,7 @@ export function HeroBody({ hero }: { hero: HeroId }) {
       <Rect x={16} y={24} width={32} height={3.6} rx={1.5} fill={h.modern ? '#2b2b2b' : h.trim} />
       {h.beard === 'long' && <Path d="M27 0 Q32 14 37 0 Z" fill={BLACK} />}
       {h.beard === 'whiteLong' && <Path d="M27 0 Q32 12 37 0 Z" fill="#f4f4f4" />}
-      {h.hat === 'bald' && (
+      {(h.hat === 'bald' || h.beads) && (
         <G>
           {Array.from({ length: 11 }, (_, i) => {
             const a = Math.PI * (0.1 + (0.8 * i) / 10);
@@ -339,6 +506,57 @@ function WeaponBack({ h }: { h: Hero }) {
           <Pole x={58} />
           <Path d="M58 0 L59.6 6 L56.4 6 Z" fill="#cfd6dc" />
           <Path d="M58 6 Q50 6 50 12 Q54 10 58 11 Z M58 6 Q64 5 64 11 Q61 10 58 11 Z" fill="#cfd6dc" stroke="#7a8591" strokeWidth={0.5} />
+        </G>
+      );
+    case 'ringstaff':
+      return (
+        <G>
+          <Line x1={58} y1={36} x2={58} y2={4} stroke="#d4a537" strokeWidth={2.2} strokeLinecap="round" />
+          <Path d="M58 4 Q51 2 53 -4 Q58 -9 63 -4 Q65 2 58 4 Z" fill="none" stroke="#d4a537" strokeWidth={1.6} />
+          {[[53, -2], [63, -2], [55, 2.5], [61, 2.5]].map(([x, y]) => <Circle key={`${x}${y}`} cx={x} cy={y} r={1.6} fill="none" stroke="#d4a537" strokeWidth={0.9} />)}
+        </G>
+      );
+    case 'goldstaff':
+      return (
+        <G transform="rotate(16 56 18)">
+          <Rect x={54.6} y={-4} width={3} height={42} rx={1.5} fill="#b8352f" />
+          <Rect x={54} y={-5} width={4.2} height={6} rx={1} fill="#d4a537" />
+          <Rect x={54} y={33} width={4.2} height={6} rx={1} fill="#d4a537" />
+        </G>
+      );
+    case 'rake':
+      return (
+        <G>
+          <Pole x={58} />
+          <Rect x={50} y={0} width={14} height={4} rx={1} fill="#9aa3ab" stroke="#6a737b" strokeWidth={0.6} />
+          {[51, 53, 55, 57, 59, 61, 63].map((x) => <Line key={x} x1={x} y1={4} x2={x} y2={9} stroke="#9aa3ab" strokeWidth={1.1} strokeLinecap="round" />)}
+        </G>
+      );
+    case 'firespear':
+      return (
+        <G>
+          <Pole x={58} />
+          <Path d="M58 10 L60 3 L58 -2 L56 3 Z" fill="#cfd6dc" stroke="#7a8591" strokeWidth={0.5} />
+          <Path d="M58 2 Q50 -2 55 -10 Q56 -4 58 -6 Q60 -12 64 -6 Q66 0 58 2 Z" fill="#f28c28" opacity={0.85} />
+          <Path d="M58 0 Q55 -3 57 -7 Q59 -4 61 -6 Q62 -2 58 0 Z" fill="#f2d14e" />
+        </G>
+      );
+    case 'hoe':
+      return (
+        <G>
+          <Line x1={58} y1={36} x2={58} y2={2} stroke="#8a5a2b" strokeWidth={1.8} strokeLinecap="round" />
+          <Path d="M58 2 L64 4 L63 9 L58 6 Z" fill="#cfd6dc" stroke="#7a8591" strokeWidth={0.5} />
+          <Path d="M54 14 Q58 10 62 14 L61 22 L55 22 Z" fill="#c9a26a" stroke="#8a6d3a" strokeWidth={0.5} />
+          {[[56, 13], [59, 12], [61, 14]].map(([x, y]) => <Circle key={x} cx={x} cy={y} r={1.4} fill="#f29bb2" />)}
+        </G>
+      );
+    case 'kite':
+      return (
+        <G>
+          <Path d="M1 6 L8 0 L14 7 L7 14 Z" fill="#f2c14e" stroke="#b8352f" strokeWidth={0.8} />
+          <Path d="M1 6 L14 7 M8 0 L7 14" stroke="#b8352f" strokeWidth={0.5} />
+          <Path d="M7 14 Q5 19 8 23 Q5 27 7 31" stroke="#b8352f" strokeWidth={0.8} fill="none" />
+          <Path d="M12 9 Q17 15 16 24" stroke="#ccc" strokeWidth={0.6} fill="none" />
         </G>
       );
     case 'monkspade':
@@ -460,6 +678,100 @@ function WeaponFront({ h }: { h: Hero }) {
           <Circle cx={8} cy={8} r={2.4} fill="#d62f3a" />
         </G>
       );
+    case 'jade':
+      return (
+        <G>
+          <Path d="M26 5 Q32 14 38 5" stroke="#d62f3a" strokeWidth={0.9} fill="none" />
+          <Ellipse cx={32} cy={15} rx={3.6} ry={4.6} fill="#5fc18a" stroke="#2e7d4f" strokeWidth={0.8} />
+          <Ellipse cx={31} cy={13.5} rx={1} ry={1.6} fill="#fff" opacity={0.6} />
+          <Path d="M30.5 19.5 L29 24 M33.5 19.5 L35 24" stroke="#d62f3a" strokeWidth={0.9} />
+        </G>
+      );
+    case 'roundfan':
+      return (
+        <G>
+          <Line x1={47} y1={30} x2={47} y2={20} stroke="#8a6d1a" strokeWidth={1.6} />
+          <Circle cx={47} cy={13} r={8} fill="#fbf6ea" stroke="#c9a227" strokeWidth={1} />
+          <Path d="M44 12 Q46 9 47 12 Q48 9 50 12 Q48 14 47 13 Q46 14 44 12 Z" fill="#7fa7c9" />
+        </G>
+      );
+    case 'abacus':
+      return (
+        <G>
+          <Rect x={39} y={13} width={17} height={12} rx={1} fill="none" stroke="#6b3a1a" strokeWidth={1.6} />
+          <Line x1={39} y1={17} x2={56} y2={17} stroke="#6b3a1a" strokeWidth={1} />
+          {[42, 45, 48, 51, 54].map((x) => (
+            <G key={x}>
+              <Line x1={x} y1={13} x2={x} y2={25} stroke="#6b3a1a" strokeWidth={0.5} />
+              <Circle cx={x} cy={15} r={1.2} fill="#a0522d" />
+              <Circle cx={x} cy={20} r={1.2} fill="#a0522d" />
+              <Circle cx={x} cy={22.6} r={1.2} fill="#a0522d" />
+            </G>
+          ))}
+        </G>
+      );
+    case 'basket':
+      return (
+        <G>
+          <Path d="M8 12 Q14 4 20 12" stroke="#8a6d3a" strokeWidth={1.4} fill="none" />
+          <Path d="M5 13 L23 13 L20 25 L8 25 Z" fill="#c9a26a" stroke="#8a6d3a" strokeWidth={0.6} />
+          <Path d="M6 17 L22 17 M7 21 L21 21" stroke="#8a6d3a" strokeWidth={0.5} />
+          <Circle cx={10} cy={11} r={3} fill="#7ab648" />
+          <Circle cx={16} cy={10.5} r={3.2} fill="#d9534f" />
+        </G>
+      );
+    case 'peony':
+      return (
+        <G>
+          <Line x1={45} y1={28} x2={48} y2={16} stroke="#4f7a3a" strokeWidth={1.4} />
+          {[0, 60, 120, 180, 240, 300].map((a) => <Ellipse key={a} cx={48} cy={10} rx={3} ry={5} fill="#e86a92" transform={`rotate(${a} 48 13)`} />)}
+          <Circle cx={48} cy={13} r={2.6} fill="#f2c14e" />
+          <Path d="M46 20 Q42 18 41 21 Q44 22 46 20 Z" fill="#4f7a3a" />
+        </G>
+      );
+    case 'teapot':
+      return (
+        <G>
+          <Ellipse cx={47} cy={20} rx={7} ry={5.6} fill="#f4f6f8" stroke="#7fa7c9" strokeWidth={0.8} />
+          <Path d="M54 18 Q59 15 58 12" stroke="#7fa7c9" strokeWidth={1.6} fill="none" strokeLinecap="round" />
+          <Path d="M40 17 Q36 20 40 23" stroke="#7fa7c9" strokeWidth={1.4} fill="none" />
+          <Rect x={44.5} y={12.5} width={5} height={2.4} rx={1} fill="#7fa7c9" />
+          <Path d="M43 20 Q47 22 51 20" stroke="#7fa7c9" strokeWidth={0.6} fill="none" />
+        </G>
+      );
+    case 'pearl':
+      return (
+        <G>
+          <Circle cx={32} cy={15} r={6} fill="#f2f8ff" opacity={0.5} />
+          <Circle cx={32} cy={15} r={3.8} fill="#e8f2fb" stroke="#9fc3df" strokeWidth={0.8} />
+          <Circle cx={30.8} cy={13.8} r={1.1} fill="#fff" />
+        </G>
+      );
+    case 'vase':
+      return (
+        <G>
+          <Path d="M44 14 Q40 20 43 26 L51 26 Q54 20 50 14 L49 10 L45 10 Z" fill="#fbfaf6" stroke="#b9c4cc" strokeWidth={0.8} />
+          <Path d="M47 10 Q46 2 50 -2 M47 8 Q52 4 56 4" stroke="#6b9a3a" strokeWidth={1} fill="none" />
+          {[[49, 1], [52, 4.5], [55, 3.5]].map(([x, y]) => <Ellipse key={x} cx={x} cy={y} rx={0.9} ry={2} fill="#7ab648" transform={`rotate(40 ${x} ${y})`} />)}
+        </G>
+      );
+    case 'palmfan':
+      return (
+        <G>
+          <Line x1={46} y1={30} x2={48} y2={20} stroke="#6b4a2b" strokeWidth={1.8} />
+          <Path d="M48 21 Q36 14 40 2 Q48 -4 58 2 Q62 14 48 21 Z" fill="#5a8a3a" stroke="#3d6a24" strokeWidth={0.8} />
+          <Path d="M48 20 L44 6 M48 20 L49 2 M48 20 L55 6" stroke="#3d6a24" strokeWidth={0.6} />
+        </G>
+      );
+    case 'gourd':
+      return (
+        <G>
+          <Circle cx={47} cy={23} r={5} fill="#d4a537" stroke="#8a6d1a" strokeWidth={0.6} />
+          <Circle cx={47} cy={15.5} r={3.4} fill="#d4a537" stroke="#8a6d1a" strokeWidth={0.6} />
+          <Rect x={45.8} y={10} width={2.4} height={3} rx={0.6} fill="#6b4a2b" />
+          <Path d="M44 19 Q47 20.5 50 19" stroke="#d62f3a" strokeWidth={1} fill="none" />
+        </G>
+      );
     case 'flute':
       return <Line x1={40} y1={22} x2={56} y2={10} stroke="#6b8f3a" strokeWidth={2.4} strokeLinecap="round" />;
     case 'scroll':
@@ -478,11 +790,11 @@ function WeaponFront({ h }: { h: Hero }) {
 /**
  * A hero as a joker face, in the card's 52×74 box. Three Kingdoms: Guan Yu on the big joker (red), Cao Cao on
  * the small joker (black). Time-Travel Squad: the Captain on the big joker, the Sniper on the small one. Water
- * Margin: Wu Song on the big joker, Li Kui, the Black Whirlwind, on the small one. The left strip keeps the JOKER index.
+ * Margin: Wu Song on the big joker, Li Kui, the Black Whirlwind, on the small one. Red Chamber: Baoyu and Daiyu.
+ * Journey to the West: Sun Wukong and Zhu Bajie. The left strip keeps the JOKER index.
  */
 export function HeroJoker({ big, world = 'threekingdoms' }: { big: boolean; world?: HeroWorld }) {
-  const hero: HeroId =
-    world === 'squad' ? (big ? 'captain' : 'sniper') : world === 'watermargin' ? (big ? 'wusong' : 'likui') : big ? 'guanyu' : 'caocao';
+  const hero: HeroId = JOKER_HEROES[world][big ? 0 : 1];
   const ink = big ? '#b3202a' : '#1d1a18';
   return (
     <G>

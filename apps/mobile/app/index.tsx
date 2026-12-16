@@ -103,7 +103,7 @@ export default function Home() {
             ))}
           </View>
           <Text style={styles.title}>{tr('80 Points')}</Text>
-          <Text style={styles.subtitle}>{festive ? tr('Merry Christmas! ') : { classic: '', threekingdoms: '天下三分 · ', squad: '穿越大宋 · ', watermargin: '替天行道 · ' }[world]}{tr('The card game for four friends, two teams and one King suit.')}</Text>
+          <Text style={styles.subtitle}>{festive ? tr('Merry Christmas! ') : { classic: '', threekingdoms: '天下三分 · ', squad: '穿越大宋 · ', watermargin: '替天行道 · ', redchamber: '大观园里 · ', journeywest: '西天取经 · ' }[world]}{tr('The card game for four friends, two teams and one King suit.')}</Text>
           <View style={styles.themeWrap}>
             <Pressable style={styles.themeButton} onPress={() => setPicking((p) => !p)} accessibilityRole="button" accessibilityLabel={tr(`World: ${worldLabel}. Theme: ${themeLabel}. Change`)}>
               <Text style={styles.themeButtonText}>⚙️ 🌏 {worldLabel}  ·  🎨 {themeLabel}  ·  🌐 {LANGS.find((l) => l.id === lang)!.name}  {picking ? '▴' : '▾'}</Text>
@@ -136,7 +136,7 @@ export default function Home() {
 
           <View style={styles.panel}>
             <Text style={styles.label}>{tr('Your name')}</Text>
-            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder={tr(`Your name (optional: ${{ classic: 'Bear, Fox', threekingdoms: 'Liu Bei, Guan Yu', squad: 'Captain, Sniper', watermargin: 'Song Jiang, Wu Song' }[world]}…)`)} placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
+            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder={tr(`Your name (optional: ${{ classic: 'Bear, Fox', threekingdoms: 'Liu Bei, Guan Yu', squad: 'Captain, Sniper', watermargin: 'Song Jiang, Wu Song', redchamber: 'Baoyu, Daiyu', journeywest: 'Wukong, Bajie' }[world]}…)`)} placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
             <Text style={styles.hint}>{tr('Leave it empty to go by your figure\'s name. You can change it later in the lobby.')}</Text>
             <Button title={tr(busy ? 'Creating…' : 'New table')} onPress={newTable} disabled={busy} />
           </View>
