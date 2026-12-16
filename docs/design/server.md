@@ -40,6 +40,7 @@ CREATE TABLE secrets(hand INTEGER PRIMARY KEY, seed BLOB);        -- never sent 
 - The in-memory `GameState` is rebuilt from `events` when the object starts (after eviction or hibernation), then kept in memory.
 - Every write is `INSERT` of events plus a `meta` update in one transaction (`ctx.storage.transactionSync`).
 - A finished or abandoned game stays readable for 1 year, then an alarm deletes the room's data. A table that never started is deleted 1 year after it was made. Games in progress are kept.
+- The creator can delete a table sooner: `DELETE /api/tables/:code` with their token as a Bearer header, allowed once the game is over or abandoned, or after 24 hours with no move or join (`lastActiveAt`). `GET /api/tables/:code` with the token adds `canDelete`.
 
 ## Connection lifecycle
 

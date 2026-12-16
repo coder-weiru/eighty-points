@@ -36,6 +36,12 @@ export async function savedTables(): Promise<SavedTable[]> {
   }
 }
 
+/** Drop a table from this phone's list (it was deleted, or expired). */
+export async function forgetTable(code: string): Promise<void> {
+  const rest = (await savedTables()).filter((t) => t.code !== code);
+  await setItem(TABLES_KEY, JSON.stringify(rest));
+}
+
 export async function saveTable(code: string, name: string): Promise<void> {
   const rest = (await savedTables()).filter((t) => t.code !== code);
   const list = [{ code, name, lastSeen: Date.now() }, ...rest].slice(0, 10);

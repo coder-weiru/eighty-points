@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../src/components/Button';
 import { Card } from '../src/components/Card';
@@ -8,9 +8,9 @@ import { Felt } from '../src/components/Felt';
 import { Lights } from '../src/components/festive';
 import { autoTheme, phoneLook, setThemeChoice, setWorld, THEMES, useFestive, usePhoneThemeChoice, usePhoneWorld, useThemeId, WORLDS } from '../src/lib/theme';
 import { LANGS, setLang, tr, useLang } from '../src/lib/lang';
-import { createTable, normalizeCode } from '../src/lib/api';
+import { createTable, deleteTable, normalizeCode, previewTable } from '../src/lib/api';
 import { tablePath } from '../src/lib/config';
-import { deviceToken, savedTables, saveTable, type SavedTable } from '../src/lib/storage';
+import { deviceToken, forgetTable, savedTables, saveTable, type SavedTable } from '../src/lib/storage';
 import { colors, radius } from '../src/theme';
 
 const HERO = ['SA-0', 'HK-0', 'BJK-0', 'D10-0', 'C5-0'];
@@ -22,6 +22,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [recent, setRecent] = useState<SavedTable[]>([]);
+  const [deletable, setDeletable] = useState<Set<string>>(new Set());
   const festive = useFestive();
   const choice = usePhoneThemeChoice();
   const themeId = useThemeId();
@@ -33,11 +34,39 @@ export default function Home() {
   const { width } = useWindowDimensions();
 
   useEffect(() => {
-    void savedTables().then((list) => {
+    void savedTables().then(async (list) => {
       setRecent(list);
       if (list[0]) setName(list[0].name);
+      // Ask the server which tables this phone may delete, and drop ones that no longer exist.
+      const token = await deviceToken();
+      const previews = await Promise.all(list.map((t) => previewTable(t.code, token).then((p) => [t.code, p] as const).catch(() => [t.code, undefined] as const)));
+      const gone = previews.filter(([, p]) => p === null).map(([c]) => c);
+      for (const c of gone) await forgetTable(c);
+      if (gone.length) setRecent((r) => r.filter((t) => !gone.includes(t.code)));
+      setDeletable(new Set(previews.filter(([, p]) => p?.canDelete).map(([c]) => c)));
     });
   }, []);
+
+  const removeTable = (code: string) => {
+    const go = async () => {
+      try {
+        await deleteTable(code, await deviceToken());
+        await forgetTable(code);
+        setRecent((r) => r.filter((t) => t.code !== code));
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    };
+    const question = tr(`Delete table ${code.slice(0, 3)} ${code.slice(3)} and its history for everyone?`);
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm?.(question)) void go();
+    } else {
+      Alert.alert(tr('Delete table'), question, [
+        { text: tr('Cancel'), style: 'cancel' },
+        { text: tr('Delete'), style: 'destructive', onPress: () => void go() },
+      ]);
+    }
+  };
 
   const newTable = async () => {
     setBusy(true);
@@ -138,11 +167,16 @@ export default function Home() {
                 <View key={item.code} style={styles.resume}>
                   <Pressable style={styles.resumeMain} onPress={() => router.push(tablePath(item.code))} accessibilityRole="button" accessibilityLabel={tr(`Resume table ${item.code}${item.name ? ` as ${item.name}` : ''}`)}>
                     <Text style={styles.resumeCode}>{item.code.slice(0, 3)} {item.code.slice(3)}</Text>
-                    <Text style={styles.resumeName}>{item.name ? `as ${item.name}` : 'Resume'}  ›</Text>
+                    <Text style={styles.resumeName}>{item.name ? tr(`as ${item.name}`) : tr('Resume')}  ›</Text>
                   </Pressable>
                   <Pressable onPress={() => router.push(`/history/${item.code}`)} accessibilityRole="button" accessibilityLabel={tr(`History of table ${item.code}`)} hitSlop={8}>
                     <Text style={styles.historyLink}>{tr('History')}</Text>
                   </Pressable>
+                  {deletable.has(item.code) && (
+                    <Pressable onPress={() => removeTable(item.code)} accessibilityRole="button" accessibilityLabel={tr(`Delete table ${item.code}`)} hitSlop={8}>
+                      <Text style={styles.deleteLink}>{tr('Delete')}</Text>
+                    </Pressable>
+                  )}
                 </View>
               ))}
             </View>
@@ -169,6 +203,7 @@ const styles = StyleSheet.create({
   resume: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' },
   resumeMain: { flex: 1, flexDirection: 'row', justifyContent: 'space-between' },
   historyLink: { color: colors.gold, fontWeight: '800' },
+  deleteLink: { color: '#ff8a80', fontWeight: '800' },
   hint: { color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: -4 },
   themeWrap: { alignItems: 'center', gap: 8 },
   themeButton: { backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },

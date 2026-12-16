@@ -9,7 +9,7 @@ export { TableRoom };
 // The web build may be served from another origin (Expo dev server, preview hosts). No cookies are used.
 const CORS = {
   'access-control-allow-origin': '*',
-  'access-control-allow-methods': 'GET, POST, OPTIONS',
+  'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
   'access-control-allow-headers': 'content-type, authorization',
 };
 
@@ -56,10 +56,21 @@ export default {
     if (!code || !CODE_PATTERN.test(code)) return json({ error: 'Not found' }, 404);
     const stub = env.TABLES.get(env.TABLES.idFromName(code));
 
-    // GET /api/tables/:code
+    const bearer = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ?? '';
+
+    // GET /api/tables/:code  (with a Bearer token, also says whether this phone may delete it)
     if (parts.length === 3 && request.method === 'GET') {
       const preview = await stub.preview();
-      return preview ? json(preview) : json({ error: 'Not found' }, 404);
+      if (!preview) return json({ error: 'Not found' }, 404);
+      return json(bearer ? { ...preview, canDelete: await stub.canDelete(bearer) } : preview);
+    }
+
+    // DELETE /api/tables/:code  with "Authorization: Bearer <token>": the creator deletes a finished or idle table.
+    if (parts.length === 3 && request.method === 'DELETE') {
+      if (!(await stub.preview())) return json({ error: 'Not found' }, 404);
+      return (bearer && (await stub.deleteTable(bearer)))
+        ? json({ ok: true })
+        : json({ error: 'Only the table creator can delete it, once the game is over or after a day with no moves.' }, 403);
     }
 
     // GET /api/tables/:code/history  with "Authorization: Bearer <token>" (kept out of the URL and logs).

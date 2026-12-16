@@ -175,7 +175,7 @@ No accounts are needed for v1: a player is a name plus a device token, so a drop
 
 | Screen | What the player sees and does |
 | --- | --- |
-| Home | New table, join by code, resume a game in progress. |
+| Home | New table, join by code, resume a game in progress. The creator of a table can delete it (and its history, for everyone) once the game is over or after a day with no moves; a game still being played can't be deleted. Deleted or expired tables drop off everyone's list. |
 | Lobby | Four seats, team colours, share link, Start button. Behind the ⚙️ settings button: the warning limit (0, 1 or 2) and the table's World and Theme, which only the creator can change. A new table takes the creator's World and Theme from their home screen, and every player at the table sees that look, so names match. Language stays each player's own. |
 | Deal | Cards arrive one at a time into your hand (one every 0.75 seconds), sorted as they land. A **Declare** button lights up when you hold a level card (or a pair to overturn). The current King suit and who declared it stay on screen. |
 | Trick play | Your hand fanned along the bottom; tap cards to select, tap **Play**. Illegal selections are blocked with a short reason ("You must follow hearts"). The other three seats show their played cards in the middle. |

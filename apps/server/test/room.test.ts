@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { botAction, replay, type Action, type Seat } from '@eighty-points/engine';
 import { CLOSE } from '@eighty-points/protocol';
-import { BOT_BURY_DELAY_MS, DRAW_INTERVAL_MS, RETENTION_MS, Room } from '../src/room.js';
+import { BOT_BURY_DELAY_MS, DRAW_INTERVAL_MS, IDLE_DELETE_MS, RETENTION_MS, Room } from '../src/room.js';
 import { newCode, CODE_PATTERN } from '../src/codes.js';
 import { FakeHost, fullTable, runDraw, send, token } from './fakes.js';
 
@@ -355,6 +355,41 @@ describe('Table look', () => {
     await send(room, bob, { t: 'config', theme: 'everyday' });
     expect(bob.last('error')).toBeTruthy();
     expect(ann.last('view')!.table.look).toEqual({ world: 'squad', theme: 'christmas' });
+  });
+});
+
+describe('Deleting a table', () => {
+  it('lets only the creator delete, and only once the table has been idle for a day', async () => {
+    const { host, room, conns } = await fullTable();
+    await send(room, conns[0]!, { t: 'start' });
+    expect(await room.canDelete(token(0))).toBe(false); // being played
+    host.clock += IDLE_DELETE_MS - 1;
+    expect(await room.deleteTable(token(0))).toBe(false);
+    host.clock += 1;
+    expect(await room.canDelete(token(1))).toBe(false); // not the creator
+    expect(await room.deleteTable(token(1))).toBe(false);
+    expect(host.deleted).toBe(false);
+    expect(await room.deleteTable(token(0))).toBe(true);
+    expect(host.deleted).toBe(true);
+    expect(conns[2]!.closed?.code).toBe(CLOSE.UNAUTHORIZED);
+    expect(room.preview()).toBeNull();
+  });
+
+  it('counts a move as activity', async () => {
+    const { host, room, conns } = await fullTable();
+    await send(room, conns[0]!, { t: 'start' });
+    host.clock += IDLE_DELETE_MS - 10;
+    runDraw(host, room); // the draw is play: the clock starts again
+    expect(await room.canDelete(token(0))).toBe(false);
+  });
+
+  it('lets the creator delete a finished table at once', async () => {
+    const { room, conns } = await fullTable();
+    await send(room, conns[0]!, { t: 'start' });
+    // Playing a whole game to the end takes many hands; mark it over the way commit() does when it ends.
+    (room as unknown as { meta: { status: string } }).meta.status = 'over';
+    expect(await room.canDelete(token(0))).toBe(true);
+    expect(await room.canDelete(token(2))).toBe(false);
   });
 });
 
