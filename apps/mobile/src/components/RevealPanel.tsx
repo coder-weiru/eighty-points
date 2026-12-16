@@ -49,8 +49,8 @@ export function RevealPanel({ table, me, only, onClose }: { table: TableView; me
               kingSuit={kingSuit}
             />
           ))}
-          {withBottom && reveal.bottom.length > 0 && <Row label={tr('Bottom')} cardIds={reveal.bottom} width={width} level={level} kingSuit={kingSuit} />}
-          {withBottom && reveal.buried.length > 0 && <Row label={tr('Buried')} cardIds={reveal.buried} width={width} level={level} kingSuit={kingSuit} />}
+          {withBottom && reveal.bottom.length > 0 && <Row label={tr('Bottom, as dealt')} cardIds={reveal.bottom} width={width} level={level} kingSuit={kingSuit} />}
+          {withBottom && reveal.buried.length > 0 && <Row label={tr('Buried by the host')} cardIds={reveal.buried} width={width} level={level} kingSuit={kingSuit} />}
         </ScrollView>
       </View>
     </View>
