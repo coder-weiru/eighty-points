@@ -66,18 +66,29 @@ describe('Seat views', () => {
     expect(v).not.toContain(s.hand!.seed);
   });
 
-  it('turns a finished trick face down once the next trick is led, and hides the running points', () => {
+  it('puts no cards on the pile when the host side wins the points', () => {
+    let s = handWith({ hands: [ids('HA'), ids('H5'), ids('H10'), ids('H4')] });
+    for (const [seat, card] of [[0, 'HA'], [1, 'H5'], [2, 'H10'], [3, 'H4']] as const) {
+      s = act(s, { type: 'play', seat, cardIds: ids(card) }).state;
+    }
+    expect(s.hand!.pointPile).toEqual({ seat: null, cardIds: [] });
+  });
+
+  it('turns a finished trick face down once the next trick is led, but keeps the other side\'s point cards face up', () => {
     let s = handWith({ hands: [ids('H9', 'C3'), ids('HK', 'C4'), ids('H10', 'C5'), ids('H5', 'C6')] });
     for (const [seat, card] of [[0, 'H9'], [1, 'HK'], [2, 'H10'], [3, 'H5']] as const) {
       s = act(s, { type: 'play', seat, cardIds: ids(card) }).state;
     }
     const between = viewFor(s, 2).table!;
     expect(between.lastTrick?.winner).toBe(1);
-    expect(between.opponentsPoints).toBeNull();
+    expect(between.opponentsPoints).toBe(25);
+    expect(between.pointPile).toEqual({ seat: 1, cardIds: ids('HK', 'H10', 'H5') });
     s = act(s, { type: 'play', seat: 1, cardIds: ids('C4') }).state;
-    const next = JSON.stringify(viewFor(s, 2).table);
-    expect(viewFor(s, 2).table!.lastTrick).toBeNull();
-    for (const card of ['H9', 'HK', 'H10', 'H5']) expect(next).not.toContain(`"${ids(card)[0]}"`);
+    const next = viewFor(s, 2).table!;
+    expect(next.lastTrick).toBeNull();
+    // The 9 is gone face down; the point cards stay face up in seat 1's pile.
+    expect(JSON.stringify(next)).not.toContain(`"${ids('H9')[0]}"`);
+    expect(next.pointPile.cardIds).toEqual(ids('HK', 'H10', 'H5'));
   });
 
   it('prompts the seat whose turn it is', () => {

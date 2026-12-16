@@ -239,9 +239,44 @@ function TableArea({ table, me, children }: { table: TableView; me: Seat; childr
           size={40}
         />
       </View>
+      {t && t.pointPile.seat !== null && t.pointPile.cardIds.length > 0 && (
+        <PointPile cardIds={t.pointPile.cardIds} points={t.opponentsPoints ?? 0} pos={positionOf(t.pointPile.seat, me)} cx={cx} cy={cy} level={t.level} kingSuit={t.kingSuit} />
+      )}
       {drawing && t && <DrawCenter table={table} cx={cx} cy={cy} />}
       {t && !drawing && <TrickArea table={table} me={me} cx={cx} cy={cy} />}
       {children && <View style={styles.overlay}>{children}</View>}
+    </View>
+  );
+}
+
+/**
+ * The point cards (5, 10, K) the non-host side has won, face up by the first of them to score, with the total.
+ * Cards overlap so only each card's rank and suit strip shows.
+ */
+function PointPile({ cardIds, points, pos, cx, cy, level, kingSuit }: { cardIds: CardId[]; points: number; pos: Position; cx: number; cy: number; level: Rank | null; kingSuit: Suit | null }) {
+  const sorted = useMemo(() => sortHand(cardIds, level, kingSuit), [cardIds.join(), level, kingSuit]);
+  const scale = 0.5;
+  const step = 15 * scale + 6;
+  const perRow = pos === 'left' || pos === 'right' ? 6 : 12;
+  const rows: CardId[][] = [];
+  for (let i = 0; i < sorted.length; i += perRow) rows.push(sorted.slice(i, i + perRow));
+  const where =
+    pos === 'top' ? { top: 104, left: cx + 46 }
+      : pos === 'left' ? { left: 4, top: cy + 30 }
+        : pos === 'right' ? { right: 4, top: cy + 30, alignItems: 'flex-end' as const }
+          : { left: 58, bottom: 4 };
+  return (
+    <View style={[styles.pointPile, where]} pointerEvents="none" accessibilityLabel={`Points won by the other side: ${points}`}>
+      <View style={styles.pointPileBadge}><Text style={styles.pointPileText}>{points}</Text></View>
+      {rows.map((row, r) => (
+        <View key={r} style={{ flexDirection: 'row', height: CARD_H * scale * 0.62, overflow: 'hidden' }}>
+          {row.map((id, i) => (
+            <View key={id} style={{ marginLeft: i === 0 ? 0 : step - CARD_W * scale }}>
+              <Card id={id} level={level} kingSuit={kingSuit} scale={scale} />
+            </View>
+          ))}
+        </View>
+      ))}
     </View>
   );
 }
@@ -425,6 +460,9 @@ const styles = StyleSheet.create({
   kingRank: { fontSize: 18, fontWeight: '900', color: colors.ink },
   tableArea: { flex: 1, position: 'relative', minHeight: 300 },
   seat: { position: 'absolute' },
+  pointPile: { position: 'absolute', gap: 2, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 8, padding: 4 },
+  pointPileBadge: { alignSelf: 'flex-start', backgroundColor: colors.them, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 },
+  pointPileText: { color: colors.white, fontWeight: '900', fontSize: 12 },
   centerBox: { position: 'absolute', width: 180, alignItems: 'center', gap: 8 },
   deck: { width: CARD_W * 0.8 + 6, height: CARD_H * 0.8 + 6 },
   centerText: { color: 'rgba(255,255,255,0.9)', fontWeight: '700', textAlign: 'center' },

@@ -81,7 +81,7 @@ The host's main advantage is 8 extra cards to choose from.
 - The host leads the first trick by choosing card(s) from their hand.
 - The other three follow in counter-clockwise order.
 - The winner of each trick leads the next one.
-- Cards are played face up, one player after another, so everyone sees each play as it happens. Once a trick is complete, the winner collects it and its cards are turned face down. Nobody may look back at earlier tricks or count the points taken so far: players keep track in their heads. In the app, a finished trick stays face up for a moment, then turns over, and the opponents' running points stay hidden until the hand is scored.
+- Cards are played face up, one player after another, so everyone sees each play as it happens. Once a trick is complete, the winner collects it and its cards are turned face down. Nobody may look back at earlier tricks. The exception is point cards (5s, 10s and Kings) won by the non-host side: they are laid face up, with their suits showing, next to the first player on that side to win points, and every later point card they win joins that pile. In the app, a finished trick stays face up for a moment, then turns over, and the other side's point pile stays on the table with its running total.
 - The hand is always played out until every card is gone, even after the opponents pass 80, because more points can still raise their level.
 - The last trick has no bonus of its own, but it decides who scores the bottom (see The bottom).
 

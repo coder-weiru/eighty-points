@@ -77,10 +77,17 @@ export type HandState = {
   trick: SeatPlay[];
   tricksPlayed: number;
   opponentsPoints: number;
+  /**
+   * Point cards (5, 10, K) the non-host side has won this hand, laid face up in front of the first
+   * player on that side to win points (SPEC: Playing tricks).
+   */
+  pointPile: PointPile;
   lastTrick: { winner: Seat; plays: SeatPlay[] } | null;
   warnings: [number, number];
   pendingWarningLoss: Team | null;
 };
+
+export type PointPile = { seat: Seat | null; cardIds: CardId[] };
 
 export type HandResult = {
   reason: 'played' | 'warning';
@@ -235,6 +242,7 @@ export function apply(state: GameState, event: Event): GameState {
         trick: [],
         tricksPlayed: 0,
         opponentsPoints: 0,
+        pointPile: { seat: null, cardIds: [] },
         lastTrick: null,
         warnings: [0, 0],
         pendingWarningLoss: null,
@@ -341,8 +349,13 @@ export function apply(state: GameState, event: Event): GameState {
       return mapHand(state, (h) => {
         const hostTeam = h.hostSeat === null ? null : teamOf(h.hostSeat);
         const forOpponents = hostTeam !== null && teamOf(event.seat) !== hostTeam;
+        const won = forOpponents ? h.trick.flatMap((p) => p.cardIds).filter((id) => cardPoints(parseCard(id)) > 0) : [];
+        const pointPile = won.length
+          ? { seat: h.pointPile.seat ?? event.seat, cardIds: [...h.pointPile.cardIds, ...won] }
+          : h.pointPile;
         return {
           ...h,
+          pointPile,
           lastTrick: { winner: event.seat, plays: h.trick },
           trick: [],
           tricksPlayed: h.tricksPlayed + 1,

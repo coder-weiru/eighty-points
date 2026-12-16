@@ -75,7 +75,7 @@ type SeatView = {
 };
 ```
 
-Card faces in `trick`, `lastTrick` and the final `bottom` are public. Finished tricks are turned face down (SPEC: Playing tricks): `lastTrick` is sent only until the winner leads again, and the opponents' running points are withheld until the hand is scored, so the app cannot show a running count. Card ids encode the face, so the app needs no lookup table.
+Card faces in `trick`, `lastTrick` and the final `bottom` are public. Finished tricks are turned face down (SPEC: Playing tricks): `lastTrick` is sent only until the winner leads again. The non-host side's point cards are public: `pointPile` holds the seat of the first of them to win points and every point card they have won, and `opponentsPoints` is their running total. Card ids encode the face, so the app needs no lookup table.
 
 ## PublicEvent
 
