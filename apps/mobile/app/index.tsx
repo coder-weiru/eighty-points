@@ -6,7 +6,7 @@ import { Button } from '../src/components/Button';
 import { Card } from '../src/components/Card';
 import { Felt } from '../src/components/Felt';
 import { Lights } from '../src/components/festive';
-import { autoTheme, setThemeChoice, THEMES, useFestive, useThemeChoice, useThemeId } from '../src/lib/theme';
+import { autoTheme, setThemeChoice, setWorld, THEMES, useFestive, useThemeChoice, useThemeId, useWorld, WORLDS } from '../src/lib/theme';
 import { createTable, normalizeCode } from '../src/lib/api';
 import { tablePath } from '../src/lib/config';
 import { deviceToken, savedTables, saveTable, type SavedTable } from '../src/lib/storage';
@@ -23,8 +23,11 @@ export default function Home() {
   const festive = useFestive();
   const choice = useThemeChoice();
   const themeId = useThemeId();
+  const world = useWorld();
   const [picking, setPicking] = useState(false);
-  const themeLabel = choice === 'auto' ? `Auto (${THEMES.find((t) => t.id === themeId)!.name})` : THEMES.find((t) => t.id === choice)!.name;
+  const themeName = (id: string) => THEMES.find((t) => t.id === id)!.name;
+  const themeLabel = choice === 'auto' ? `Auto (${themeName(themeId)})` : themeName(choice);
+  const worldLabel = WORLDS.find((w) => w.id === world)!.name;
   const { width } = useWindowDimensions();
 
   useEffect(() => {
@@ -69,33 +72,34 @@ export default function Home() {
             ))}
           </View>
           <Text style={styles.title}>80 Points</Text>
-          <Text style={styles.subtitle}>{festive ? 'Merry Christmas! ' : themeId === 'threekingdoms' ? '天下三分 · ' : ''}The card game for four friends, two teams and one King suit.</Text>
+          <Text style={styles.subtitle}>{festive ? 'Merry Christmas! ' : world === 'threekingdoms' ? '天下三分 · ' : ''}The card game for four friends, two teams and one King suit.</Text>
           <View style={styles.themeWrap}>
-            <Pressable style={styles.themeButton} onPress={() => setPicking((p) => !p)} accessibilityRole="button" accessibilityLabel={`Theme: ${themeLabel}. Change theme`}>
-              <Text style={styles.themeButtonText}>🎨 Theme: {themeLabel}  {picking ? '▴' : '▾'}</Text>
+            <Pressable style={styles.themeButton} onPress={() => setPicking((p) => !p)} accessibilityRole="button" accessibilityLabel={`World: ${worldLabel}. Theme: ${themeLabel}. Change`}>
+              <Text style={styles.themeButtonText}>🌏 {worldLabel}  ·  🎨 {themeLabel}  {picking ? '▴' : '▾'}</Text>
             </Pressable>
             {picking && (
               <View style={styles.themeOptions}>
-                {[{ id: 'auto' as const, name: `Auto (${THEMES.find((t) => t.id === autoTheme(new Date()))!.name})`, emoji: '✨' }, ...THEMES].map((t) => (
-                  <Pressable
-                    key={t.id}
-                    style={[styles.themeChip, choice === t.id && styles.themeChipOn]}
-                    onPress={() => { setThemeChoice(t.id); setPicking(false); }}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: choice === t.id }}
-                    accessibilityLabel={t.name}
-                  >
-                    <Text style={[styles.themeChipText, choice === t.id && styles.themeChipTextOn]}>{t.emoji} {t.name}</Text>
-                  </Pressable>
-                ))}
-                <Text style={styles.hint}>More themes are coming. Auto picks the seasonal one when there is one.</Text>
+                <Text style={styles.pickerTitle}>World</Text>
+                <View style={styles.chipRow}>
+                  {WORLDS.map((w) => (
+                    <Chip key={w.id} on={world === w.id} label={`${w.emoji} ${w.name}`} onPress={() => setWorld(w.id)} />
+                  ))}
+                </View>
+                <Text style={styles.pickerTitle}>Theme</Text>
+                <View style={styles.chipRow}>
+                  {[{ id: 'auto' as const, name: `Auto (${themeName(autoTheme(new Date()))})`, emoji: '✨' }, ...THEMES].map((t) => (
+                    <Chip key={t.id} on={choice === t.id} label={`${t.emoji} ${t.name}`} onPress={() => setThemeChoice(t.id)} />
+                  ))}
+                </View>
+                <Text style={styles.hint}>The world sets who sits at the table. The theme decorates any world. Auto turns on Christmas from Dec 1 to Jan 6. More worlds are coming.</Text>
+                <Button small title="Done" onPress={() => setPicking(false)} />
               </View>
             )}
           </View>
 
           <View style={styles.panel}>
             <Text style={styles.label}>Your name</Text>
-            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder={themeId === 'threekingdoms' ? 'Your name (optional: Liu Bei, Guan Yu…)' : 'Your name (optional: Bear, Fox…)'} placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
+            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder={world === 'threekingdoms' ? 'Your name (optional: Liu Bei, Guan Yu…)' : 'Your name (optional: Bear, Fox…)'} placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
             <Text style={styles.hint}>Leave it empty to go by your figure's name. You can change it later in the lobby.</Text>
             <Button title={busy ? 'Creating…' : 'New table'} onPress={newTable} disabled={busy} />
           </View>
@@ -161,7 +165,9 @@ const styles = StyleSheet.create({
   themeWrap: { alignItems: 'center', gap: 8 },
   themeButton: { backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
   themeButtonText: { color: colors.white, fontWeight: '800', fontSize: 15 },
-  themeOptions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: radius + 4, padding: 12 },
+  pickerTitle: { color: colors.white, fontWeight: '900', fontSize: 13, letterSpacing: 1, textTransform: 'uppercase', opacity: 0.85 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  themeOptions: { alignItems: 'center', gap: 8, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: radius + 4, padding: 12 },
   themeChip: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1.5, borderColor: 'transparent' },
   themeChipOn: { backgroundColor: colors.paper, borderColor: colors.gold },
   themeChipText: { color: colors.white, fontWeight: '700' },
@@ -169,3 +175,11 @@ const styles = StyleSheet.create({
   resumeCode: { color: colors.white, fontWeight: '800', letterSpacing: 2, fontSize: 16 },
   resumeName: { color: 'rgba(255,255,255,0.75)' },
 });
+
+function Chip({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
+  return (
+    <Pressable style={[styles.themeChip, on && styles.themeChipOn]} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label}>
+      <Text style={[styles.themeChipText, on && styles.themeChipTextOn]}>{label}</Text>
+    </Pressable>
+  );
+}

@@ -26,7 +26,7 @@ export function TableTop({ size }: { size: number }) {
   const c = 100;
   const festive = useFestive();
   const heroes = useThreeKingdoms();
-  if (heroes) return <LacquerTable size={size} />;
+  if (heroes) return <LacquerTable size={size} festive={festive} />;
   return (
     <Svg width={size} height={size} viewBox="0 0 200 200">
       <Defs>

@@ -57,7 +57,8 @@ const THREE_KINGDOMS_NUDGES = [
 ];
 
 /** A teasing line for a slow player, said by `speaker`. `n` picks the line, so repeats vary. */
-export function nudgeLine(name: string, n: number, theme: string = 'classic', speaker = 'Your friend'): string {
-  const lines = theme === 'christmas' ? [...FESTIVE_NUDGES, ...NUDGES] : theme === 'threekingdoms' ? THREE_KINGDOMS_NUDGES : NUDGES;
+export function nudgeLine(name: string, n: number, world: string = 'classic', festive = false, speaker = 'Your friend'): string {
+  const base = world === 'threekingdoms' ? THREE_KINGDOMS_NUDGES : NUDGES;
+  const lines = festive ? [...FESTIVE_NUDGES, ...base] : base;
   return lines[Math.abs(n) % lines.length]!.replace('{name}', name).replace('{speaker}', speaker);
 }

@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
 import { themedSeats } from '../../src/components/themedNames';
-import { useThemeId } from '../../src/lib/theme';
+import { useWorld } from '../../src/lib/theme';
 import { Felt } from '../../src/components/Felt';
 import { SuitIcon } from '../../src/components/art';
 import { fetchHistory, normalizeCode } from '../../src/lib/api';
@@ -38,7 +38,7 @@ export default function HistoryScreen() {
     return () => { live = false; };
   }, [code]);
 
-  const theme = useThemeId();
+  const theme = useWorld();
   const shownHistory = useMemo(() => (history ? themedSeats(history, theme) : null), [history, theme]);
   const hands = useMemo(() => (history ? handsFrom(history.events) : []), [history]);
   const shown = hands.find((h) => h.number === open) ?? null;

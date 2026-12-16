@@ -10,7 +10,7 @@ import { isPartner, positionOf } from '../lib/seats';
 import { colors, radius } from '../theme';
 import { Avatar, FigureView } from './Avatar';
 import { figureLabel } from './themedNames';
-import { useThemeId } from '../lib/theme';
+import { useWorld } from '../lib/theme';
 import { TableTop } from './TableTop';
 
 const TABLE = 196;
@@ -47,7 +47,7 @@ export function Lobby({ table, me, isCreator, send }: Props) {
     setDraft(null);
   };
   const mine = table.seats[me]?.figure ?? null;
-  const theme = useThemeId();
+  const theme = useWorld();
   const figureName = mine ? figureLabel(mine, theme) : 'your figure';
   const takenBy = new Map(table.seats.filter((s) => s.seat !== me && s.figure).map((s) => [s.figure!, s.name ?? '']));
 

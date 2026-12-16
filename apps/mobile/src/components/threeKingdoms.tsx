@@ -1,5 +1,6 @@
 /** Three Kingdoms theme scenery, original SVG: a red lacquer table and an ink-wash landscape. */
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ClothSnowflakes, HollyWreath } from './festive';
 import { Circle, Defs, G, Path, RadialGradient, Rect, Stop, Svg, Text as SvgText } from 'react-native-svg';
 
 const GOLD = '#d4a537';
@@ -17,7 +18,8 @@ function Cloud({ x, y, deg }: { x: number; y: number; deg: number }) {
 }
 
 /** The round table seen from above, in a 200×200 box scaled to `size`. */
-export function LacquerTable({ size }: { size: number }) {
+/** With `festive`, a holly wreath rings the gold clouds and snowflakes settle on the ink field. */
+export function LacquerTable({ size, festive = false }: { size: number; festive?: boolean }) {
   const c = 100;
   return (
     <Svg width={size} height={size} viewBox="0 0 200 200">
@@ -57,6 +59,8 @@ export function LacquerTable({ size }: { size: number }) {
         <SvgText x={0} y={-0.6} fontSize={6.4} fontWeight="700" fill="#fff" textAnchor="middle">三</SvgText>
         <SvgText x={0} y={6.4} fontSize={6.4} fontWeight="700" fill="#fff" textAnchor="middle">国</SvgText>
       </G>
+      {festive && <ClothSnowflakes c={c} r={64} />}
+      {festive && <HollyWreath c={c} r={83} />}
       <Circle cx={c} cy={c} r={97} fill="url(#gloss)" />
     </Svg>
   );

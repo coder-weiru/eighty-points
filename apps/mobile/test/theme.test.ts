@@ -1,18 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { autoTheme, inSeason, resolveTheme } from '../src/lib/themes';
+import { autoTheme, inSeason, migrateOldTheme, resolveTheme } from '../src/lib/themes';
 
 describe('themes', () => {
-  it('Auto picks Christmas from Dec 1 to Jan 6, Classic otherwise', () => {
+  it('Auto picks Christmas from Dec 1 to Jan 6, Everyday otherwise', () => {
     expect(inSeason(new Date(2026, 11, 1))).toBe(true);
     expect(inSeason(new Date(2027, 0, 6))).toBe(true);
     expect(inSeason(new Date(2027, 0, 7))).toBe(false);
     expect(inSeason(new Date(2026, 10, 30))).toBe(false);
     expect(autoTheme(new Date(2026, 11, 15))).toBe('christmas');
-    expect(autoTheme(new Date(2026, 6, 4))).toBe('classic');
+    expect(autoTheme(new Date(2026, 6, 4))).toBe('everyday');
   });
   it('a chosen theme wins over the season', () => {
-    expect(resolveTheme('classic', new Date(2026, 11, 25))).toBe('classic');
+    expect(resolveTheme('everyday', new Date(2026, 11, 25))).toBe('everyday');
     expect(resolveTheme('christmas', new Date(2026, 6, 4))).toBe('christmas');
     expect(resolveTheme('auto', new Date(2026, 11, 25))).toBe('christmas');
+  });
+  it('reads a choice saved before worlds and themes were split', () => {
+    expect(migrateOldTheme('threekingdoms')).toEqual({ world: 'threekingdoms', theme: 'auto' });
+    expect(migrateOldTheme('classic')).toEqual({ world: 'classic', theme: 'everyday' });
+    expect(migrateOldTheme('christmas')).toEqual({ world: 'classic', theme: 'christmas' });
+    expect(migrateOldTheme('auto')).toEqual({ theme: 'auto' });
+    expect(migrateOldTheme('everyday')).toEqual({ theme: 'everyday' });
+    expect(migrateOldTheme(null)).toEqual({});
   });
 });
