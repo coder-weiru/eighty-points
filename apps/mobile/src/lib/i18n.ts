@@ -49,7 +49,7 @@ const ZH: Record<string, string> = {
   'Could not reach the server.': '无法连接服务器。',
   'Bear, Fox': '熊、狐狸',
   'Liu Bei, Guan Yu': '刘备、关羽',
-  'Captain, Sniper': '队长、狙击手',
+  'Captain, Sniper': '郑北辰、苏一枪',
   'Song Jiang, Wu Song': '宋江、武松',
   // Joining
   'Could not join this table.': '无法加入这张牌桌。',
