@@ -118,6 +118,8 @@ export type GameState = {
   hand: HandState | null;
   lastResult: HandResult | null;
   winner: Team | null;
+  /** Hands won by each team so far (the medal tally). Missing on states saved before it existed. */
+  handsWon?: [number, number];
   /** A poor man's rebellion waiting for the other players to see the cards and agree. */
   redealClaim?: RedealClaim | null;
 };
@@ -129,6 +131,12 @@ export function redealAgreed(state: GameState): boolean {
   const c = state.redealClaim;
   if (!c || c.cardIds.length === 0) return true;
   return ([0, 1, 2, 3] as Seat[]).every((s) => s === c.seat || c.agreed.includes(s));
+}
+
+function addWin(won: [number, number] | undefined, team: Team): [number, number] {
+  const next: [number, number] = won ? [won[0], won[1]] : [0, 0];
+  next[team] += 1;
+  return next;
 }
 
 export function initialGame(config: Partial<RulesConfig> = {}): GameState {
@@ -396,6 +404,7 @@ export function apply(state: GameState, event: Event): GameState {
         ],
         nextHost: r.nextHost,
         lastResult: r,
+        handsWon: addWin(state.handsWon, r.hostTeamKeeps ? r.hostTeam : ((1 - r.hostTeam) as Team)),
       };
     }
     case 'GameWon':

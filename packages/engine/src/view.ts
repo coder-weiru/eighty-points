@@ -42,6 +42,8 @@ export type SeatView = {
     bottom?: CardId[];
   };
   lastResult: HandResult | null;
+  /** Hands won by each team so far. */
+  handsWon: [number, number];
   /** What this seat is being asked to do right now, if anything. */
   prompt?: 'strengthen' | 'finalCall' | 'bury' | 'play' | 'forgiveOrClaim';
 };
@@ -56,6 +58,7 @@ export function viewFor(state: GameState, seat: Seat): SeatView {
     winner: state.winner,
     hand: h ? [...h.hands[seat]] : [],
     lastResult: state.lastResult,
+    handsWon: state.handsWon ? [state.handsWon[0], state.handsWon[1]] : [0, 0],
     ...(state.phase === 'redealPending' && state.redealClaim && state.redealClaim.cardIds.length > 0 ? { redealClaim: { ...state.redealClaim, cardIds: [...state.redealClaim.cardIds], agreed: [...state.redealClaim.agreed] } } : {}),
   };
   if (!h) return view;
