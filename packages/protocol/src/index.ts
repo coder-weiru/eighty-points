@@ -22,6 +22,11 @@ export const FIGURES = ['bear', 'fox', 'frog', 'bunny', 'panda', 'cat', 'owl'] a
 /** Bots always sit as a robot, so nobody mistakes one for a person. */
 export type Figure = (typeof FIGURES)[number] | 'robot';
 
+/** How many ready-made lines players can send (the app holds the words). */
+export const QUICK_LINE_COUNT = 12;
+/** A player may send one line this often. */
+export const SAY_INTERVAL_MS = 2000;
+
 export const ClientMessage = z.discriminatedUnion('t', [
   z.object({ t: z.literal('hello'), v: z.number().int(), token: z.string().min(16).max(128), name: z.string().trim().min(1).max(24).optional(), ...rid }),
   z.object({ t: z.literal('sit'), seat, ...rid }),
@@ -48,6 +53,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   z.object({ t: z.literal('play'), cardIds: z.array(cardId).min(1).max(25), ...rid }),
   z.object({ t: z.literal('forgive'), ...rid }),
   z.object({ t: z.literal('claim'), ...rid }),
+  z.object({ t: z.literal('say'), line: z.number().int().min(0).max(QUICK_LINE_COUNT - 1), ...rid }),
   z.object({ t: z.literal('pause'), ...rid }),
   z.object({ t: z.literal('resume'), ...rid }),
   z.object({ t: z.literal('abandon'), ...rid }),
@@ -99,7 +105,9 @@ export type ErrorCode =
 export type ServerMessage =
   | { t: 'welcome'; seat: Seat; isCreator: boolean; v: number }
   | { t: 'view'; seq: number; table: TableView; last?: PublicEvent }
-  | { t: 'error'; code: ErrorCode; message: string; rule?: string; rid?: string };
+  | { t: 'error'; code: ErrorCode; message: string; rule?: string; rid?: string }
+  /** A seated player sent one of the ready-made lines, by number. */
+  | { t: 'said'; seat: Seat; line: number };
 
 /** WebSocket close codes the room uses. */
 export const CLOSE = { UNAUTHORIZED: 4401, UPGRADE: 4426, RATE: 4429, REPLACED: 4000 } as const;

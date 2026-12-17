@@ -20,16 +20,17 @@ import { TableTop } from './TableTop';
 import { buzz } from '../lib/buzz';
 import { useFestive, useWorld } from '../lib/theme';
 import { tr, useLang } from '../lib/lang';
-import { useAnnouncer, useNudges } from './useAnnouncer';
+import { useAnnouncer, useNudges, usePlayCalls, useQuickLines, useSpeech, type SpokenLine } from './useAnnouncer';
+import { QUICK_LINES } from '../lib/announce';
 
-type Props = { table: TableView; me: Seat; isCreator: boolean; last: PublicEvent | null; send: TableConnection['send']; rejected?: number };
+type Props = { table: TableView; me: Seat; isCreator: boolean; last: PublicEvent | null; send: TableConnection['send']; rejected?: number; said?: { seat: Seat; line: number; n: number } | null };
 
 const SEATS: Seat[] = [0, 1, 2, 3];
 const TRICK_SCALE = 0.82;
 /** How long a finished trick stays face up before it is collected and turned over (SPEC: Playing tricks). */
 const TRICK_FACE_UP_MS = 1800;
 
-export function Game({ table, me, isCreator, last, send, rejected = 0 }: Props) {
+export function Game({ table, me, isCreator, last, send, rejected = 0, said = null }: Props) {
   useLang();
   const game = table.game!;
   const t = game.table;
@@ -56,10 +57,14 @@ export function Game({ table, me, isCreator, last, send, rejected = 0 }: Props) 
   // While I bury, the 8 cards I took from the bottom glow so I can tell them apart.
   const bottomCards = useMemo(() => new Set<CardId>(t?.bottom ?? []), [t?.bottom?.join()]);
   const [muted, setMuted] = useState(false);
-  useAnnouncer(table, muted);
+  const { speech, say } = useSpeech(table, muted);
+  useAnnouncer(table, say);
+  usePlayCalls(table, last, say);
+  useQuickLines(said, say);
+  const [chatOpen, setChatOpen] = useState(false);
   const world = useWorld();
   const festive = useFestive();
-  useNudges(table, muted, world, festive);
+  useNudges(table, say, world, festive);
   useEffect(() => {
     if (canCall) buzz('strong');
   }, [canCall]);
@@ -102,7 +107,18 @@ export function Game({ table, me, isCreator, last, send, rejected = 0 }: Props) 
   const tableView = (
     <>
       <Scoreboard table={table} me={me} />
-      <TableArea table={table} me={me} max={layout.tableMax} onPeek={canPeek ? (s) => setPeek(s) : undefined}>{scored && <ResultPanel table={table} me={me} />}</TableArea>
+      <TableArea table={table} me={me} max={layout.tableMax} speech={speech} onPeek={canPeek ? (s) => setPeek(s) : undefined}>
+        {scored && <ResultPanel table={table} me={me} />}
+        {chatOpen && (
+          <QuickLinePicker
+            onPick={(line) => {
+              send({ t: 'say', line });
+              setChatOpen(false);
+            }}
+            onClose={() => setChatOpen(false)}
+          />
+        )}
+      </TableArea>
       {canPeek && peek !== null && <RevealPanel table={table} me={me} only={peek === 'all' ? null : peek} onClose={() => setPeek(null)} />}
     </>
   );
@@ -113,6 +129,7 @@ export function Game({ table, me, isCreator, last, send, rejected = 0 }: Props) 
             <Text style={styles.status} accessibilityLiveRegion="polite">{tr(paused ? 'Paused by the table creator.' : controls.status)}</Text>
           </View>
           <Button small kind="ghost" title={muted ? '🔇' : '🔊'} onPress={() => setMuted((m) => !m)} />
+          <Button small kind="ghost" title="💬" onPress={() => setChatOpen((o) => !o)} />
           {canPeek && <Button small kind="ghost" title={tr(peek === 'all' ? 'Hide hands' : 'Show hands')} onPress={() => setPeek((p) => (p === 'all' ? null : 'all'))} />}
           {isCreator && table.status === 'playing' && !scored && <Button small kind="ghost" title={tr('Pause')} onPress={() => send({ t: 'pause' })} />}
           {isCreator && paused && <Button small title={tr('Resume')} onPress={() => send({ t: 'resume' })} />}
@@ -235,7 +252,7 @@ const PLAY_OFFSET: Record<Position, { x: number; y: number }> = {
   right: { x: 88, y: 4 },
 };
 
-function TableArea({ table, me, max = 290, onPeek, children }: { table: TableView; me: Seat; max?: number; onPeek?: (s: Seat) => void; children?: ReactNode }) {
+function TableArea({ table, me, max = 290, speech, onPeek, children }: { table: TableView; me: Seat; max?: number; speech?: SpokenLine | null; onPeek?: (s: Seat) => void; children?: ReactNode }) {
   const [size, setSize] = useState({ w: 360, h: 360 });
   const onLayout = (e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
   const game = table.game!;
@@ -294,6 +311,7 @@ function TableArea({ table, me, max = 290, onPeek, children }: { table: TableVie
       )}
       {drawing && t && <DrawCenter table={table} cx={cx} cy={cy} />}
       {t && !drawing && <TrickArea table={table} me={me} cx={cx} cy={cy} />}
+      {speech && <SpeechBubble key={speech.id} text={speech.text} pos={positionOf(speech.seat, me)} cx={cx} cy={cy} />}
       {children && <View style={styles.overlay}>{children}</View>}
     </View>
   );
@@ -327,6 +345,46 @@ function PointPile({ cardIds, points, pos, cx, cy, level, kingSuit }: { cardIds:
           ))}
         </View>
       ))}
+    </View>
+  );
+}
+
+/** A speech bubble by the player who spoke. It stays until the next line. */
+function SpeechBubble({ text, pos, cx, cy }: { text: string; pos: Position; cx: number; cy: number }) {
+  const pop = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(pop, { toValue: 1, friction: 6, tension: 120, useNativeDriver: nativeDriver }).start();
+  }, [pop]);
+  const place =
+    pos === 'top' ? { left: cx + 44, top: 6 }
+      : pos === 'left' ? { left: 6, top: Math.max(0, cy - 150) }
+        : pos === 'right' ? { right: 6, top: Math.max(0, cy - 150) }
+          : { left: 56, bottom: 70 };
+  const tail = pos === 'top' ? styles.tailLeft : pos === 'right' ? styles.tailRight : styles.tailBottom;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      accessibilityLiveRegion="polite"
+      style={[styles.bubble, place, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}
+    >
+      <Text style={styles.bubbleText}>{text}</Text>
+      <View style={[styles.tail, tail]} />
+    </Animated.View>
+  );
+}
+
+/** The ready-made lines: tap one and everyone at the table sees and hears it. */
+function QuickLinePicker({ onPick, onClose }: { onPick: (line: number) => void; onClose: () => void }) {
+  return (
+    <View style={styles.picker}>
+      <ScrollView contentContainerStyle={styles.pickerList}>
+        {QUICK_LINES.map((line, i) => (
+          <Pressable key={i} style={styles.pickerItem} onPress={() => onPick(i)} accessibilityRole="button">
+            <Text style={styles.pickerText}>{tr(line)}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+      <Button small kind="ghost" title={tr('Close')} onPress={onClose} />
     </View>
   );
 }
@@ -520,6 +578,16 @@ const styles = StyleSheet.create({
   centerBox: { position: 'absolute', width: 180, alignItems: 'center', gap: 8 },
   deck: { width: CARD_W * 0.8 + 6, height: CARD_H * 0.8 + 6 },
   centerText: { color: 'rgba(255,255,255,0.9)', fontWeight: '700', textAlign: 'center' },
+  bubble: { position: 'absolute', maxWidth: 170, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, ...shadow, zIndex: 60, elevation: 12 },
+  bubbleText: { color: '#222', fontWeight: '700', fontSize: 13 },
+  tail: { position: 'absolute', width: 12, height: 12, backgroundColor: '#fff', transform: [{ rotate: '45deg' }] },
+  tailBottom: { bottom: -5, left: 18 },
+  tailLeft: { left: -5, top: 10 },
+  tailRight: { bottom: -5, right: 18 },
+  picker: { backgroundColor: 'rgba(20,40,30,0.95)', borderRadius: 16, padding: 10, maxHeight: 300, width: 280, alignSelf: 'center', gap: 6 },
+  pickerList: { gap: 6 },
+  pickerItem: { backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
+  pickerText: { color: '#222', fontWeight: '600' },
   declared: { alignItems: 'center', gap: 4, marginTop: 4 },
   play: { position: 'absolute', width: 180, alignItems: 'center' },
   playRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },

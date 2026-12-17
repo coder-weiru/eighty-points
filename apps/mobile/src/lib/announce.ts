@@ -1,5 +1,5 @@
 /** What a player calls out loud when they declare, overturn or strengthen. Pure, so it can be tested. */
-import { parseCard, type CardId, type Seat, type Suit } from '@eighty-points/engine';
+import { classify, effSuit, parseCard, type CardId, type Rank, type Seat, type Suit } from '@eighty-points/engine';
 
 export type CallState = {
   declaration: { seat: Seat; cardIds: CardId[]; locked: boolean } | null;
@@ -101,4 +101,50 @@ export function nudgeLine(name: string, n: number, world: string = 'classic', fe
   const base = world === 'threekingdoms' ? THREE_KINGDOMS_NUDGES : world === 'squad' ? SQUAD_NUDGES : world === 'watermargin' ? WATER_MARGIN_NUDGES : world === 'redchamber' ? RED_CHAMBER_NUDGES : world === 'journeywest' ? JOURNEY_WEST_NUDGES : NUDGES;
   const lines = festive ? [...FESTIVE_NUDGES, ...base] : base;
   return lines[Math.abs(n) % lines.length]!.replace('{name}', name).replace('{speaker}', speaker);
+}
+
+/** Ready-made lines a player can send to the table. The server only carries the number. */
+export const QUICK_LINES = [
+  "Hurry up, I'm getting old here!",
+  'Nice one, partner!',
+  'Oops… my bad.',
+  'Who taught you to play like that?',
+  "Relax, I've got this.",
+  'Points over here, partner!',
+  "Ha! Didn't see that coming, did you?",
+  'My cards are terrible today.',
+  "Is that all you've got?",
+  'Please go easy on me…',
+  "Lucky, that's all.",
+  "Let's go, team!",
+] as const;
+
+const RANK_EN: Record<number, string> = { 11: 'Jack', 12: 'Queen', 13: 'King', 14: 'Ace' };
+const RANK_EN_PLURAL: Record<number, string> = { 6: 'Sixes', 11: 'Jacks', 12: 'Queens', 13: 'Kings', 14: 'Aces' };
+const RANK_ZH: Record<number, string> = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+const SUIT_EN: Record<Suit, string> = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
+const SUIT_ZH: Record<Suit, string> = { S: '黑桃', H: '红桃', D: '方块', C: '梅花' };
+
+/** What a player says as their cards hit the table, in English or Chinese. */
+export function playLine(cardIds: readonly CardId[], leadIds: readonly CardId[], level: Rank | null, kingSuit: Suit | null, lang: 'en' | 'zh'): string {
+  const ctx = { level: level ?? 2, kingSuit };
+  const zh = lang === 'zh';
+  const cards = cardIds.map(parseCard);
+  const lead = leadIds.map(parseCard);
+  const following = cardIds.join() !== leadIds.join();
+  const play = classify(cards, ctx);
+  const leadSuit = lead[0] ? effSuit(lead[0], ctx) : null;
+  if (following && play?.effSuit === 'KING' && leadSuit !== null && leadSuit !== 'KING') return zh ? '毙了！' : 'Cut in!';
+  if (play && play.parts.length > 1 && !following) return zh ? '甩牌！' : 'Throw!';
+  if (play && play.parts.length === 1 && play.parts[0]!.pairs >= 2) return zh ? '拖拉机！' : 'Tractor!';
+  const c = cards[0]!;
+  const name = (plural: boolean): string => {
+    if (c.kind === 'joker') return zh ? (c.size === 'big' ? '大王' : '小王') : `${c.size === 'big' ? 'Big' : 'Small'} joker${plural ? 's' : ''}`;
+    if (zh) return `${SUIT_ZH[c.suit]}${RANK_ZH[c.rank] ?? c.rank}`;
+    if (plural) return `${RANK_EN_PLURAL[c.rank] ?? `${c.rank}s`}`;
+    return `${RANK_EN[c.rank] ?? c.rank} of ${SUIT_EN[c.suit]}`;
+  };
+  if (play && play.parts.length === 1 && play.parts[0]!.pairs === 1 && cards.length === 2) return zh ? `一对${name(false)}！` : `Pair of ${name(true)}!`;
+  if (cards.length === 1) return `${name(false)}${zh ? '！' : '!'}`;
+  return zh ? `${cards.length}张牌！` : `${cards.length} cards!`;
 }
