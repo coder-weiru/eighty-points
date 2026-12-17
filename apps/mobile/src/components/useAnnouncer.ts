@@ -9,13 +9,14 @@ import { buzz } from '../lib/buzz';
 import { assignVoices, FIGURE_GENDER, heroVoice, VOICES, type DeviceVoice, type Gender } from '../lib/voices';
 import { FEMALE_HEROES, heroFor } from './heroCast';
 import type { WorldId } from '../lib/themes';
+import type { LineKind } from './SpeechBubble';
 import { getLang, tr } from '../lib/lang';
 import { markRefused, markStarted, onVoicesChanged } from '../lib/soundCheck';
 
 export const speechLang = () => (getLang() === 'zh' ? 'zh-CN' : 'en-US');
 
-export type SpokenLine = { seat: 0 | 1 | 2 | 3; text: string; id: number };
-export type Say = (seat: 0 | 1 | 2 | 3, text: string) => void;
+export type SpokenLine = { seat: 0 | 1 | 2 | 3; text: string; id: number; kind: LineKind };
+export type Say = (seat: 0 | 1 | 2 | 3, text: string, kind?: LineKind) => void;
 
 /**
  * One voice for the table: `say` shows the line in a speech bubble by the speaker (until the next line)
@@ -70,9 +71,9 @@ export function useSpeech(table: TableView, muted: boolean, world: WorldId = 'cl
   ref.current.table = table;
   ref.current.muted = muted;
   ref.current.tuned = tuned;
-  const say = useCallback<Say>((seat, text) => {
+  const say = useCallback<Say>((seat, text, kind = 'chat') => {
     ref.current.n += 1;
-    setSpeech({ seat, text, id: ref.current.n });
+    setSpeech({ seat, text, id: ref.current.n, kind });
     if (ref.current.muted) return;
     Speech.stop();
     Speech.speak(text, { ...ref.current.tuned[seat]!, volume: 1, language: speechLang(), onStart: markStarted, onError: markRefused });
@@ -87,7 +88,7 @@ export function usePlayCalls(table: TableView, last: PublicEvent | null, say: Sa
     if (!t || last?.type !== 'CardsPlayed' || last.seat === undefined || !last.cardIds) return;
     const trick = t.trick.length > 0 ? t.trick : (t.lastTrick?.plays ?? []);
     const lead = trick[0]?.cardIds ?? last.cardIds;
-    say(last.seat, playLine(last.cardIds, lead, t.level, t.kingSuit, getLang()));
+    say(last.seat, playLine(last.cardIds, lead, t.level, t.kingSuit, getLang()), 'play');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [last]);
 }
@@ -96,7 +97,7 @@ export function usePlayCalls(table: TableView, last: PublicEvent | null, say: Sa
 export function useQuickLines(said: { seat: 0 | 1 | 2 | 3; line: number; n: number } | null, say: Say) {
   useEffect(() => {
     if (!said || !QUICK_LINES[said.line]) return;
-    say(said.seat, tr(QUICK_LINES[said.line]!));
+    say(said.seat, tr(QUICK_LINES[said.line]!), 'chat');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [said?.n]);
 }
@@ -110,7 +111,7 @@ export function useAnnouncer(table: TableView, say: Say) {
   useEffect(() => {
     const said = announcement(prev.current, call);
     prev.current = call;
-    if (said) say(said.seat, tr(said.text));
+    if (said) say(said.seat, tr(said.text), 'call');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 }
@@ -143,7 +144,7 @@ export function useNudges(table: TableView, say: Say, world: string, festive: bo
       if (count > NUDGE_TIMES) return clearInterval(timer);
       // The slow player's own phone buzzes even when muted.
       if (waitingOn === table.you) buzz('nudge');
-      say(speakerSeat, tr(nudgeLine(name, start + count, settings.current.world, settings.current.festive, speaker?.name ?? 'Your friend')));
+      say(speakerSeat, tr(nudgeLine(name, start + count, settings.current.world, settings.current.festive, speaker?.name ?? 'Your friend')), 'nudge');
     }, NUDGE_AFTER_MS);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
