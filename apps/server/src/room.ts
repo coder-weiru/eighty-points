@@ -9,7 +9,7 @@ import {
 } from '@eighty-points/engine';
 import {
   CLOSE, FIGURES, PROTOCOL_VERSION, SAY_INTERVAL_MS, REACT_INTERVAL_MS, historyEvent, parseClientMessage, publicEvent,
-  type ClientMessage, type ErrorCode, type Figure, type PublicEvent, type ServerMessage, type TableHistory, type TableLook, type TableStatus, type TableView,
+  type ClientMessage, type ErrorCode, type Figure, type VoiceChoice, type PublicEvent, type ServerMessage, type TableHistory, type TableLook, type TableStatus, type TableView,
 } from '@eighty-points/protocol';
 
 /** One card every 0.75 s (about 75 s for the draw), slow enough to notice a level card and call it. */
@@ -42,7 +42,7 @@ export type RoomMeta = {
   lastActiveAt?: number;
 };
 
-export type SeatRecord = { seat: Seat; name: string; tokenHash: string; joinedAt: number; figure?: Figure | null; bot?: boolean };
+export type SeatRecord = { seat: Seat; name: string; tokenHash: string; joinedAt: number; figure?: Figure | null; bot?: boolean; voice?: VoiceChoice };
 
 /** Synchronous storage (Durable Object SQLite is synchronous). */
 export interface RoomStorage {
@@ -265,6 +265,12 @@ export class Room {
       }
       case 'rename': {
         const record = { ...this.seats.get(seat)!, name: msg.name };
+        this.seats.set(seat, record);
+        this.host.storage.putSeat(record);
+        return this.broadcast();
+      }
+      case 'voice': {
+        const record = { ...this.seats.get(seat)!, voice: { kind: msg.kind, pitch: msg.pitch } };
         this.seats.set(seat, record);
         this.host.storage.putSeat(record);
         return this.broadcast();
@@ -531,7 +537,7 @@ export class Room {
       creatorSeat: meta.creatorSeat,
       warningLimit: meta.warningLimit,
       ...(meta.look ? { look: meta.look } : {}),
-      seats: SEATS.map((s) => ({ seat: s, name: this.nameOf(s), connected: this.connected(s), figure: this.seats.get(s)?.figure ?? null, bot: !!this.seats.get(s)?.bot })),
+      seats: SEATS.map((s) => ({ seat: s, name: this.nameOf(s), connected: this.connected(s), figure: this.seats.get(s)?.figure ?? null, bot: !!this.seats.get(s)?.bot, ...(this.seats.get(s)?.voice ? { voice: this.seats.get(s)!.voice } : {}) })),
     };
     if (this.game) view.game = viewFor(this.game, seat);
     if (meta.testMode) {

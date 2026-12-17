@@ -455,6 +455,17 @@ describe('Table codes', () => {
   });
 });
 
+describe('Voice choice', () => {
+  it('saves each player\'s voice on their seat for every phone to use', async () => {
+    const { room, conns } = await fullTable();
+    await send(room, conns[1]!, { t: 'voice', kind: 'woman', pitch: 'high' });
+    expect(conns[0]!.last('view')?.table.seats[1]?.voice).toEqual({ kind: 'woman', pitch: 'high' });
+    expect(conns[0]!.last('view')?.table.seats[0]?.voice).toBeUndefined();
+    await send(room, conns[1]!, { t: 'voice', kind: 'robot', pitch: 'high' });
+    expect(conns[1]!.last('error')?.code).toBe('BAD_MESSAGE');
+  });
+});
+
 describe('Quick lines', () => {
   it('relays a ready-made line to everyone, one every two seconds per player', async () => {
     const { host, room, conns } = await fullTable();

@@ -1,4 +1,4 @@
-import { FIGURES } from '@eighty-points/protocol';
+import { FIGURES, type Figure } from '@eighty-points/protocol';
 import type { TableView } from '@eighty-points/protocol';
 import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -48,24 +48,37 @@ function seatVoices(table: TableView, world: WorldId, voices: DeviceVoice[], lan
   const seats = [0, 1, 2, 3].map((seat) => {
     const s = table.seats[seat];
     const figure = s?.figure ?? FIGURES[seat]!;
-    if (world === 'classic') {
-      // Bots share the robot figure, so each seat's robot gets its own pitch.
-      const tune = figure === 'robot' ? { ...VOICES.robot, pitch: VOICES.robot.pitch + seat * 0.15 } : VOICES[figure];
-      return { gender: FIGURE_GENDER[figure], tune };
-    }
-    const hero = heroFor(s?.bot ? 'robot' : figure, seat, world);
-    const gender: Gender = FEMALE_HEROES.has(hero) ? 'f' : 'm';
-    return { gender, tune: heroVoice(gender, seat) };
+    const base = figureVoice(s, figure, seat, world);
+    // The player's own pick, which every phone follows: a man's or woman's voice, and a pitch.
+    const choice = s?.voice;
+    if (!choice) return base;
+    const gender: Gender | null = choice.kind === 'man' ? 'm' : choice.kind === 'woman' ? 'f' : base.gender;
+    const tune = choice.kind === 'auto' ? base.tune : heroVoice(gender ?? 'm', seat);
+    return { gender, tune: { ...tune, pitch: tune.pitch * PITCH_SCALE[choice.pitch] } };
   });
   const ids = assignVoices(voices, seats.map((s) => s.gender), lang);
   return seats.map((s, i) => ({ ...s.tune, ...(ids[i] ? { voice: ids[i] } : {}) }));
+}
+
+const PITCH_SCALE = { low: 0.8, normal: 1, high: 1.25 } as const;
+
+/** The voice that fits a figure or hero, before the player's own pick. */
+function figureVoice(s: TableView['seats'][number] | undefined, figure: Figure, seat: number, world: WorldId): { gender: Gender | null; tune: { pitch: number; rate: number } } {
+  if (world === 'classic') {
+    // Bots share the robot figure, so each seat's robot gets its own pitch.
+    const tune = figure === 'robot' ? { ...VOICES.robot, pitch: VOICES.robot.pitch + seat * 0.15 } : VOICES[figure];
+    return { gender: FIGURE_GENDER[figure], tune };
+  }
+  const hero = heroFor(s?.bot ? 'robot' : figure, seat, world);
+  const gender: Gender = FEMALE_HEROES.has(hero) ? 'f' : 'm';
+  return { gender, tune: heroVoice(gender, seat) };
 }
 
 export function useSpeech(table: TableView, muted: boolean, world: WorldId = 'classic'): { speech: SpokenLine | null; say: Say } {
   const [speech, setSpeech] = useState<SpokenLine | null>(null);
   const voices = useDeviceVoices();
   const lang = getLang();
-  const seatKey = table.seats.map((s) => `${s?.figure}${s?.bot ? 'b' : ''}`).join();
+  const seatKey = table.seats.map((s) => `${s?.figure}${s?.bot ? 'b' : ''}${s?.voice?.kind ?? ''}${s?.voice?.pitch ?? ''}`).join();
   const tuned = useMemo(() => seatVoices(table, world, voices, lang), [seatKey, world, voices, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const ref = useRef({ table, muted, n: 0, tuned });
   ref.current.table = table;
