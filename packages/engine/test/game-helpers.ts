@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 import {
   apply, decide, initialGame, botAction, parseCard, pointsIn,
-  type Action, type CardId, type Event, type GameState, type HandState, type RulesConfig, type Seat,
+  type Action, type BotOptions, type CardId, type Event, type GameState, type HandState, type RulesConfig, type Seat,
 } from '../src/index.js';
 
 export const SEED = '00112233445566778899aabbccddeeff';
@@ -46,26 +46,27 @@ export function handWith(
   return s;
 }
 
-/** Plays a whole hand with bots from a started hand. */
-export function botHand(state: GameState): { state: GameState; events: Event[] } {
+/** Plays a whole hand with bots from a started hand. `optsFor` picks each seat's bot (smart by default). */
+export function botHand(state: GameState, optsFor: (seat: Seat) => BotOptions = () => ({})): { state: GameState; events: Event[] } {
   let s = state;
   const events: Event[] = [];
   for (let guard = 0; guard < 2000 && s.phase === 'hand'; guard++) {
-    if (s.hand!.phase === 'drawing' && !s.hand!.pendingOverturn) {
-      const r = act(s, { type: 'drawNext' });
-      s = r.state; events.push(...r.events);
-      continue;
-    }
     let acted = false;
     for (const seat of [0, 1, 2, 3] as Seat[]) {
-      const a = botAction(s, seat);
+      const a = botAction(s, seat, optsFor(seat));
       if (!a) continue;
       const r = act(s, a);
       s = r.state; events.push(...r.events);
       acted = true;
       break;
     }
-    if (!acted) throw new Error(`Stuck in ${s.hand!.phase}`);
+    if (acted) continue;
+    if (s.hand!.phase === 'drawing' && !s.hand!.pendingOverturn) {
+      const r = act(s, { type: 'drawNext' });
+      s = r.state; events.push(...r.events);
+      continue;
+    }
+    throw new Error(`Stuck in ${s.hand!.phase}`);
   }
   return { state: s, events };
 }
