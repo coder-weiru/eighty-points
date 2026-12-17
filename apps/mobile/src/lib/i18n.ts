@@ -127,8 +127,8 @@ const ZH: Record<string, string> = {
   'Hide hands': '收起',
   'All hands': '所有人的牌',
   "{name}'s hand": '{name}的牌',
-  Bottom: '底牌',
-  Buried: '埋的牌',
+  'Bottom, as dealt': '原始底牌',
+  'Buried by the host': '庄家埋的牌',
   Close: '关闭',
   "Shows this player's cards": '查看这位玩家的牌',
   'How many failed throws a team may make in one hand. A team that goes over it loses the hand, unless the other team forgives it. Applies to every hand at this table.':

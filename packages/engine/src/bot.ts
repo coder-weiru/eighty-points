@@ -1,7 +1,7 @@
 /** A simple legal-play bot, for simulated games in tests and as a stand-in later. Not a strong player. */
-import { parseCard, type Card } from './cards.js';
+import { cardPoints, parseCard, type Card } from './cards.js';
 import { classify, decompose, longestRun, splitPairs } from './combos.js';
-import { effSuit, runIndex, strength } from './context.js';
+import { effSuit, runIndex, strength, type HandContext } from './context.js';
 import { handContext, type Action, type GameState } from './game.js';
 import type { Seat } from './shuffle.js';
 
@@ -17,9 +17,7 @@ export function botAction(state: GameState, seat: Seat): Action | null {
   if (h.phase === 'finalCall') return h.finalCallPassed.includes(seat) ? null : { type: 'pass', seat };
   if (h.phase === 'bottom') {
     if (seat !== h.hostSeat) return null;
-    // Bury the 8 weakest plain cards (King cards last).
-    const sorted = [...hand].sort((a, b) => Number(effSuit(a, ctx) === 'KING') - Number(effSuit(b, ctx) === 'KING') || byStrength(a, b));
-    return { type: 'bury', seat, cardIds: sorted.slice(0, 8).map((c) => c.id) };
+    return { type: 'bury', seat, cardIds: chooseBury(hand, ctx).map((c) => c.id) };
   }
   if (h.phase === 'warningDecision') {
     return h.pendingWarningLoss !== null && seat % 2 !== h.pendingWarningLoss ? { type: 'claim', seat } : null;
@@ -58,3 +56,25 @@ export function botAction(state: GameState, seat: Seat): Action | null {
   return { type: 'play', seat, cardIds: chosen.map((c) => c.id) };
 }
 
+/**
+ * The host's 8 cards to bury. Points in the bottom can go to the other side (doubled), so point cards
+ * (5, 10, K) stay in hand, and so do King cards, Aces and pairs. Low cards of short plain suits go first,
+ * since emptying a suit lets the host cut in with King cards later.
+ */
+export function chooseBury(hand: readonly Card[], ctx: HandContext): Card[] {
+  const suitLen = new Map<string, number>();
+  for (const c of hand) suitLen.set(effSuit(c, ctx), (suitLen.get(effSuit(c, ctx)) ?? 0) + 1);
+  const twins = new Set(splitPairs(hand).pairs.flat());
+  const keep = (c: Card): number => {
+    const king = effSuit(c, ctx) === 'KING';
+    return (
+      (king ? 1000 + strength(c, ctx) : 0) +
+      cardPoints(c) * 10 + // 5 → 50, 10 and K → 100
+      (twins.has(c) ? 40 : 0) +
+      (c.kind === 'normal' && c.rank === 14 ? 60 : 0) +
+      strength(c, ctx) +
+      (suitLen.get(effSuit(c, ctx)) ?? 0) * 3 // a longer suit is worth keeping; a short one is worth emptying
+    );
+  };
+  return [...hand].sort((a, b) => keep(a) - keep(b)).slice(0, 8);
+}
