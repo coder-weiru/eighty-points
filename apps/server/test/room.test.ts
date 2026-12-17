@@ -454,3 +454,21 @@ describe('Table codes', () => {
     expect(CODE_PATTERN.test('K7QXRI')).toBe(false);
   });
 });
+
+describe('Quick lines', () => {
+  it('relays a ready-made line to everyone, one every two seconds per player', async () => {
+    const { host, room, conns } = await fullTable();
+    host.clock += 5000;
+    await send(room, conns[1]!, { t: 'say', line: 3 });
+    for (const c of conns) expect(c.last('said')).toEqual({ t: 'said', seat: 1, line: 3 });
+    const count = () => conns[0]!.inbox.filter((m) => m.t === 'said').length;
+    host.clock += 500;
+    await send(room, conns[1]!, { t: 'say', line: 4 });
+    expect(count()).toBe(1);
+    host.clock += 2000;
+    await send(room, conns[1]!, { t: 'say', line: 4 });
+    expect(count()).toBe(2);
+    await send(room, conns[2]!, { t: 'say', line: 99 });
+    expect(conns[2]!.last('error')?.code).toBe('BAD_MESSAGE');
+  });
+});
