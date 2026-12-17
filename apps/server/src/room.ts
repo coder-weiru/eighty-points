@@ -4,7 +4,7 @@
  * See docs/design/server.md.
  */
 import {
-  apply, botAction, decide, initialGame, replay, viewFor, SEATS,
+  apply, botAction, decide, initialGame, redealAgreed, replay, viewFor, SEATS,
   type Action, type Event, type GameState, type Seat,
 } from '@eighty-points/engine';
 import {
@@ -359,8 +359,8 @@ export class Room {
         const d = decide(this.game!, action);
         if (!d.ok) return this.error(conn, 'RULE', d.error.message, msg.rid, d.error.code);
         this.commit(d.events);
-        // A redeal starts at once with a new shuffle.
-        if (this.game!.phase === 'redealPending') this.startHand(conn);
+        // A redeal starts with a new shuffle once everyone has seen the rebel's cards and agreed.
+        if (this.game!.phase === 'redealPending' && redealAgreed(this.game!)) this.startHand(conn);
         this.schedule();
       }
     }
@@ -376,7 +376,12 @@ export class Room {
   /** Server-driven actions (the draw timer). */
   private act(action: Action): void {
     const d = decide(this.game!, action);
-    if (d.ok) this.commit(d.events);
+    if (!d.ok) return;
+    this.commit(d.events);
+    if (this.game!.phase === 'redealPending' && redealAgreed(this.game!)) {
+      const r = decide(this.game!, { type: 'startHand', seed: this.host.randomSeed() });
+      if (r.ok) this.commit(r.events);
+    }
   }
 
   private commit(events: readonly Event[]): void {
@@ -407,7 +412,7 @@ export class Room {
 
   /** The next move a bot would make, if a bot seat has one now. */
   private botMove(): Action | null {
-    if (!this.meta || this.meta.status !== 'playing' || this.game?.phase !== 'hand') return null;
+    if (!this.meta || this.meta.status !== 'playing' || (this.game?.phase !== 'hand' && this.game?.phase !== 'redealPending')) return null;
     for (const r of this.seats.values()) {
       if (!r.bot) continue;
       const a = botAction(this.game, r.seat);
@@ -584,7 +589,7 @@ export class Room {
   }
 }
 
-type GameMessage = Extract<ClientMessage, { t: 'declare' | 'strengthen' | 'pass' | 'rebel' | 'bury' | 'play' | 'forgive' | 'claim' }>;
+type GameMessage = Extract<ClientMessage, { t: 'declare' | 'strengthen' | 'pass' | 'rebel' | 'agreeRedeal' | 'bury' | 'play' | 'forgive' | 'claim' }>;
 
 function toAction(seat: Seat, msg: GameMessage): Action {
   switch (msg.t) {

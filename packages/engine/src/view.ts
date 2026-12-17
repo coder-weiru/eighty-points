@@ -1,6 +1,6 @@
 /** What one seat may see. Never includes other hands, the undealt stack, the seed, or the bottom (until scored). */
 import type { CardId, Rank, Suit } from './cards.js';
-import { teamOf, type GamePhase, type GameState, type HandPhase, type HandResult, type PointPile, type RulesConfig, type SeatPlay, type Team } from './game.js';
+import { teamOf, type GamePhase, type GameState, type HandPhase, type HandResult, type PointPile, type RedealClaim, type RulesConfig, type SeatPlay, type Team } from './game.js';
 import type { Seat } from './shuffle.js';
 
 export type SeatView = {
@@ -10,6 +10,8 @@ export type SeatView = {
   teams: { level: Rank; played: Rank[] }[];
   winner: Team | null;
   hand: CardId[];
+  /** A rebel's cards, face up for everyone, until all have agreed to the redeal. */
+  redealClaim?: RedealClaim;
   table?: {
     number: number;
     phase: HandPhase;
@@ -54,6 +56,7 @@ export function viewFor(state: GameState, seat: Seat): SeatView {
     winner: state.winner,
     hand: h ? [...h.hands[seat]] : [],
     lastResult: state.lastResult,
+    ...(state.phase === 'redealPending' && state.redealClaim && state.redealClaim.cardIds.length > 0 ? { redealClaim: { ...state.redealClaim, cardIds: [...state.redealClaim.cardIds], agreed: [...state.redealClaim.agreed] } } : {}),
   };
   if (!h) return view;
   view.table = {

@@ -118,7 +118,18 @@ export type GameState = {
   hand: HandState | null;
   lastResult: HandResult | null;
   winner: Team | null;
+  /** A poor man's rebellion waiting for the other players to see the cards and agree. */
+  redealClaim?: RedealClaim | null;
 };
+
+export type RedealClaim = { seat: Seat; cardIds: CardId[]; points: number; agreed: Seat[] };
+
+/** Everyone but the rebel has agreed (or the claim came from before the reveal), so the redeal may start. */
+export function redealAgreed(state: GameState): boolean {
+  const c = state.redealClaim;
+  if (!c || c.cardIds.length === 0) return true;
+  return ([0, 1, 2, 3] as Seat[]).every((s) => s === c.seat || c.agreed.includes(s));
+}
 
 export function initialGame(config: Partial<RulesConfig> = {}): GameState {
   return {
@@ -143,6 +154,7 @@ export type Action =
   | { type: 'strengthen'; seat: Seat; cardId: CardId }
   | { type: 'pass'; seat: Seat } // declines a strengthen prompt, or passes the last call
   | { type: 'rebel'; seat: Seat }
+  | { type: 'agreeRedeal'; seat: Seat } // a player has seen the rebel's cards and agrees to the redeal
   | { type: 'bury'; seat: Seat; cardIds: CardId[] }
   | { type: 'play'; seat: Seat; cardIds: CardId[] }
   | { type: 'forgive'; seat: Seat }
@@ -161,7 +173,9 @@ export type Event =
   | { type: 'FinalCallPassed'; seat: Seat }
   | { type: 'BottomRevealed'; kingSuit: Suit }
   | { type: 'BottomTaken'; seat: Seat }
-  | { type: 'RedealCalled'; seat: Seat }
+  /** A rebel shows their 25 dealt cards (missing on games recorded before the reveal). */
+  | { type: 'RedealCalled'; seat: Seat; cardIds?: CardId[]; points?: number }
+  | { type: 'RedealAgreed'; seat: Seat }
   | { type: 'Buried'; seat: Seat; cardIds: CardId[] }
   | { type: 'ThrowFailed'; seat: Seat; attempted: CardId[]; forced: CardId[] }
   | { type: 'WarningIssued'; team: Team }
@@ -247,7 +261,7 @@ export function apply(state: GameState, event: Event): GameState {
         warnings: [0, 0],
         pendingWarningLoss: null,
       };
-      return { ...state, phase: 'hand', handsStarted: state.handsStarted + 1, hand };
+      return { ...state, phase: 'hand', handsStarted: state.handsStarted + 1, hand, redealClaim: null };
     }
     case 'CardDrawn':
       return mapHand(state, (h) => {
@@ -319,7 +333,9 @@ export function apply(state: GameState, event: Event): GameState {
         hands: setSeat(h.hands, event.seat, [...h.hands[event.seat], ...h.bottom]),
       }));
     case 'RedealCalled':
-      return { ...state, phase: 'redealPending' };
+      return { ...state, phase: 'redealPending', redealClaim: { seat: event.seat, cardIds: [...(event.cardIds ?? [])], points: event.points ?? 0, agreed: [] } };
+    case 'RedealAgreed':
+      return state.redealClaim ? { ...state, redealClaim: { ...state.redealClaim, agreed: [...state.redealClaim.agreed, event.seat] } } : state;
     case 'Buried':
       return mapHand(state, (h) => ({
         ...h,
@@ -414,10 +430,20 @@ export function decide(state: GameState, action: Action): Decision {
       return err('BAD_SEED', 'Bad seed.');
     }
     const redeal = state.phase === 'redealPending';
+    if (redeal && !redealAgreed(state)) return err('WAITING_AGREE', 'Everyone has to see the cards and agree before the redeal.');
     const hostSeat = redeal ? null : state.nextHost;
     const level = redeal ? null : hostSeat === null ? 2 : state.teams[teamOf(hostSeat)].level;
     const firstDrawSeat = hostSeat ?? ((bytes[0]! % 4) as Seat);
     emit({ type: 'HandStarted', seed: action.seed, firstDrawSeat, hostSeat, level, redeal });
+    return result();
+  }
+
+  if (action.type === 'agreeRedeal') {
+    const c = state.redealClaim;
+    if (state.phase !== 'redealPending' || !c) return err('NOT_NOW', 'Nobody is asking for a redeal.');
+    if (action.seat === c.seat) return err('NOT_NOW', 'The others agree to your redeal.');
+    if (c.agreed.includes(action.seat)) return err('ALREADY_PASSED', 'You have already agreed.');
+    emit({ type: 'RedealAgreed', seat: action.seat });
     return result();
   }
 
@@ -503,10 +529,12 @@ export function decide(state: GameState, action: Action): Decision {
 
     case 'rebel': {
       if (h.phase !== 'finalCall' && h.phase !== 'bottom') return err('NOT_NOW', 'You can rebel after the draw, before the bottom is buried.');
-      if (pointsIn(cards(h.dealt[action.seat])) >= s.config.poorManThreshold) {
+      const points = pointsIn(cards(h.dealt[action.seat]));
+      if (points >= s.config.poorManThreshold) {
         return err('NOT_POOR', `You can rebel only with under ${s.config.poorManThreshold} points.`);
       }
-      emit({ type: 'RedealCalled', seat: action.seat });
+      // The rebel lays their dealt cards face up so everyone can check the claim.
+      emit({ type: 'RedealCalled', seat: action.seat, cardIds: [...h.dealt[action.seat]], points });
       return result();
     }
 

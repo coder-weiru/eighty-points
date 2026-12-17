@@ -115,6 +115,7 @@ export function Game({ table, me, isCreator, last, send, rejected = 0, said = nu
       <Scoreboard table={table} me={me} />
       <TableArea table={table} me={me} max={layout.tableMax} speech={speech} reacted={reacted} onPeek={canPeek ? (s) => setPeek(s) : undefined}>
         {scored && <ResultPanel table={table} me={me} />}
+        {table.game!.phase === 'redealPending' && table.game!.redealClaim && <RebelPanel table={table} me={me} canAgree={controls.agreeRedeal} onAgree={() => send({ t: 'agreeRedeal' })} />}
         {chatOpen && (
           <QuickLinePicker
             onPick={(line) => {
@@ -188,6 +189,7 @@ export function Game({ table, me, isCreator, last, send, rejected = 0, said = nu
             </>
           )}
           {controls.rebel && <Button title={tr('Rebel (redeal)')} kind="danger" onPress={() => send({ t: 'rebel' })} />}
+          {controls.agreeRedeal && <Button title={tr('Agree, redeal')} onPress={() => send({ t: 'agreeRedeal' })} />}
           {controls.nextHand && <Button title={tr('Next hand')} onPress={() => send({ t: 'nextHand' })} />}
           {scored && <Button title={tr('History')} kind="secondary" onPress={() => router.push(`/history/${table.code}`)} />}
         </ScrollView>
@@ -599,6 +601,39 @@ function ResultPanel({ table, me }: { table: TableView; me: Seat }) {
           </View>
         </>
       )}
+    </View>
+  );
+}
+
+/** A poor man's rebellion: the rebel's 25 cards face up for everyone to check, and who has agreed to the redeal. */
+function RebelPanel({ table, me, canAgree, onAgree }: { table: TableView; me: Seat; canAgree: boolean; onAgree: () => void }) {
+  const g = table.game!;
+  const claim = g.redealClaim!;
+  const sorted = useMemo(() => sortHand(claim.cardIds, null, null), [claim.cardIds.join()]);
+  const rows: CardId[][] = [];
+  for (let i = 0; i < sorted.length; i += 9) rows.push(sorted.slice(i, i + 9));
+  const name = (s: Seat) => (s === me ? tr('You') : table.seats[s]?.name ?? '?');
+  return (
+    <View style={[styles.result, shadow]}>
+      <Text style={[styles.resultTitle, { color: colors.danger }]}>{tr(claim.seat === me ? `You rebel: ${claim.points} points` : `${name(claim.seat)} rebels: ${claim.points} points`)}</Text>
+      <Text style={styles.resultLine}>{tr(`Poor hand: under ${g.config.poorManThreshold} points. Everyone checks, then the cards are redealt.`)}</Text>
+      {rows.map((row, ri) => (
+        <View key={ri} style={styles.playRow}>
+          {row.map((id, i) => (
+            <View key={id} style={{ marginLeft: i === 0 ? 0 : -22 }}>
+              <Card id={id} level={null} kingSuit={null} scale={0.62} />
+            </View>
+          ))}
+        </View>
+      ))}
+      <View style={styles.resultRow}>
+        {([0, 1, 2, 3] as Seat[]).filter((s) => s !== claim.seat).map((s) => (
+          <Text key={s} style={styles.resultLine}>
+            {claim.agreed.includes(s) ? '✅' : '⏳'} {name(s)} · {tr(claim.agreed.includes(s) ? 'agreed' : 'waiting')}
+          </Text>
+        ))}
+      </View>
+      {canAgree && <Button title={tr('Agree, redeal')} onPress={onAgree} />}
     </View>
   );
 }

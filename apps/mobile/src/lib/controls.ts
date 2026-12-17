@@ -8,6 +8,8 @@ export type Controls = {
   strengthenPrompt: boolean;
   lastCall: boolean;
   rebel: boolean;
+  /** Someone rebelled: I've seen their cards and can agree to the redeal. */
+  agreeRedeal: boolean;
   bury: boolean;
   play: boolean;
   forgiveOrClaim: boolean;
@@ -18,7 +20,7 @@ export type Controls = {
 export function controlsFor(game: SeatView, me: Seat, nameOf: (s: Seat) => string): Controls {
   const t = game.table;
   const c: Controls = {
-    declare: [], strengthenWith: null, strengthenPrompt: false, lastCall: false, rebel: false,
+    declare: [], strengthenWith: null, strengthenPrompt: false, lastCall: false, rebel: false, agreeRedeal: false,
     bury: false, play: false, forgiveOrClaim: false, nextHand: false, status: '',
   };
   if (game.phase === 'over') {
@@ -28,6 +30,18 @@ export function controlsFor(game: SeatView, me: Seat, nameOf: (s: Seat) => strin
   if (game.phase === 'scored') {
     c.nextHand = true;
     c.status = 'Hand over.';
+    return c;
+  }
+  if (game.phase === 'redealPending') {
+    const r = game.redealClaim;
+    c.agreeRedeal = !!r && r.seat !== me && !r.agreed.includes(me);
+    c.status = !r
+      ? 'Redealing…'
+      : r.seat === me
+        ? 'Your cards are on the table. Waiting for the others to agree.'
+        : c.agreeRedeal
+          ? `${nameOf(r.seat)} rebels with ${r.points} points. Check the cards and agree.`
+          : 'Waiting for everyone to agree to the redeal.';
     return c;
   }
   if (!t) return c;
