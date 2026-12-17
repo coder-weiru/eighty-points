@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialGame, parseCard, suitFromBottom, type GameState } from '../src/index.js';
+import { initialGame, parseCard, redealAgreed, suitFromBottom, viewFor, type GameState, type Seat } from '../src/index.js';
 import { act, ids, refused, SEED } from './game-helpers.js';
 
 function drawAll(s: GameState): GameState {
@@ -188,9 +188,34 @@ describe("Poor man's rule (SPEC: Special rules)", () => {
     if (poor < 0) return; // this seed has no poor hand
     s = act(s, { type: 'rebel', seat: poor as 0 }).state;
     expect(s.phase).toBe('redealPending');
+    s = agreeAll(s, poor as 0);
     s = act(s, { type: 'startHand', seed: 'ff' + SEED.slice(2) }).state;
     expect(s.hand!.redeal).toBe(true);
     expect(s.hand!.hostSeat).toBeNull();
+  });
+
+  it('shows the rebel\'s cards to everyone and waits for the other three to agree', () => {
+    let s = act(initialGame(), { type: 'startHand', seed: SEED }).state;
+    while (s.hand!.drawn < 100) s = act(s, { type: 'drawNext' }).state;
+    // Give seat 2 a hand with no points at all.
+    const all = s.hand!.dealt.flat();
+    const plain = all.filter((id) => !/^[SHDC](5|10|K)-/.test(id)).slice(0, 25);
+    s = { ...s, hand: { ...s.hand!, dealt: [s.hand!.dealt[0], s.hand!.dealt[1], plain, s.hand!.dealt[3]] } };
+    s = act(s, { type: 'rebel', seat: 2 }).state;
+    expect(s.redealClaim).toMatchObject({ seat: 2, points: 0, agreed: [] });
+    expect(s.redealClaim!.cardIds).toEqual(plain);
+    for (const viewer of [0, 1, 3] as const) expect(viewFor(s, viewer).redealClaim?.cardIds).toEqual(plain);
+    expect(refused(s, { type: 'startHand', seed: SEED })).toBe('WAITING_AGREE');
+    expect(refused(s, { type: 'agreeRedeal', seat: 2 })).toBe('NOT_NOW');
+    s = act(s, { type: 'agreeRedeal', seat: 0 }).state;
+    expect(refused(s, { type: 'agreeRedeal', seat: 0 })).toBe('ALREADY_PASSED');
+    s = act(s, { type: 'agreeRedeal', seat: 1 }).state;
+    expect(redealAgreed(s)).toBe(false);
+    s = act(s, { type: 'agreeRedeal', seat: 3 }).state;
+    expect(redealAgreed(s)).toBe(true);
+    s = act(s, { type: 'startHand', seed: SEED }).state;
+    expect(s.redealClaim).toBeNull();
+    expect(viewFor(s, 0).redealClaim).toBeUndefined();
   });
 
   it('makes the first announcer in a redeal the host, at their team level', () => {
@@ -204,3 +229,8 @@ describe("Poor man's rule (SPEC: Special rules)", () => {
     expect(s.hand!.kingSuit).toBe('H');
   });
 });
+
+function agreeAll(s: GameState, rebel: Seat): GameState {
+  for (const seat of [0, 1, 2, 3] as Seat[]) if (seat !== rebel) s = act(s, { type: 'agreeRedeal', seat }).state;
+  return s;
+}

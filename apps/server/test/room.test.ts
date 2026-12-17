@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { botAction, replay, type Action, type Seat } from '@eighty-points/engine';
+import { botAction, replay, type Action, type GameState, type Seat } from '@eighty-points/engine';
 import { CLOSE } from '@eighty-points/protocol';
 import { BOT_BURY_DELAY_MS, DRAW_INTERVAL_MS, IDLE_DELETE_MS, RETENTION_MS, Room } from '../src/room.js';
 import { newCode, CODE_PATTERN } from '../src/codes.js';
@@ -177,6 +177,24 @@ describe('Playing', () => {
     await send(room, conns[2]!, { t: 'nextHand' });
     expect(room.gameState!.phase).toBe('hand');
     expect(room.gameState!.hand!.number).toBe(2);
+  });
+
+  it('lays a rebel\'s cards face up and redeals only once the other three agree', async () => {
+    const { host, room, conns } = await fullTable();
+    await send(room, conns[0]!, { t: 'start' });
+    runDraw(host, room);
+    const game = (room as unknown as { game: GameState }).game;
+    const plain = game.hand!.dealt.flat().filter((id) => !/^[SHDC](5|10|K)-/.test(id)).slice(0, 25);
+    (room as unknown as { game: GameState }).game = { ...game, hand: { ...game.hand!, dealt: [game.hand!.dealt[0], plain, game.hand!.dealt[2], game.hand!.dealt[3]] } };
+    await send(room, conns[1]!, { t: 'rebel' });
+    expect(room.gameState!.phase).toBe('redealPending');
+    expect(conns[3]!.last('view')!.table.game!.redealClaim).toMatchObject({ seat: 1, points: 0, cardIds: plain, agreed: [] });
+    await send(room, conns[0]!, { t: 'agreeRedeal' });
+    await send(room, conns[2]!, { t: 'agreeRedeal' });
+    expect(room.gameState!.phase).toBe('redealPending');
+    await send(room, conns[3]!, { t: 'agreeRedeal' });
+    expect(room.gameState!.phase).toBe('hand');
+    expect(room.gameState!.hand!.redeal).toBe(true);
   });
 
   it('refuses game moves while paused', async () => {

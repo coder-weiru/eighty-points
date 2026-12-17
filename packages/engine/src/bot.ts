@@ -13,6 +13,11 @@ export type BotOptions = {
 
 /** Returns a legal action for this seat right now, or null if it has nothing to do. */
 export function botAction(state: GameState, seat: Seat, opts: BotOptions = {}): Action | null {
+  const claim = state.redealClaim;
+  if (state.phase === 'redealPending' && claim && claim.cardIds.length > 0) {
+    // A bot checks the rebel's cards (the engine already did) and agrees.
+    return seat !== claim.seat && !claim.agreed.includes(seat) ? { type: 'agreeRedeal', seat } : null;
+  }
   const h = state.hand;
   if (!h || state.phase !== 'hand') return null;
   const ctx = handContext(h);

@@ -59,6 +59,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   z.object({ t: z.literal('strengthen'), cardId, ...rid }),
   z.object({ t: z.literal('pass'), ...rid }),
   z.object({ t: z.literal('rebel'), ...rid }),
+  z.object({ t: z.literal('agreeRedeal'), ...rid }),
   z.object({ t: z.literal('bury'), cardIds: z.array(cardId).length(8), ...rid }),
   z.object({ t: z.literal('play'), cardIds: z.array(cardId).min(1).max(25), ...rid }),
   z.object({ t: z.literal('forgive'), ...rid }),
@@ -142,6 +143,9 @@ export function publicEvent(e: Event, viewer: Seat): PublicEvent {
       return e.seat === viewer ? { type: e.type, seat: e.seat, cardIds: [...e.cardIds] } : { type: e.type, seat: e.seat };
     case 'HandScored':
       return { type: e.type, result: e.result };
+    case 'RedealCalled':
+      // The rebel's cards are laid face up for everyone to check.
+      return e.cardIds ? { type: e.type, seat: e.seat, cardIds: [...e.cardIds] } : { type: e.type, seat: e.seat };
     default:
       return 'seat' in e && typeof e.seat === 'number' ? { type: e.type, seat: e.seat } : { type: e.type };
   }
