@@ -72,6 +72,11 @@ export type HandState = {
   declaration: Declaration | null;
   declaredSeats: Seat[];
   pendingOverturn: { seat: Seat; cardIds: CardId[] } | null;
+  /**
+   * A single call that a pair overturned while its caller had no matching card. The caller may still
+   * strengthen at the last call with a matching card drawn later, which wins the suit back.
+   */
+  openStrengthen?: { seat: Seat; cardIds: CardId[] } | null;
   finalCallPassed: Seat[];
   turn: Seat | null;
   trick: SeatPlay[];
@@ -311,17 +316,32 @@ export function apply(state: GameState, event: Event): GameState {
         kingSuit: first.kind === 'normal' ? first.suit : h.kingSuit,
         declaredSeats: [...h.declaredSeats, event.seat],
         finalCallPassed: usedTurn(h, event.seat),
+        openStrengthen: h.declaration && !h.declaration.locked && h.declaration.cardIds.length === 1
+          ? { seat: h.declaration.seat, cardIds: [...h.declaration.cardIds] }
+          : null,
       }));
     }
     case 'Strengthened':
-      return mapHand(state, (h) => ({
-        ...h,
-        declaration: h.declaration && { ...h.declaration, cardIds: [...h.declaration.cardIds, event.cardId], locked: true },
-        pendingOverturn: null,
-      }));
+      return mapHand(state, (h) => {
+        if (!h.pendingOverturn && h.openStrengthen) {
+          // A late strengthen: the caller's pair wins the suit back from the overturn.
+          const c = card(event.cardId);
+          return {
+            ...h,
+            declaration: { seat: h.openStrengthen.seat, cardIds: [...h.openStrengthen.cardIds, event.cardId], locked: true },
+            kingSuit: c.kind === 'normal' ? c.suit : h.kingSuit,
+            openStrengthen: null,
+          };
+        }
+        return {
+          ...h,
+          declaration: h.declaration && { ...h.declaration, cardIds: [...h.declaration.cardIds, event.cardId], locked: true },
+          pendingOverturn: null,
+        };
+      });
     case 'StrengthenPassed':
       return mapHand(state, (h) => {
-        if (!h.pendingOverturn) return h;
+        if (!h.pendingOverturn) return { ...h, openStrengthen: null };
         const first = card(h.pendingOverturn.cardIds[0]!);
         return {
           ...h,
@@ -466,7 +486,7 @@ export function decide(state: GameState, action: Action): Decision {
       const seat = drawSeat(h.drawn, h.firstDrawSeat);
       const cardId = h.deck[h.drawn]!;
       emit({ type: 'CardDrawn', seat, cardId });
-      if (s.hand!.drawn === DRAWN_CARDS && (s.hand!.declaration?.locked || s.hand!.finalCallPassed.length === 4)) finishDraw(s, emit);
+      if (s.hand!.drawn === DRAWN_CARDS && !lateStrengthenCard(s.hand!) && (s.hand!.declaration?.locked || s.hand!.finalCallPassed.length === 4)) finishDraw(s, emit);
       return result();
     }
 
@@ -511,6 +531,17 @@ export function decide(state: GameState, action: Action): Decision {
 
     case 'strengthen': {
       const p = h.pendingOverturn;
+      if (!p && h.openStrengthen?.seat === action.seat && h.phase === 'finalCall') {
+        const twin = lateStrengthenCard(h);
+        if (!twin) return err('NOT_MATCHING', 'You hold no matching card.');
+        const called = card(h.openStrengthen.cardIds[0]!);
+        if (action.cardId === called.id || !h.hands[action.seat].includes(action.cardId) || !sameFace(card(action.cardId), called)) {
+          return err('NOT_MATCHING', 'Strengthen with the identical card.');
+        }
+        emit({ type: 'Strengthened', seat: action.seat, cardId: action.cardId });
+        finishLastCallIfDone(s, emit);
+        return result();
+      }
       if (!p || !h.declaration || h.declaration.seat !== action.seat) return err('NOT_NOW', 'Nothing to strengthen.');
       if (!h.hands[action.seat].includes(action.cardId)) return err('NOT_IN_HAND', 'That card is not in your hand.');
       const declared = card(h.declaration.cardIds[0]!);
@@ -525,6 +556,11 @@ export function decide(state: GameState, action: Action): Decision {
     case 'pass': {
       if (h.pendingOverturn) {
         if (h.declaration?.seat !== action.seat) return err('NOT_YOU', 'Waiting for the declarer to answer.');
+        emit({ type: 'StrengthenPassed', seat: action.seat });
+        finishLastCallIfDone(s, emit);
+        return result();
+      }
+      if (h.phase === 'finalCall' && h.openStrengthen?.seat === action.seat && lateStrengthenCard(h)) {
         emit({ type: 'StrengthenPassed', seat: action.seat });
         finishLastCallIfDone(s, emit);
         return result();
@@ -583,7 +619,18 @@ function usedTurn(h: HandState, seat: Seat): Seat[] {
 
 function finishLastCallIfDone(s: GameState, emit: (e: Event) => void): void {
   const h = s.hand!;
-  if (h.phase === 'finalCall' && !h.pendingOverturn && (h.declaration?.locked || h.finalCallPassed.length === 4)) finishDraw(s, emit);
+  if (h.phase === 'finalCall' && !h.pendingOverturn && !lateStrengthenCard(h) && (h.declaration?.locked || h.finalCallPassed.length === 4)) finishDraw(s, emit);
+}
+
+/**
+ * After a pair overturned a single call, the caller's matching card if they now hold one: at the last
+ * call they may show it to win the suit back, so the draw waits for them.
+ */
+export function lateStrengthenCard(h: HandState): CardId | null {
+  const o = h.openStrengthen;
+  if (!o || h.pendingOverturn) return null;
+  const called = card(o.cardIds[0]!);
+  return h.hands[o.seat].find((id) => id !== called.id && sameFace(card(id), called)) ?? null;
 }
 
 /** Ends the draw: fixes the host and the King suit, then hands the bottom to the host. */

@@ -151,6 +151,8 @@ const ZH: Record<string, string> = {
   'Agree, redeal': '同意，重新发牌',
   '{name} rebels: {n} points': '{name} 造反：只有 {n} 分',
   'You rebel: {n} points': '你造反：只有 {n} 分',
+  'Your call was overturned. Show your matching card to win it back, or pass.': '你的叫主被反了。亮出相同的牌可以加固夺回，或者放弃。',
+  'Waiting for {name} to strengthen or pass.': '等 {name} 加固或放弃。',
   'Champions: {names}': '冠军：{names}',
   '{n} won': '赢了 {n} 局',
   'Trophy': '奖杯',

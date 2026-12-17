@@ -1,6 +1,6 @@
 /** What one seat may see. Never includes other hands, the undealt stack, the seed, or the bottom (until scored). */
 import type { CardId, Rank, Suit } from './cards.js';
-import { teamOf, type GamePhase, type GameState, type HandPhase, type HandResult, type PointPile, type RedealClaim, type RulesConfig, type SeatPlay, type Team } from './game.js';
+import { lateStrengthenCard, teamOf, type GamePhase, type GameState, type HandPhase, type HandResult, type PointPile, type RedealClaim, type RulesConfig, type SeatPlay, type Team } from './game.js';
 import type { Seat } from './shuffle.js';
 
 export type SeatView = {
@@ -24,6 +24,8 @@ export type SeatView = {
     declaration: { seat: Seat; cardIds: CardId[]; locked: boolean } | null;
     /** Set when someone tries to overturn: the declarer must answer. */
     pendingOverturn: { seat: Seat; cardIds: CardId[] } | null;
+    /** A single call a pair overturned; its caller may still strengthen at the last call. */
+    openStrengthen?: { seat: Seat; cardIds: CardId[] } | null;
     finalCallPassed: Seat[];
     turn: Seat | null;
     trick: SeatPlay[];
@@ -73,6 +75,7 @@ export function viewFor(state: GameState, seat: Seat): SeatView {
     drawn: h.drawn,
     declaration: h.declaration,
     pendingOverturn: h.pendingOverturn,
+    openStrengthen: h.openStrengthen ?? null,
     finalCallPassed: [...h.finalCallPassed],
     turn: h.turn,
     trick: h.trick,
@@ -86,7 +89,8 @@ export function viewFor(state: GameState, seat: Seat): SeatView {
   if (h.phase === 'bottom' && seat === h.hostSeat) view.table.bottom = [...h.bottom];
 
   if (h.pendingOverturn && h.declaration?.seat === seat) view.prompt = 'strengthen';
-  else if (h.phase === 'finalCall' && !h.pendingOverturn && !h.finalCallPassed.includes(seat)) view.prompt = 'finalCall';
+  else if (h.phase === 'finalCall' && h.openStrengthen?.seat === seat && lateStrengthenCard(h)) view.prompt = 'strengthen';
+  else if (h.phase === 'finalCall' && !h.pendingOverturn && !h.declaration?.locked && !h.finalCallPassed.includes(seat)) view.prompt = 'finalCall';
   else if (h.phase === 'bottom' && seat === h.hostSeat) view.prompt = 'bury';
   else if (h.phase === 'playing' && h.turn === seat) view.prompt = 'play';
   else if (h.phase === 'warningDecision' && h.pendingWarningLoss !== null && teamOf(seat) !== h.pendingWarningLoss) {
