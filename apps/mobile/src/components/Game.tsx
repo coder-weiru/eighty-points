@@ -22,6 +22,7 @@ import { useFestive, useWorld } from '../lib/theme';
 import { setLang, tr, useLang } from '../lib/lang';
 import { SoundButton } from './SoundButton';
 import { EmojiFlight, EMOJI_FLIGHT_MS } from './EmojiFlight';
+import { SpeechBubble } from './SpeechBubble';
 import { EMOJIS } from '../lib/emoji';
 import { useAnnouncer, useNudges, usePlayCalls, useQuickLines, useSpeech, type SpokenLine } from './useAnnouncer';
 import { QUICK_LINES } from '../lib/announce';
@@ -263,6 +264,8 @@ const PLAY_OFFSET: Record<Position, { x: number; y: number }> = {
 
 function TableArea({ table, me, max = 290, speech, reacted, onPeek, children }: { table: TableView; me: Seat; max?: number; speech?: SpokenLine | null; reacted?: { seat: Seat; emoji: number; n: number } | null; onPeek?: (s: Seat) => void; children?: ReactNode }) {
   const flights = useFlights(reacted ?? null);
+  const world = useWorld();
+  const festive = useFestive();
   const [size, setSize] = useState({ w: 360, h: 360 });
   const onLayout = (e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
   const game = table.game!;
@@ -325,7 +328,7 @@ function TableArea({ table, me, max = 290, speech, reacted, onPeek, children }: 
       {flights.map((f) => (
         <EmojiFlight key={f.n} emoji={f.emoji} pos={positionOf(f.seat, me)} w={size.w} h={size.h} cx={cx} cy={cy} />
       ))}
-      {speech && <SpeechBubble key={speech.id} text={speech.text} pos={positionOf(speech.seat, me)} cx={cx} cy={cy} />}
+      {speech && <SpeechBubble key={speech.id} text={speech.text} kind={speech.kind} pos={positionOf(speech.seat, me)} cx={cx} cy={cy} world={world} festive={festive} />}
       {children && <View style={styles.overlay}>{children}</View>}
     </View>
   );
@@ -376,30 +379,6 @@ function useFlights(reacted: { seat: Seat; emoji: number; n: number } | null) {
     timers.current.push(setTimeout(() => setFlights((fs) => fs.filter((x) => x.n !== f.n)), EMOJI_FLIGHT_MS));
   }, [reacted?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   return flights;
-}
-
-/** A speech bubble by the player who spoke. It stays until the next line. */
-function SpeechBubble({ text, pos, cx, cy }: { text: string; pos: Position; cx: number; cy: number }) {
-  const pop = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.spring(pop, { toValue: 1, friction: 6, tension: 120, useNativeDriver: nativeDriver }).start();
-  }, [pop]);
-  const place =
-    pos === 'top' ? { left: cx + 44, top: 6 }
-      : pos === 'left' ? { left: 6, top: Math.max(0, cy - 150) }
-        : pos === 'right' ? { right: 6, top: Math.max(0, cy - 150) }
-          : { left: 56, bottom: 70 };
-  const tail = pos === 'top' ? styles.tailLeft : pos === 'right' ? styles.tailRight : styles.tailBottom;
-  return (
-    <Animated.View
-      pointerEvents="none"
-      accessibilityLiveRegion="polite"
-      style={[styles.bubble, place, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}
-    >
-      <Text style={styles.bubbleText}>{text}</Text>
-      <View style={[styles.tail, tail]} />
-    </Animated.View>
-  );
 }
 
 /** The ready-made lines: tap one and everyone at the table sees and hears it. */
