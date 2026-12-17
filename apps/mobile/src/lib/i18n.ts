@@ -308,6 +308,8 @@ const ZH: Record<string, string> = {
   Pair: '一对',
   '{name} set the King suit with a pair': '{name} 用一对定了主',
   '{name} declared': '{name} 亮了主',
+  "{name} overturned {victim}'s call! Sorry, {victim}!": '{name} 反了{victim}的主！{victim}，节哀！',
+  '{name} tries to overturn with a pair! {victim}, can you hold on?': '{name} 亮出一对要反主！{victim}，顶得住吗？',
   you: '你',
   'the creator': '开桌的人',
   'Disconnected': '已断开',
