@@ -2,7 +2,7 @@
 import { cardPoints, parseCard, pointsIn, sameFace, type Card, type CardId } from './cards.js';
 import { classify, decompose, longestRun, splitPairs } from './combos.js';
 import { effSuit, runIndex, strength, type HandContext } from './context.js';
-import { handContext, type Action, type GameState } from './game.js';
+import { handContext, lateStrengthenCard, type Action, type GameState } from './game.js';
 import type { Seat } from './shuffle.js';
 import { trickWinner } from './trick.js';
 
@@ -33,6 +33,8 @@ export function botAction(state: GameState, seat: Seat, opts: BotOptions = {}): 
     }
     return { type: 'pass', seat };
   }
+  const late = h.phase === 'finalCall' && h.openStrengthen?.seat === seat ? lateStrengthenCard(h) : null;
+  if (late) return opts.basic ? { type: 'pass', seat } : { type: 'strengthen', seat, cardId: late };
   if (h.phase === 'drawing' || h.phase === 'finalCall') {
     const call = opts.basic ? null : chooseDeclare(state, seat);
     if (call) return { type: 'declare', seat, cardIds: call };

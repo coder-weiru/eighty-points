@@ -124,6 +124,49 @@ describe('Declaring the King suit (SPEC: Declaring the King suit)', () => {
     expect(s.hand!.pendingOverturn).toBeNull();
   });
 
+  describe('late strengthen after an overturn', () => {
+    /** Seat 0 calls ♥2, seat 1 overturns with ♦2 pairs, then seat 0 gets the second ♥2 (or not) and the draw ends. */
+    function overturnThenEnd(drawTwin: boolean): GameState {
+      let s = withHands([['H2'], ['D2', "D2'"], [], []]);
+      s = act(s, { type: 'declare', seat: 0, cardIds: ids('H2') }).state;
+      s = act(s, { type: 'declare', seat: 1, cardIds: ids('D2', "D2'") }).state;
+      expect(s.hand!.pendingOverturn).toBeNull();
+      expect(s.hand!.openStrengthen).toMatchObject({ seat: 0 });
+      const h = s.hand!;
+      const hands = h.hands.map((x) => [...x]) as typeof h.hands;
+      if (drawTwin) hands[0].push(ids("H2'")[0]!);
+      s = { ...s, hand: { ...h, hands, drawn: 99 } };
+      return act(s, { type: 'drawNext' }).state;
+    }
+
+    it('waits at the last call for the caller, who wins the suit back with a card drawn later', () => {
+      let s = overturnThenEnd(true);
+      expect(s.hand!.phase).toBe('finalCall');
+      expect(viewFor(s, 0).prompt).toBe('strengthen');
+      expect(viewFor(s, 1).prompt).toBeUndefined();
+      s = act(s, { type: 'strengthen', seat: 0, cardId: ids("H2'")[0]! }).state;
+      expect(s.hand!.kingSuit).toBe('H');
+      expect(s.hand!.declaration).toMatchObject({ seat: 0, locked: true });
+      expect(s.hand!.declaration!.cardIds).toHaveLength(2);
+      expect(s.hand!.phase).toBe('bottom');
+    });
+
+    it('keeps the overturn if the caller passes', () => {
+      let s = overturnThenEnd(true);
+      expect(refused(s, { type: 'pass', seat: 1 })).toBe('ALREADY_PASSED');
+      s = act(s, { type: 'pass', seat: 0 }).state;
+      expect(s.hand!.kingSuit).toBe('D');
+      expect(s.hand!.declaration).toMatchObject({ seat: 1 });
+      expect(s.hand!.phase).toBe('bottom');
+    });
+
+    it('hands out the bottom at once when the caller never got the matching card', () => {
+      const s = overturnThenEnd(false);
+      expect(s.hand!.phase).toBe('bottom');
+      expect(s.hand!.kingSuit).toBe('D');
+    });
+  });
+
   it('never overturns a pair', () => {
     let s = withHands([['H2', "H2'"], ['D2', "D2'"], [], []]);
     s = act(s, { type: 'declare', seat: 0, cardIds: ids('H2', "H2'") }).state;

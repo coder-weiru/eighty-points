@@ -52,9 +52,10 @@ export function controlsFor(game: SeatView, me: Seat, nameOf: (s: Seat) => strin
     const usedLastCall = t.phase === 'finalCall' && t.finalCallPassed.includes(me);
     if (!usedLastCall) c.declare = declareOptions(game.hand, level, t.declaration !== null);
   }
-  if (game.prompt === 'strengthen' && t.declaration) {
+  const strengthening = t.pendingOverturn ? t.declaration : t.openStrengthen;
+  if (game.prompt === 'strengthen' && strengthening) {
     c.strengthenPrompt = true;
-    const declared = parseCard(t.declaration.cardIds[0]!);
+    const declared = parseCard(strengthening.cardIds[0]!);
     c.strengthenWith = game.hand.find((id) => id !== declared.id && sameFace(parseCard(id), declared)) ?? null;
   }
   c.lastCall = game.prompt === 'finalCall';
@@ -72,6 +73,8 @@ export function controlsFor(game: SeatView, me: Seat, nameOf: (s: Seat) => strin
   } else if (t.phase === 'drawing') {
     c.status = c.declare.length > 0 ? `You can call! Tap ${t.declaration ? 'Pair to overturn' : 'Declare'}. (${t.drawn}/100)` : `Drawing… ${t.drawn}/100`;
   }
+  else if (t.phase === 'finalCall' && c.strengthenPrompt) c.status = 'Your call was overturned. Show your matching card to win it back, or pass.';
+  else if (t.phase === 'finalCall' && t.openStrengthen && t.declaration?.locked) c.status = `Waiting for ${nameOf(t.openStrengthen.seat)} to strengthen or pass.`;
   else if (t.phase === 'finalCall') c.status = c.lastCall ? 'Last call: declare or pass.' : 'Waiting for the last call.';
   else if (t.phase === 'bottom') c.status = c.bury ? 'You took the 8 bottom cards (glowing). Pick any 8 cards to bury, then play.' : `${nameOf(t.hostSeat!)} took the 8 bottom cards and is burying 8.`;
   else if (t.phase === 'warningDecision') c.status = c.forgiveOrClaim ? 'The other team broke a rule. Forgive or take the win?' : 'Waiting for the other team to decide.';
