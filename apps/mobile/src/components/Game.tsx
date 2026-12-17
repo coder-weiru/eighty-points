@@ -130,10 +130,12 @@ export function Game({ table, me, isCreator, last, send, rejected = 0, said = nu
   );
   const controlsView = (
       <View style={styles.controls}>
-        <View style={styles.statusRow}>
+        <View style={styles.statusLine}>
           <View style={[styles.statusPill, (canCall || controls.play || controls.bury || controls.lastCall || controls.strengthenPrompt || controls.forgiveOrClaim) && styles.statusActive]}>
             <Text style={styles.status} accessibilityLiveRegion="polite">{tr(paused ? 'Paused by the table creator.' : controls.status)}</Text>
           </View>
+        </View>
+        <View style={styles.statusRow}>
           <SoundButton muted={muted} setMuted={setMuted} />
           <Button small kind="ghost" title={lang === 'zh' ? 'EN' : '中'} onPress={() => setLang(lang === 'zh' ? 'en' : 'zh')} />
           <Button small kind="ghost" title="💬" onPress={() => setChatOpen((o) => !o)} />
@@ -667,8 +669,9 @@ const styles = StyleSheet.create({
   pile: { width: CARD_W * 0.6 + 6, height: CARD_H * 0.6 },
   tookIt: { marginTop: 4, color: colors.white, fontWeight: '700', fontSize: 12 },
   controls: { paddingHorizontal: 12, gap: 6, paddingBottom: 2 },
-  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  statusPill: { backgroundColor: colors.glass, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6, flexShrink: 1 },
+  statusLine: { alignSelf: 'stretch', paddingHorizontal: 8 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap' },
+  statusPill: { backgroundColor: colors.glass, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6, alignSelf: 'stretch' },
   statusActive: { backgroundColor: 'rgba(242,193,78,0.25)', borderWidth: 1, borderColor: colors.gold },
   status: { color: colors.white, fontWeight: '700', textAlign: 'center' },
   buttons: { gap: 10, paddingVertical: 6, paddingHorizontal: 4, flexGrow: 1, justifyContent: 'center' },

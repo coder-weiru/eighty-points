@@ -7,7 +7,7 @@ import * as Speech from 'expo-speech';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { getLang, tr, useLang } from '../lib/lang';
-import { clearRefused, isAppleMobileWeb, markRefused, onVoicesChanged, speechHealth, type SpeechHealth } from '../lib/soundCheck';
+import { clearRefused, isAppleMobileWeb, markRefused, markStarted, onVoicesChanged, speechHealth, type SpeechHealth } from '../lib/soundCheck';
 import { getItem, setItem } from '../lib/storage';
 import { colors } from '../theme';
 import { Button } from './Button';
@@ -52,7 +52,7 @@ export function SoundButton({ muted, setMuted }: { muted: boolean; setMuted: (m:
   const soundCheck = () => {
     clearRefused();
     Speech.stop();
-    Speech.speak(tr('Sound check!'), { language: speechLang(), volume: 1, onError: markRefused });
+    Speech.speak(tr('Sound check!'), { language: speechLang(), volume: 1, onStart: markStarted, onError: markRefused });
     setTimeout(() => setHealth(speechHealth(getLang())), 600);
   };
 
@@ -85,7 +85,8 @@ export function SoundButton({ muted, setMuted }: { muted: boolean; setMuted: (m:
 }
 
 const styles = StyleSheet.create({
-  tip: { position: 'absolute', left: 8, right: 8, bottom: '100%', marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff8e1', borderRadius: 12, borderWidth: 1, borderColor: colors.gold, padding: 10, zIndex: 80, elevation: 14 },
+  // Above the status line, which sits on its own row over the buttons.
+  tip: { position: 'absolute', left: 8, right: 8, bottom: '100%', marginBottom: 52, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff8e1', borderRadius: 12, borderWidth: 1, borderColor: colors.gold, padding: 10, zIndex: 80, elevation: 14 },
   tipText: { flex: 1, color: '#333', fontWeight: '600', fontSize: 13 },
   close: { color: '#666', fontWeight: '800' },
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { healthOf } from '../src/lib/soundCheck';
+import { markRefused, markStarted, wasRefused } from '../src/lib/soundCheck';
 
 const base = { web: true, hasSynth: true, activated: true, refused: false, voices: ['en-US', 'zh-CN'], lang: 'en' as const };
 
@@ -16,5 +17,14 @@ describe('Speech health', () => {
   it('spots a missing voice and a browser without speech', () => {
     expect(healthOf({ ...base, lang: 'zh', voices: ['en-US', 'en-GB'] })).toBe('noVoice');
     expect(healthOf({ ...base, hasSynth: false })).toBe('unsupported');
+  });
+
+  it('ignores errors once a line has played (cutting a line short for the next one reports an error too)', () => {
+    markRefused();
+    expect(wasRefused()).toBe(true);
+    markStarted();
+    expect(wasRefused()).toBe(false);
+    markRefused();
+    expect(wasRefused()).toBe(false);
   });
 });

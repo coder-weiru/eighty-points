@@ -10,7 +10,7 @@ import { assignVoices, FIGURE_GENDER, heroVoice, VOICES, type DeviceVoice, type 
 import { FEMALE_HEROES, heroFor } from './heroCast';
 import type { WorldId } from '../lib/themes';
 import { getLang, tr } from '../lib/lang';
-import { markRefused, onVoicesChanged } from '../lib/soundCheck';
+import { markRefused, markStarted, onVoicesChanged } from '../lib/soundCheck';
 
 export const speechLang = () => (getLang() === 'zh' ? 'zh-CN' : 'en-US');
 
@@ -75,7 +75,7 @@ export function useSpeech(table: TableView, muted: boolean, world: WorldId = 'cl
     setSpeech({ seat, text, id: ref.current.n });
     if (ref.current.muted) return;
     Speech.stop();
-    Speech.speak(text, { ...ref.current.tuned[seat]!, volume: 1, language: speechLang(), onError: markRefused });
+    Speech.speak(text, { ...ref.current.tuned[seat]!, volume: 1, language: speechLang(), onStart: markStarted, onError: markRefused });
   }, []);
   return { speech, say };
 }

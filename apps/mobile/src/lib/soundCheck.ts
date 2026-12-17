@@ -12,9 +12,21 @@ type Synth = { getVoices(): { lang: string }[]; addEventListener?(t: string, f: 
 type Nav = { userActivation?: { hasBeenActive: boolean }; userAgent: string; platform?: string; maxTouchPoints?: number };
 
 let refused = false;
-/** Speech failed with an error (often "not-allowed" before the first tap). Cleared by a sound check. */
+let started = false;
+/**
+ * Speech failed with an error (often "not-allowed" before the first tap). Cleared by a sound check.
+ * Once any line has started, errors are ignored: cutting a line short for the next one also reports an error.
+ */
 export const markRefused = (): void => {
-  refused = true;
+  if (!started) refused = true;
+};
+/** Whether speech has been refused, as the ⚠️ badge sees it. */
+export const wasRefused = (): boolean => refused;
+
+/** A line really started playing, so the browser allows speech. */
+export const markStarted = (): void => {
+  started = true;
+  refused = false;
 };
 export const clearRefused = (): void => {
   refused = false;
