@@ -85,7 +85,8 @@ export function SoundButton({ muted, setMuted }: { muted: boolean; setMuted: (m:
 }
 
 const styles = StyleSheet.create({
-  tip: { position: 'absolute', left: 8, right: 8, bottom: '100%', marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff8e1', borderRadius: 12, borderWidth: 1, borderColor: colors.gold, padding: 10, zIndex: 80, elevation: 14 },
+  // Above the status line, which sits on its own row over the buttons.
+  tip: { position: 'absolute', left: 8, right: 8, bottom: '100%', marginBottom: 52, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff8e1', borderRadius: 12, borderWidth: 1, borderColor: colors.gold, padding: 10, zIndex: 80, elevation: 14 },
   tipText: { flex: 1, color: '#333', fontWeight: '600', fontSize: 13 },
   close: { color: '#666', fontWeight: '800' },
 });
