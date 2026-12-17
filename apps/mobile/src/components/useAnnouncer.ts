@@ -1,15 +1,18 @@
 import { FIGURES } from '@eighty-points/protocol';
 import type { TableView } from '@eighty-points/protocol';
 import * as Speech from 'expo-speech';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PublicEvent } from '@eighty-points/protocol';
 import { playLine, QUICK_LINES } from '../lib/announce';
 import { announcement, nudgeLine, NUDGE_AFTER_MS, NUDGE_TIMES, type CallState } from '../lib/announce';
 import { buzz } from '../lib/buzz';
-import { VOICES } from '../lib/voices';
+import { assignVoices, FIGURE_GENDER, heroVoice, VOICES, type DeviceVoice, type Gender } from '../lib/voices';
+import { FEMALE_HEROES, heroFor } from './heroCast';
+import type { WorldId } from '../lib/themes';
 import { getLang, tr } from '../lib/lang';
+import { markRefused, onVoicesChanged } from '../lib/soundCheck';
 
-const speechLang = () => (getLang() === 'zh' ? 'zh-CN' : 'en-US');
+export const speechLang = () => (getLang() === 'zh' ? 'zh-CN' : 'en-US');
 
 export type SpokenLine = { seat: 0 | 1 | 2 | 3; text: string; id: number };
 export type Say = (seat: 0 | 1 | 2 | 3, text: string) => void;
@@ -18,18 +21,61 @@ export type Say = (seat: 0 | 1 | 2 | 3, text: string) => void;
  * One voice for the table: `say` shows the line in a speech bubble by the speaker (until the next line)
  * and reads it aloud in the voice of their figure, unless muted.
  */
-export function useSpeech(table: TableView, muted: boolean): { speech: SpokenLine | null; say: Say } {
+/** The device's voices, loaded once and refreshed when the browser adds more. */
+function useDeviceVoices(): DeviceVoice[] {
+  const [voices, setVoices] = useState<DeviceVoice[]>([]);
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      Speech.getAvailableVoicesAsync()
+        .then((v) => live && setVoices(v.map(({ identifier, name, language }) => ({ identifier, name, language }))))
+        .catch(() => {});
+    void load();
+    const off = onVoicesChanged(() => void load());
+    return () => {
+      live = false;
+      off();
+    };
+  }, []);
+  return voices;
+}
+
+type SeatVoice = { pitch: number; rate: number; voice?: string };
+
+/** Each seat's voice: a man's or woman's voice to fit the figure or hero, a different device voice per seat where the phone has them. */
+function seatVoices(table: TableView, world: WorldId, voices: DeviceVoice[], lang: 'en' | 'zh'): SeatVoice[] {
+  const seats = [0, 1, 2, 3].map((seat) => {
+    const s = table.seats[seat];
+    const figure = s?.figure ?? FIGURES[seat]!;
+    if (world === 'classic') {
+      // Bots share the robot figure, so each seat's robot gets its own pitch.
+      const tune = figure === 'robot' ? { ...VOICES.robot, pitch: VOICES.robot.pitch + seat * 0.15 } : VOICES[figure];
+      return { gender: FIGURE_GENDER[figure], tune };
+    }
+    const hero = heroFor(s?.bot ? 'robot' : figure, seat, world);
+    const gender: Gender = FEMALE_HEROES.has(hero) ? 'f' : 'm';
+    return { gender, tune: heroVoice(gender, seat) };
+  });
+  const ids = assignVoices(voices, seats.map((s) => s.gender), lang);
+  return seats.map((s, i) => ({ ...s.tune, ...(ids[i] ? { voice: ids[i] } : {}) }));
+}
+
+export function useSpeech(table: TableView, muted: boolean, world: WorldId = 'classic'): { speech: SpokenLine | null; say: Say } {
   const [speech, setSpeech] = useState<SpokenLine | null>(null);
-  const ref = useRef({ table, muted, n: 0 });
+  const voices = useDeviceVoices();
+  const lang = getLang();
+  const seatKey = table.seats.map((s) => `${s?.figure}${s?.bot ? 'b' : ''}`).join();
+  const tuned = useMemo(() => seatVoices(table, world, voices, lang), [seatKey, world, voices, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ref = useRef({ table, muted, n: 0, tuned });
   ref.current.table = table;
   ref.current.muted = muted;
+  ref.current.tuned = tuned;
   const say = useCallback<Say>((seat, text) => {
     ref.current.n += 1;
     setSpeech({ seat, text, id: ref.current.n });
     if (ref.current.muted) return;
-    const figure = ref.current.table.seats[seat]?.figure ?? FIGURES[seat]!;
     Speech.stop();
-    Speech.speak(text, { ...VOICES[figure], volume: 1, language: speechLang() });
+    Speech.speak(text, { ...ref.current.tuned[seat]!, volume: 1, language: speechLang(), onError: markRefused });
   }, []);
   return { speech, say };
 }

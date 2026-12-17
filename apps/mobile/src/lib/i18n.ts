@@ -143,6 +143,11 @@ const ZH: Record<string, string> = {
   'Bottom, as dealt': '原始底牌',
   'Buried by the host': '庄家埋的牌',
   Close: '关闭',
+  'Sound check!': '试音！',
+  'No sound? Flip the silent switch on the side of your iPhone off and turn the volume up.': '没声音？把 iPhone 侧面的静音开关拨回来，再把音量调大。',
+  'Your browser speaks only after a tap. Tap 🔊 to start the voices.': '浏览器要先点一下才肯说话。点 🔊 打开声音。',
+  'This device has no voice for this language. Add one in Settings → Accessibility → Spoken Content → Voices.': '这台设备没有这种语言的语音。请到 设置 → 辅助功能 → 朗读内容 → 声音 里添加。',
+  "This browser can't speak. Try Safari or Chrome.": '这个浏览器不能说话，请换 Safari 或 Chrome。',
   "Shows this player's cards": '查看这位玩家的牌',
   'How many failed throws a team may make in one hand. A team that goes over it loses the hand, unless the other team forgives it. Applies to every hand at this table.':
     '一局中一队可以甩牌失败的次数。超过就输掉这一局，除非对方原谅。适用于本桌每一局。',

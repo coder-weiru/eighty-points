@@ -19,7 +19,8 @@ import { Hand } from './Hand';
 import { TableTop } from './TableTop';
 import { buzz } from '../lib/buzz';
 import { useFestive, useWorld } from '../lib/theme';
-import { tr, useLang } from '../lib/lang';
+import { setLang, tr, useLang } from '../lib/lang';
+import { SoundButton } from './SoundButton';
 import { useAnnouncer, useNudges, usePlayCalls, useQuickLines, useSpeech, type SpokenLine } from './useAnnouncer';
 import { QUICK_LINES } from '../lib/announce';
 
@@ -31,7 +32,7 @@ const TRICK_SCALE = 0.82;
 const TRICK_FACE_UP_MS = 1800;
 
 export function Game({ table, me, isCreator, last, send, rejected = 0, said = null }: Props) {
-  useLang();
+  const lang = useLang();
   const game = table.game!;
   const t = game.table;
   const level = t?.level ?? null;
@@ -57,12 +58,12 @@ export function Game({ table, me, isCreator, last, send, rejected = 0, said = nu
   // While I bury, the 8 cards I took from the bottom glow so I can tell them apart.
   const bottomCards = useMemo(() => new Set<CardId>(t?.bottom ?? []), [t?.bottom?.join()]);
   const [muted, setMuted] = useState(false);
-  const { speech, say } = useSpeech(table, muted);
+  const world = useWorld();
+  const { speech, say } = useSpeech(table, muted, world);
   useAnnouncer(table, say);
   usePlayCalls(table, last, say);
   useQuickLines(said, say);
   const [chatOpen, setChatOpen] = useState(false);
-  const world = useWorld();
   const festive = useFestive();
   useNudges(table, say, world, festive);
   useEffect(() => {
@@ -130,7 +131,8 @@ export function Game({ table, me, isCreator, last, send, rejected = 0, said = nu
           <View style={[styles.statusPill, (canCall || controls.play || controls.bury || controls.lastCall || controls.strengthenPrompt || controls.forgiveOrClaim) && styles.statusActive]}>
             <Text style={styles.status} accessibilityLiveRegion="polite">{tr(paused ? 'Paused by the table creator.' : controls.status)}</Text>
           </View>
-          <Button small kind="ghost" title={muted ? '🔇' : '🔊'} onPress={() => setMuted((m) => !m)} />
+          <SoundButton muted={muted} setMuted={setMuted} />
+          <Button small kind="ghost" title={lang === 'zh' ? 'EN' : '中'} onPress={() => setLang(lang === 'zh' ? 'en' : 'zh')} />
           <Button small kind="ghost" title="💬" onPress={() => setChatOpen((o) => !o)} />
           {canPeek && <Button small kind="ghost" title={tr(peek === 'all' ? 'Hide hands' : 'Show hands')} onPress={() => setPeek((p) => (p === 'all' ? null : 'all'))} />}
           {isCreator && table.status === 'playing' && !scored && <Button small kind="ghost" title={tr('Pause')} onPress={() => send({ t: 'pause' })} />}
