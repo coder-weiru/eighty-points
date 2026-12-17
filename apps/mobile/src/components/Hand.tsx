@@ -43,9 +43,9 @@ export function Hand({ cards, level, kingSuit, selected, onSelect, onSwipeUp, on
     measure();
   };
 
-  const at = (e: GestureResponderEvent) => {
+  const at = (e: GestureResponderEvent, raised = 0) => {
     const { pageX, pageY } = e.nativeEvent;
-    const i = cardAt(geo, pageX - origin.current.x, pageY - origin.current.y);
+    const i = cardAt(geo, pageX - origin.current.x, pageY - origin.current.y, raised);
     return i === null ? null : (cards[i] ?? null);
   };
   const hover = (id: CardId | null) => {
@@ -61,7 +61,7 @@ export function Hand({ cards, level, kingSuit, selected, onSelect, onSwipeUp, on
     onResponderTerminationRequest: () => false,
     onResponderGrant: (e: GestureResponderEvent) => {
       measure();
-      const id = at(e);
+      const id = at(e, 26);
       gesture.current = { start: { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }, first: id, paint: null, touched: new Set(id ? [id] : []) };
       hover(id);
     },
@@ -88,8 +88,9 @@ export function Hand({ cards, level, kingSuit, selected, onSelect, onSwipeUp, on
       const dx = e.nativeEvent.pageX - g.start.x;
       const dy = e.nativeEvent.pageY - g.start.y;
       if (g.paint === null && isSwipeUp(dx, dy)) return onSwipeUp?.();
-      // On the web the card's own click handler does taps (it fires for mouse, touch and keyboard alike).
-      if (Platform.OS !== 'web' && g.paint === null && g.first && onSelect) onSelect(g.first, !selected.has(g.first));
+      // A tap toggles the card it started on. Taps are handled here on every platform, not by the card's
+      // own press handler: a card that pops up under the pointer could otherwise miss or swallow the tap.
+      if (g.paint === null && g.first && onSelect) onSelect(g.first, !selected.has(g.first));
     },
     onResponderTerminate: () => {
       gesture.current = null;
@@ -134,7 +135,6 @@ export function Hand({ cards, level, kingSuit, selected, onSelect, onSwipeUp, on
                   selected={selected.has(id)}
                   dim={dimmed?.has(id) ?? false}
                   glow={glow?.has(id) ?? false}
-                  {...(onSelect ? { onPress: () => onSelect(id, !selected.has(id)) } : {})}
                 />
               </View>
             );

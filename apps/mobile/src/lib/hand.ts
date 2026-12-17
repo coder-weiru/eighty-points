@@ -40,9 +40,10 @@ export function handLayout(n: number, width: number, scale = 1): HandGeometry {
 }
 
 /** The index (in the whole hand) of the card at (x, y), relative to the hand's box, or null if none. */
-export function cardAt(geo: HandGeometry, x: number, y: number): number | null {
+export function cardAt(geo: HandGeometry, x: number, y: number, raised = 0): number | null {
   // Above the cards: nothing, so a raised card drops again when the pointer heads for the buttons.
-  if (y < geo.rows[0]!.top + 12) return null;
+  // A tap passes `raised` so the top of a selected (raised) card still counts.
+  if (y < geo.rows[0]!.top + 12 - raised) return null;
   let r = 0;
   if (geo.rows.length > 1 && y >= geo.rows[1]!.top + 16) r = 1;
   const row = geo.rows[r]!;
