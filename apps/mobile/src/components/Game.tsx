@@ -7,7 +7,7 @@ import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View, useW
 import { gameLayout } from '../lib/layout';
 import { sortHand } from '../lib/cards';
 import type { TableConnection } from '../lib/connection';
-import { controlsFor, resultHeadline } from '../lib/controls';
+import { controlsFor } from '../lib/controls';
 import { isPartner, positionOf, type Position } from '../lib/seats';
 import { colors, nativeDriver, radius, shadow } from '../theme';
 import { SuitIcon } from './art';
@@ -23,6 +23,7 @@ import { setLang, tr, useLang } from '../lib/lang';
 import { SoundButton } from './SoundButton';
 import { EmojiFlight, EMOJI_FLIGHT_MS } from './EmojiFlight';
 import { SpeechBubble } from './SpeechBubble';
+import { ResultPanel } from './ResultScreen';
 import { EMOJIS } from '../lib/emoji';
 import { useAnnouncer, useNudges, usePlayCalls, useQuickLines, useSpeech, type SpokenLine } from './useAnnouncer';
 import { QUICK_LINES } from '../lib/announce';
@@ -567,44 +568,6 @@ function PlayedCards({ play, from, winner, level, kingSuit }: { play: SeatPlay; 
   );
 }
 
-function ResultPanel({ table, me }: { table: TableView; me: Seat }) {
-  const r = table.game!.lastResult;
-  if (!r) return null;
-  const us = me % 2;
-  const won = table.game!.phase === 'over' ? table.game!.winner === us : null;
-  const good = won ?? ((r.hostTeam === us) === r.hostTeamKeeps);
-  return (
-    <View style={[styles.result, shadow]}>
-      <Text style={[styles.resultTitle, { color: good ? '#1b7f4b' : colors.danger }]}>
-        {tr(won === null ? resultHeadline(r, me) : won ? 'Your team won the game!' : 'The other team won the game')}
-      </Text>
-      <View style={styles.resultRow}>
-        <Stat label={tr(r.hostTeam === us ? "Their points" : "Our points")} value={String(r.opponentsPoints)} />
-        <Stat label={tr('Us')} value={rankLabel(r.levels[us]!)} />
-        <Stat label={tr('Them')} value={rankLabel(r.levels[1 - us]!)} />
-      </View>
-      <Text style={styles.resultLine}>
-        {r.multiplier > 0 ? tr(`Includes the bottom: ${r.bottomPoints} × ${r.multiplier}. `) : ''}
-        {r.steps ? tr(`Levels +${r.steps}. `) : ''}
-        {r.dragged ? tr('Dragged down. ') : ''}
-        {tr(`Next host: ${table.seats[r.nextHost]!.name}.`)}
-      </Text>
-      {r.buried.length > 0 && (
-        <>
-          <Text style={styles.resultLabel}>{tr('The bottom')}</Text>
-          <View style={styles.playRow}>
-            {r.buried.map((id, i) => (
-              <View key={id} style={{ marginLeft: i === 0 ? 0 : -18 }}>
-                <Card id={id} level={null} kingSuit={null} scale={0.7} />
-              </View>
-            ))}
-          </View>
-        </>
-      )}
-    </View>
-  );
-}
-
 /** A poor man's rebellion: the rebel's 25 cards face up for everyone to check, and who has agreed to the redeal. */
 function RebelPanel({ table, me, canAgree, onAgree }: { table: TableView; me: Seat; canAgree: boolean; onAgree: () => void }) {
   const g = table.game!;
@@ -634,15 +597,6 @@ function RebelPanel({ table, me, canAgree, onAgree }: { table: TableView; me: Se
         ))}
       </View>
       {canAgree && <Button title={tr('Agree, redeal')} onPress={onAgree} />}
-    </View>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
     </View>
   );
 }
