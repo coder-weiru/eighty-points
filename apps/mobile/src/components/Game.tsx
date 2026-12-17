@@ -70,6 +70,8 @@ export function Game({ table, me, isCreator, last, send, rejected = 0 }: Props) 
   const select = (id: CardId, on: boolean) => {
     setSelected((sel) => {
       if (sel.has(id) === on) return sel;
+      // Burying takes exactly 8: a 9th card can't be picked until one is put back.
+      if (on && controls.bury && sel.size >= 8) return sel;
       buzz('tick');
       const next = new Set(sel);
       if (on) next.add(id);
@@ -293,6 +295,7 @@ function TableArea({ table, me, max = 290, onPeek, children }: { table: TableVie
         <PointPile cardIds={t.pointPile.cardIds} points={t.opponentsPoints ?? 0} pos={positionOf(t.pointPile.seat, me)} cx={cx} cy={cy} level={t.level} kingSuit={t.kingSuit} />
       )}
       {drawing && t && <DrawCenter table={table} cx={cx} cy={cy} />}
+      {drawing && t && <CallCards table={table} me={me} cx={cx} cy={cy} />}
       {t && !drawing && <TrickArea table={table} me={me} cx={cx} cy={cy} />}
       {children && <View style={styles.overlay}>{children}</View>}
     </View>
@@ -334,8 +337,9 @@ function PointPile({ cardIds, points, pos, cx, cy, level, kingSuit }: { cardIds:
 function DrawCenter({ table, cx, cy }: { table: TableView; cx: number; cy: number }) {
   const t = table.game!.table!;
   const left = 100 - t.drawn;
+  const caption = useCallCaption(table);
   return (
-    <View style={[styles.centerBox, { left: cx - 90, top: cy - 70 }]} pointerEvents="none">
+    <View style={[styles.centerBox, { left: cx - 80, top: cy - 78 }]} pointerEvents="none">
       {left > 0 && (
         <View style={styles.deck}>
           {[2, 1, 0].map((i) => (
@@ -346,16 +350,50 @@ function DrawCenter({ table, cx, cy }: { table: TableView; cx: number; cy: numbe
         </View>
       )}
       <Text style={styles.centerText}>{tr(left > 0 ? `${left} cards left to draw` : t.phase === 'bottom' ? `${table.seats[t.hostSeat!]!.name} takes the bottom` : 'All cards drawn')}</Text>
-      {t.declaration && (
-        <View style={styles.declared}>
-          <Text style={styles.centerText}>
-            {tr(`${table.seats[t.declaration.seat]!.name} ${t.declaration.locked && t.declaration.cardIds.length === 2 ? 'set the King suit with a pair' : 'declared'}`)}
-          </Text>
-          <View style={styles.playRow}>
-            {t.declaration.cardIds.map((id) => <Card key={id} id={id} level={t.level} kingSuit={t.kingSuit} scale={0.7} />)}
+      {caption && <Text style={[styles.centerText, styles.callCaption]}>{tr(caption)}</Text>}
+    </View>
+  );
+}
+
+/** The line under the deck that says who called and who overturned whom. */
+function useCallCaption(table: TableView): string | null {
+  const t = table.game!.table!;
+  const first = useRef<Seat | null>(null);
+  const d = t.declaration;
+  if (!d) first.current = null;
+  else if (first.current === null) first.current = d.seat;
+  const name = (s: Seat) => table.seats[s]!.name;
+  if (t.pendingOverturn && d) return `${name(t.pendingOverturn.seat)} tries to overturn with a pair! ${name(d.seat)}, can you hold on?`;
+  if (!d) return null;
+  if (first.current !== null && first.current !== d.seat) return `${name(d.seat)} overturned ${name(first.current)}'s call! Sorry, ${name(first.current)}!`;
+  return d.cardIds.length === 2 ? `${name(d.seat)} set the King suit with a pair` : `${name(d.seat)} declared`;
+}
+
+/** Where calling cards lie: a little further out than played cards, clear of the deck and its caption. */
+const CALL_OFFSET: Record<Position, { x: number; y: number }> = {
+  bottom: { x: 0, y: 96 },
+  top: { x: 0, y: -84 },
+  left: { x: -112, y: 4 },
+  right: { x: 112, y: 4 },
+};
+
+/** The calling cards, laid on the table in front of the player who showed them, as if played. */
+function CallCards({ table, me, cx, cy }: { table: TableView; me: Seat; cx: number; cy: number }) {
+  const t = table.game!.table!;
+  const shown: SeatPlay[] = [];
+  if (t.declaration) shown.push({ seat: t.declaration.seat, cardIds: t.declaration.cardIds });
+  if (t.pendingOverturn) shown.push({ seat: t.pendingOverturn.seat, cardIds: t.pendingOverturn.cardIds });
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {shown.map((p) => {
+        const pos = positionOf(p.seat, me);
+        const off = CALL_OFFSET[pos];
+        return (
+          <View key={`${p.seat}-${p.cardIds.join()}`} style={[styles.play, { left: cx + off.x - 90, top: cy + off.y - (CARD_H * TRICK_SCALE) / 2 }]}>
+            <PlayedCards play={p} from={pos} winner={false} level={t.level} kingSuit={t.kingSuit} />
           </View>
-        </View>
-      )}
+        );
+      })}
     </View>
   );
 }
@@ -517,10 +555,10 @@ const styles = StyleSheet.create({
   pointPile: { position: 'absolute', gap: 2, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 8, padding: 4 },
   pointPileBadge: { alignSelf: 'flex-start', backgroundColor: colors.them, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 },
   pointPileText: { color: colors.white, fontWeight: '900', fontSize: 12 },
-  centerBox: { position: 'absolute', width: 180, alignItems: 'center', gap: 8 },
+  centerBox: { position: 'absolute', width: 160, alignItems: 'center', gap: 6 },
   deck: { width: CARD_W * 0.8 + 6, height: CARD_H * 0.8 + 6 },
   centerText: { color: 'rgba(255,255,255,0.9)', fontWeight: '700', textAlign: 'center' },
-  declared: { alignItems: 'center', gap: 4, marginTop: 4 },
+  callCaption: { color: colors.gold, fontSize: 13 },
   play: { position: 'absolute', width: 180, alignItems: 'center' },
   playRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
   winner: { borderRadius: 8, shadowColor: colors.gold, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
