@@ -7,7 +7,7 @@ import * as Speech from 'expo-speech';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { getLang, tr, useLang } from '../lib/lang';
-import { clearRefused, isAppleMobileWeb, markRefused, onVoicesChanged, speechHealth, type SpeechHealth } from '../lib/soundCheck';
+import { clearRefused, isAppleMobileWeb, markRefused, markStarted, onVoicesChanged, speechHealth, type SpeechHealth } from '../lib/soundCheck';
 import { getItem, setItem } from '../lib/storage';
 import { colors } from '../theme';
 import { Button } from './Button';
@@ -52,7 +52,7 @@ export function SoundButton({ muted, setMuted }: { muted: boolean; setMuted: (m:
   const soundCheck = () => {
     clearRefused();
     Speech.stop();
-    Speech.speak(tr('Sound check!'), { language: speechLang(), volume: 1, onError: markRefused });
+    Speech.speak(tr('Sound check!'), { language: speechLang(), volume: 1, onStart: markStarted, onError: markRefused });
     setTimeout(() => setHealth(speechHealth(getLang())), 600);
   };
 
