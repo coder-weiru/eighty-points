@@ -140,6 +140,12 @@ export const JOKER_HEROES: Record<HeroWorld, [HeroId, HeroId]> = {
   journeywest: ['wukong', 'bajie'],
 };
 
+/** The heroes who are women; everyone else speaks with a man's voice. */
+export const FEMALE_HEROES: ReadonlySet<HeroId> = new Set<HeroId>([
+  'liqingzhao', 'lianghongyu', 'husanniang', 'sunerniang', 'daiyu', 'baochai', 'xifeng', 'liulaolao', 'xiangyun',
+  'tanchun', 'qingwen', 'xiren', 'pinger', 'zijuan', 'guanyin', 'tieshan', 'baigujing',
+]);
+
 export function heroFor(figure: Figure, tint?: number, world: HeroWorld = 'threekingdoms'): HeroId {
   const bots = BOT_HEROES[world];
   return figure === 'robot' ? bots[(tint ?? 0) % bots.length]! : FIGURE_HERO[world][figure];
