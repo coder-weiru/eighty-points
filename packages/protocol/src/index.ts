@@ -31,12 +31,18 @@ export const EMOJI_COUNT = 16;
 /** A player may throw one emoji this often. */
 export const REACT_INTERVAL_MS = 700;
 
+/** How a player sounds on every phone: a man's or woman's voice (or one to fit the figure), and a pitch. */
+export const VOICE_KINDS = ['auto', 'man', 'woman'] as const;
+export const VOICE_PITCHES = ['low', 'normal', 'high'] as const;
+export type VoiceChoice = { kind: (typeof VOICE_KINDS)[number]; pitch: (typeof VOICE_PITCHES)[number] };
+
 export const ClientMessage = z.discriminatedUnion('t', [
   z.object({ t: z.literal('hello'), v: z.number().int(), token: z.string().min(16).max(128), name: z.string().trim().min(1).max(24).optional(), ...rid }),
   z.object({ t: z.literal('sit'), seat, ...rid }),
   z.object({ t: z.literal('figure'), figure: z.enum(FIGURES), ...rid }),
   /** An empty name goes back to the figure's name. */
   z.object({ t: z.literal('rename'), name: z.string().trim().max(24), ...rid }),
+  z.object({ t: z.literal('voice'), kind: z.enum(VOICE_KINDS), pitch: z.enum(VOICE_PITCHES), ...rid }),
   z.object({ t: z.literal('swap'), a: seat, b: seat, ...rid }),
   z.object({ t: z.literal('addBots'), ...rid }),
   z.object({ t: z.literal('removeBots'), ...rid }),
@@ -90,7 +96,7 @@ export type TableView = {
   look?: TableLook;
   /** Test table: every player sees every hand, to check the rules and the bots. */
   testMode?: boolean;
-  seats: { seat: Seat; name: string | null; connected: boolean; figure: Figure | null; bot?: boolean }[];
+  seats: { seat: Seat; name: string | null; connected: boolean; figure: Figure | null; bot?: boolean; voice?: VoiceChoice }[];
   /** The game as this seat may see it, once started. */
   game?: SeatView;
   /** Test tables only: every hand, the bottom and the buried cards, as they are now. */

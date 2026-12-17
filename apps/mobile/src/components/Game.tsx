@@ -137,7 +137,13 @@ export function Game({ table, me, isCreator, last, send, rejected = 0, said = nu
           </View>
         </View>
         <View style={styles.statusRow}>
-          <SoundButton muted={muted} setMuted={setMuted} />
+          <SoundButton
+            muted={muted}
+            setMuted={setMuted}
+            voice={table.seats[me]?.voice ?? { kind: 'auto', pitch: 'normal' }}
+            onVoice={(v) => send({ t: 'voice', ...v })}
+            onTest={() => say(me, tr('This is my voice. Your turn!'), 'chat')}
+          />
           <Button small kind="ghost" title={lang === 'zh' ? 'EN' : '中'} onPress={() => setLang(lang === 'zh' ? 'en' : 'zh')} />
           <Button small kind="ghost" title="💬" onPress={() => setChatOpen((o) => !o)} />
           {canPeek && <Button small kind="ghost" title={tr(peek === 'all' ? 'Hide hands' : 'Show hands')} onPress={() => setPeek((p) => (p === 'all' ? null : 'all'))} />}
