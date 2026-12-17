@@ -26,6 +26,10 @@ export type Figure = (typeof FIGURES)[number] | 'robot';
 export const QUICK_LINE_COUNT = 12;
 /** A player may send one line this often. */
 export const SAY_INTERVAL_MS = 2000;
+/** How many animated emoji players can throw (the app holds the pictures). */
+export const EMOJI_COUNT = 16;
+/** A player may throw one emoji this often. */
+export const REACT_INTERVAL_MS = 700;
 
 export const ClientMessage = z.discriminatedUnion('t', [
   z.object({ t: z.literal('hello'), v: z.number().int(), token: z.string().min(16).max(128), name: z.string().trim().min(1).max(24).optional(), ...rid }),
@@ -54,6 +58,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   z.object({ t: z.literal('forgive'), ...rid }),
   z.object({ t: z.literal('claim'), ...rid }),
   z.object({ t: z.literal('say'), line: z.number().int().min(0).max(QUICK_LINE_COUNT - 1), ...rid }),
+  z.object({ t: z.literal('react'), emoji: z.number().int().min(0).max(EMOJI_COUNT - 1), ...rid }),
   z.object({ t: z.literal('pause'), ...rid }),
   z.object({ t: z.literal('resume'), ...rid }),
   z.object({ t: z.literal('abandon'), ...rid }),
@@ -107,7 +112,8 @@ export type ServerMessage =
   | { t: 'view'; seq: number; table: TableView; last?: PublicEvent }
   | { t: 'error'; code: ErrorCode; message: string; rule?: string; rid?: string }
   /** A seated player sent one of the ready-made lines, by number. */
-  | { t: 'said'; seat: Seat; line: number };
+  | { t: 'said'; seat: Seat; line: number }
+  | { t: 'reacted'; seat: Seat; emoji: number };
 
 /** WebSocket close codes the room uses. */
 export const CLOSE = { UNAUTHORIZED: 4401, UPGRADE: 4426, RATE: 4429, REPLACED: 4000 } as const;

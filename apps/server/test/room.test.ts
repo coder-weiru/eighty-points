@@ -471,4 +471,19 @@ describe('Quick lines', () => {
     await send(room, conns[2]!, { t: 'say', line: 99 });
     expect(conns[2]!.last('error')?.code).toBe('BAD_MESSAGE');
   });
+
+  it('relays a thrown emoji to everyone, at most one per player every 0.7 s', async () => {
+    const { room, host, conns } = await fullTable();
+    await send(room, conns[2]!, { t: 'react', emoji: 5 });
+    for (const c of conns) expect(c.last('reacted')).toEqual({ t: 'reacted', seat: 2, emoji: 5 });
+    const count = () => conns[0]!.inbox.filter((m) => m.t === 'reacted').length;
+    host.clock += 300;
+    await send(room, conns[2]!, { t: 'react', emoji: 6 });
+    expect(count()).toBe(1);
+    host.clock += 700;
+    await send(room, conns[2]!, { t: 'react', emoji: 6 });
+    expect(count()).toBe(2);
+    await send(room, conns[2]!, { t: 'react', emoji: 16 });
+    expect(conns[2]!.last('error')?.code).toBe('BAD_MESSAGE');
+  });
 });
