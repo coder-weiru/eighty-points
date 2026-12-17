@@ -22,14 +22,14 @@ import { useFestive, useWorld } from '../lib/theme';
 import { tr, useLang } from '../lib/lang';
 import { useAnnouncer, useNudges } from './useAnnouncer';
 
-type Props = { table: TableView; me: Seat; isCreator: boolean; last: PublicEvent | null; send: TableConnection['send'] };
+type Props = { table: TableView; me: Seat; isCreator: boolean; last: PublicEvent | null; send: TableConnection['send']; rejected?: number };
 
 const SEATS: Seat[] = [0, 1, 2, 3];
 const TRICK_SCALE = 0.82;
 /** How long a finished trick stays face up before it is collected and turned over (SPEC: Playing tricks). */
 const TRICK_FACE_UP_MS = 1800;
 
-export function Game({ table, me, isCreator, last, send }: Props) {
+export function Game({ table, me, isCreator, last, send, rejected = 0 }: Props) {
   useLang();
   const game = table.game!;
   const t = game.table;
@@ -85,6 +85,8 @@ export function Game({ table, me, isCreator, last, send }: Props) {
   // turn has passed and come back as "It is not your turn". The lock lifts when a new view arrives.
   const [sentFor, setSentFor] = useState<object | null>(null);
   const waiting = sentFor === game;
+  // A refused move (say, an illegal play) brings no new view, so unlock for another try.
+  useEffect(() => setSentFor(null), [rejected]);
   const sendMove = (m: { t: 'play' | 'bury'; cardIds: CardId[] }) => {
     if (waiting) return;
     setSentFor(game);
