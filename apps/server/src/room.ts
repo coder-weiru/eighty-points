@@ -8,7 +8,7 @@ import {
   type Action, type Event, type GameState, type Seat,
 } from '@eighty-points/engine';
 import {
-  CLOSE, FIGURES, PROTOCOL_VERSION, SAY_INTERVAL_MS, historyEvent, parseClientMessage, publicEvent,
+  CLOSE, FIGURES, PROTOCOL_VERSION, SAY_INTERVAL_MS, REACT_INTERVAL_MS, historyEvent, parseClientMessage, publicEvent,
   type ClientMessage, type ErrorCode, type Figure, type PublicEvent, type ServerMessage, type TableHistory, type TableLook, type TableStatus, type TableView,
 } from '@eighty-points/protocol';
 
@@ -84,6 +84,7 @@ export class Room {
   private seats: Map<Seat, SeatRecord>;
   /** When each seat last sent a quick line, to keep the chatter to one line every two seconds. */
   private lastSaid = new Map<Seat, number>();
+  private lastReacted = new Map<Seat, number>();
   private game: GameState | null = null;
   private seq = 0;
   private rate = new WeakMap<Conn, { second: number; count: number }>();
@@ -322,6 +323,13 @@ export class Room {
         if (now - (this.lastSaid.get(seat) ?? -Infinity) < SAY_INTERVAL_MS) return;
         this.lastSaid.set(seat, now);
         for (const c of this.host.conns()) if (c.seat !== null) this.send(c, { t: 'said', seat, line: msg.line });
+        return;
+      }
+      case 'react': {
+        const now = this.host.now();
+        if (now - (this.lastReacted.get(seat) ?? -Infinity) < REACT_INTERVAL_MS) return;
+        this.lastReacted.set(seat, now);
+        for (const c of this.host.conns()) if (c.seat !== null) this.send(c, { t: 'reacted', seat, emoji: msg.emoji });
         return;
       }
       case 'pause':

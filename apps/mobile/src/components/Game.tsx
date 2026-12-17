@@ -21,17 +21,19 @@ import { buzz } from '../lib/buzz';
 import { useFestive, useWorld } from '../lib/theme';
 import { setLang, tr, useLang } from '../lib/lang';
 import { SoundButton } from './SoundButton';
+import { EmojiFlight, EMOJI_FLIGHT_MS } from './EmojiFlight';
+import { EMOJIS } from '../lib/emoji';
 import { useAnnouncer, useNudges, usePlayCalls, useQuickLines, useSpeech, type SpokenLine } from './useAnnouncer';
 import { QUICK_LINES } from '../lib/announce';
 
-type Props = { table: TableView; me: Seat; isCreator: boolean; last: PublicEvent | null; send: TableConnection['send']; rejected?: number; said?: { seat: Seat; line: number; n: number } | null };
+type Props = { table: TableView; me: Seat; isCreator: boolean; last: PublicEvent | null; send: TableConnection['send']; rejected?: number; said?: { seat: Seat; line: number; n: number } | null; reacted?: { seat: Seat; emoji: number; n: number } | null };
 
 const SEATS: Seat[] = [0, 1, 2, 3];
 const TRICK_SCALE = 0.82;
 /** How long a finished trick stays face up before it is collected and turned over (SPEC: Playing tricks). */
 const TRICK_FACE_UP_MS = 1800;
 
-export function Game({ table, me, isCreator, last, send, rejected = 0, said = null }: Props) {
+export function Game({ table, me, isCreator, last, send, rejected = 0, said = null, reacted = null }: Props) {
   const lang = useLang();
   const game = table.game!;
   const t = game.table;
@@ -110,7 +112,7 @@ export function Game({ table, me, isCreator, last, send, rejected = 0, said = nu
   const tableView = (
     <>
       <Scoreboard table={table} me={me} />
-      <TableArea table={table} me={me} max={layout.tableMax} speech={speech} onPeek={canPeek ? (s) => setPeek(s) : undefined}>
+      <TableArea table={table} me={me} max={layout.tableMax} speech={speech} reacted={reacted} onPeek={canPeek ? (s) => setPeek(s) : undefined}>
         {scored && <ResultPanel table={table} me={me} />}
         {chatOpen && (
           <QuickLinePicker
@@ -118,6 +120,7 @@ export function Game({ table, me, isCreator, last, send, rejected = 0, said = nu
               send({ t: 'say', line });
               setChatOpen(false);
             }}
+            onEmoji={(emoji) => send({ t: 'react', emoji })}
             onClose={() => setChatOpen(false)}
           />
         )}
@@ -256,7 +259,8 @@ const PLAY_OFFSET: Record<Position, { x: number; y: number }> = {
   right: { x: 88, y: 4 },
 };
 
-function TableArea({ table, me, max = 290, speech, onPeek, children }: { table: TableView; me: Seat; max?: number; speech?: SpokenLine | null; onPeek?: (s: Seat) => void; children?: ReactNode }) {
+function TableArea({ table, me, max = 290, speech, reacted, onPeek, children }: { table: TableView; me: Seat; max?: number; speech?: SpokenLine | null; reacted?: { seat: Seat; emoji: number; n: number } | null; onPeek?: (s: Seat) => void; children?: ReactNode }) {
+  const flights = useFlights(reacted ?? null);
   const [size, setSize] = useState({ w: 360, h: 360 });
   const onLayout = (e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
   const game = table.game!;
@@ -316,6 +320,9 @@ function TableArea({ table, me, max = 290, speech, onPeek, children }: { table: 
       {drawing && t && <DrawCenter table={table} cx={cx} cy={cy} />}
       {drawing && t && <CallCards table={table} me={me} cx={cx} cy={cy} />}
       {t && !drawing && <TrickArea table={table} me={me} cx={cx} cy={cy} />}
+      {flights.map((f) => (
+        <EmojiFlight key={f.n} emoji={f.emoji} pos={positionOf(f.seat, me)} w={size.w} h={size.h} cx={cx} cy={cy} />
+      ))}
       {speech && <SpeechBubble key={speech.id} text={speech.text} pos={positionOf(speech.seat, me)} cx={cx} cy={cy} />}
       {children && <View style={styles.overlay}>{children}</View>}
     </View>
@@ -354,6 +361,21 @@ function PointPile({ cardIds, points, pos, cx, cy, level, kingSuit }: { cardIds:
   );
 }
 
+/** Emoji in flight: each throw stays on the table until its animation ends, so quick throws overlap. */
+function useFlights(reacted: { seat: Seat; emoji: number; n: number } | null) {
+  const [flights, setFlights] = useState<{ seat: Seat; emoji: number; n: number }[]>([]);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  useEffect(() => {
+    if (!reacted) return;
+    const f = reacted;
+    setFlights((fs) => [...fs.slice(-5), f]);
+    // Each throw clears itself when its flight ends, even if another arrives first.
+    timers.current.push(setTimeout(() => setFlights((fs) => fs.filter((x) => x.n !== f.n)), EMOJI_FLIGHT_MS));
+  }, [reacted?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  return flights;
+}
+
 /** A speech bubble by the player who spoke. It stays until the next line. */
 function SpeechBubble({ text, pos, cx, cy }: { text: string; pos: Position; cx: number; cy: number }) {
   const pop = useRef(new Animated.Value(0)).current;
@@ -379,9 +401,16 @@ function SpeechBubble({ text, pos, cx, cy }: { text: string; pos: Position; cx: 
 }
 
 /** The ready-made lines: tap one and everyone at the table sees and hears it. */
-function QuickLinePicker({ onPick, onClose }: { onPick: (line: number) => void; onClose: () => void }) {
+function QuickLinePicker({ onPick, onEmoji, onClose }: { onPick: (line: number) => void; onEmoji: (emoji: number) => void; onClose: () => void }) {
   return (
     <View style={styles.picker}>
+      <View style={styles.emojiGrid}>
+        {EMOJIS.map((e, i) => (
+          <Pressable key={i} style={styles.emojiKey} onPress={() => onEmoji(i)} accessibilityRole="button" accessibilityLabel={e.char}>
+            <Text style={styles.emojiChar}>{e.char}</Text>
+          </Pressable>
+        ))}
+      </View>
       <ScrollView contentContainerStyle={styles.pickerList}>
         {QUICK_LINES.map((line, i) => (
           <Pressable key={i} style={styles.pickerItem} onPress={() => onPick(i)} accessibilityRole="button">
@@ -626,6 +655,9 @@ const styles = StyleSheet.create({
   tailRight: { bottom: -5, right: 18 },
   picker: { backgroundColor: 'rgba(20,40,30,0.95)', borderRadius: 16, padding: 10, maxHeight: 300, width: 280, alignSelf: 'center', gap: 6 },
   pickerList: { gap: 6 },
+  emojiGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 2, paddingBottom: 4 },
+  emojiKey: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.12)' },
+  emojiChar: { fontSize: 24 },
   pickerItem: { backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
   pickerText: { color: '#222', fontWeight: '600' },
   callCaption: { color: colors.gold, fontSize: 13 },
