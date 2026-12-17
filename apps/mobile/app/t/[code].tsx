@@ -91,7 +91,7 @@ export default function TableScreen() {
       {t.table.status === 'lobby' ? (
         <Lobby table={themedSeats(t.table, theme, lang)} me={t.seat} isCreator={t.isCreator} send={t.send} />
       ) : (
-        <Game table={themedSeats(t.table, theme, lang)} me={t.seat} isCreator={t.isCreator} last={t.last} send={t.send} />
+        <Game table={themedSeats(t.table, theme, lang)} me={t.seat} isCreator={t.isCreator} last={t.last} send={t.send} rejected={t.rejected} />
       )}
       {t.error && (
         <View style={styles.toast}>

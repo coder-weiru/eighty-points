@@ -14,10 +14,12 @@ export type TableState = {
   table: TableView | null;
   last: PublicEvent | null;
   error: string | null;
+  /** Counts moves the server refused, so the game screen can unlock its buttons for another try. */
+  rejected: number;
 };
 
 export function useTable(code: string, token: string | null, name: string | null) {
-  const [state, setState] = useState<TableState>({ status: 'connecting', seat: null, isCreator: false, table: null, last: null, error: null });
+  const [state, setState] = useState<TableState>({ status: 'connecting', seat: null, isCreator: false, table: null, last: null, error: null, rejected: 0 });
   const conn = useRef<TableConnection | null>(null);
 
   useEffect(() => {
@@ -32,7 +34,7 @@ export function useTable(code: string, token: string | null, name: string | null
         if (m.t === 'welcome') setState((s) => ({ ...s, seat: m.seat, isCreator: m.isCreator, error: null }));
         else if (m.t === 'view') setState((s) => ({ ...s, table: m.table, last: m.last ?? null, seat: m.table.you, isCreator: m.table.you === m.table.creatorSeat }));
         // A move that arrives just after the turn has passed changes nothing, so there's nothing to report.
-        else if (m.t === 'error' && m.code !== 'NOT_YOUR_TURN') setState((s) => ({ ...s, error: m.message }));
+        else if (m.t === 'error' && m.code !== 'NOT_YOUR_TURN') setState((s) => ({ ...s, error: m.message, rejected: s.rejected + 1 }));
       },
     });
     conn.current = c;
