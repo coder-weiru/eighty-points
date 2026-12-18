@@ -48,6 +48,17 @@ const FESTIVE_NUDGES = [
   'Ho ho hold on, {name}, is it your turn?',
 ];
 
+const SPRING_NUDGES = [
+  '{name}, the dumplings are getting cold! Play a card!',
+  'Hurry, {name}, or no red envelope for you!',
+  'The firecrackers are lit, {name}! Your turn!',
+];
+const MID_AUTUMN_NUDGES = [
+  '{name}, the moon is full and so is my patience. Play!',
+  'The jade rabbit is waiting, {name}!',
+  'Put down the mooncake, {name}, and play a card!',
+];
+
 const THREE_KINGDOMS_NUDGES = [
   '{speaker} grows impatient! Play your card, {name}!',
   'The enemy is at the gates, {name}! Make your move!',
@@ -96,10 +107,87 @@ const JOURNEY_WEST_NUDGES = [
   '{speaker} taps the golden staff. Your move, {name}!',
 ];
 
+/** Summer Night: crickets, fireflies and cold watermelon. */
+const SUMMER_NIGHT_NUDGES = [
+  '{name}, the fireflies have finished their dance. Your turn!',
+  'The crickets are getting impatient, {name}!',
+  '{speaker} says: the watermelon is getting warm, {name}!',
+  '{name}, did you doze off under the stars?',
+  'Wake up, {name}! Are you still playing?',
+  '{name}, the moon has moved across the sky. Play!',
+];
+
+/** Four Symbols: the guardians of the four directions. */
+const FOUR_SYMBOLS_NUDGES = [
+  '{speaker} roars from the east! {name}, play your card!',
+  '{name}, the Black Tortoise moves faster than this!',
+  'The four directions are waiting for you, {name}!',
+  '{speaker} flaps its wings: hurry up, {name}!',
+  '{name}, the stars have shifted. Your move!',
+  '{speaker} says: east, west, south, north, all eyes on {name}!',
+];
+
+/** Eight Immortals: crossing the sea, each by their own magic. */
+const IMMORTALS_NUDGES = [
+  '{name}, the Eight Immortals crossed the sea faster than this!',
+  '{speaker} says: the peaches of immortality are ripe, {name}. Play!',
+  '{name}, even Zhang Guolao on his donkey is faster!',
+  '{speaker} taps the gourd. Your move, {name}!',
+  '{name}, are you meditating on a cloud?',
+  '{speaker} says: each shows their magic, {name}. Show yours!',
+];
+
+/** Four Beauties: fish sink, geese fall, the moon hides, flowers blush. */
+const BEAUTIES_NUDGES = [
+  '{name}, the fish have sunk and the geese have landed. Your turn!',
+  '{speaker} sighs: even the moon is hiding, {name}. Play!',
+  '{name}, the lychees are coming by fast horse. Hurry!',
+  '{speaker} says: the flowers are blushing, {name}!',
+  '{name}, Zhaojun reached the frontier faster than this!',
+  '{speaker} plucks a string. Your move, {name}!',
+];
+
+/** Tang Poets: wine, the moon and a poem for every move. */
+const TANG_POETS_NUDGES = [
+  '{name}, Li Bai wrote a whole poem while you were thinking!',
+  '{speaker} raises a cup to the moon. Play your card, {name}!',
+  '{name}, spring sleep knows no dawn. Wake up!',
+  '{speaker} says: the ink is drying, {name}!',
+  '{name}, the Yellow River has flowed to the sea. Your move!',
+  '{speaker} says: climb one more floor and see your cards, {name}!',
+];
+
+/** Strange Tales: ghosts, foxes and lanterns at midnight. */
+const LIAOZHAI_NUDGES = [
+  '{name}, the lantern is flickering. Play before the ghosts do!',
+  '{speaker} whispers: it\'s past midnight, {name}…',
+  '{name}, did a fox spirit steal your cards?',
+  '{speaker} says: Pu Songling is waiting for your story, {name}!',
+  '{name}, even the cricket has finished its fight. Your move!',
+  '{speaker} giggles from behind the flowers. Hurry up, {name}!',
+];
+
 /** A teasing line for a slow player, said by `speaker`. `n` picks the line, so repeats vary. */
-export function nudgeLine(name: string, n: number, world: string = 'classic', festive = false, speaker = 'Your friend'): string {
-  const base = world === 'threekingdoms' ? THREE_KINGDOMS_NUDGES : world === 'squad' ? SQUAD_NUDGES : world === 'watermargin' ? WATER_MARGIN_NUDGES : world === 'redchamber' ? RED_CHAMBER_NUDGES : world === 'journeywest' ? JOURNEY_WEST_NUDGES : NUDGES;
-  const lines = festive ? [...FESTIVE_NUDGES, ...base] : base;
+/** `theme` is the theme in force ('christmas', 'spring', 'midautumn' or 'everyday'); `true` means Christmas. */
+export function nudgeLine(name: string, n: number, world: string = 'classic', theme: string | boolean = false, speaker = 'Your friend'): string {
+  const festive = theme === true || theme === 'christmas';
+  const byWorld: Record<string, readonly string[]> = {
+    classic: SUMMER_NIGHT_NUDGES,
+    threekingdoms: THREE_KINGDOMS_NUDGES,
+    squad: SQUAD_NUDGES,
+    watermargin: WATER_MARGIN_NUDGES,
+    redchamber: RED_CHAMBER_NUDGES,
+    journeywest: JOURNEY_WEST_NUDGES,
+    foursymbols: FOUR_SYMBOLS_NUDGES,
+    immortals: IMMORTALS_NUDGES,
+    beauties: BEAUTIES_NUDGES,
+    tangpoets: TANG_POETS_NUDGES,
+    liaozhai: LIAOZHAI_NUDGES,
+  };
+  // At Christmas the classic table is a winter night, so it keeps the everyday lines.
+  const base = festive && world === 'classic' ? NUDGES : byWorld[world] ?? NUDGES;
+  const extra = festive ? FESTIVE_NUDGES : theme === 'spring' ? SPRING_NUDGES : theme === 'midautumn' ? MID_AUTUMN_NUDGES : [];
+  const lines = [...extra, ...base];
   return lines[Math.abs(n) % lines.length]!.replace('{name}', name).replace('{speaker}', speaker);
 }
 

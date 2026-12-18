@@ -3,6 +3,7 @@ import { Animated, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-
 import Svg, { Polygon } from 'react-native-svg';
 import type { Position } from '../lib/seats';
 import type { WorldId } from '../lib/themes';
+import { useHoliday } from '../lib/theme';
 import { nativeDriver, shadow } from '../theme';
 
 /** What kind of line it is, which sets the bubble's shape. */
@@ -12,12 +13,17 @@ type Look = { bg: string; border: string; text: string; font?: string; corner?: 
 
 /** Each world's bubble: paper, ink and lettering to match its table. */
 const LOOKS: Record<WorldId, Look> = {
-  classic: { bg: '#ffffff', border: '#2b3a32', text: '#222222' },
+  classic: { bg: '#fffbea', border: '#27306a', text: '#1a1f3d', corner: '🌙' },
   threekingdoms: { bg: '#f4e4bc', border: '#8b1e1e', text: '#3a1a0a', font: 'serif', corner: '⚔️' },
   squad: { bg: '#e3e8d0', border: '#4f5b2f', text: '#20260f', font: 'monospace', corner: '📻' },
   watermargin: { bg: '#f1ead6', border: '#1d1a18', text: '#1a1a1a', font: 'serif', corner: '🍶' },
   redchamber: { bg: '#fdeef2', border: '#c8443a', text: '#5a1a2a', font: 'serif', corner: '🌸' },
   journeywest: { bg: '#fff4cc', border: '#d4a537', text: '#7a2a10', font: 'serif', corner: '☁️' },
+  foursymbols: { bg: '#f3f0e2', border: '#2e8a7a', text: '#1d2a26', font: 'serif', corner: '☯️' },
+  immortals: { bg: '#eaf6f4', border: '#2e6f8a', text: '#123a44', font: 'serif', corner: '🍑' },
+  beauties: { bg: '#fff0f4', border: '#c8607e', text: '#5a1a2e', font: 'serif', corner: '🌸' },
+  tangpoets: { bg: '#f7f2e4', border: '#3a3530', text: '#1d1a18', font: 'serif', corner: '🖌️' },
+  liaozhai: { bg: '#e8efe9', border: '#3a5a48', text: '#14241b', font: 'serif', corner: '🏮' },
 };
 
 /** A starburst for shouted calls, sized to the bubble. */
@@ -44,6 +50,8 @@ export function SpeechBubble({ text, kind, pos, cx, cy, world, festive }: { text
     Animated.spring(pop, { toValue: 1, friction: kind === 'call' ? 4 : 6, tension: 120, useNativeDriver: nativeDriver }).start();
   }, [pop, kind]);
   const look = LOOKS[world] ?? LOOKS.classic;
+  const holiday = useHoliday();
+  const corner = festive ? '🎄' : holiday === 'spring' ? '🧧' : holiday === 'midautumn' ? '🥮' : look.corner;
   const border = festive ? '#c8102e' : look.border;
   const place =
     pos === 'top' ? { left: cx + 44, top: 6 }
@@ -80,8 +88,7 @@ export function SpeechBubble({ text, kind, pos, cx, cy, world, festive }: { text
           <View style={[styles.puff, styles.puffSmall, tailSide, { backgroundColor: look.bg, borderColor: border }]} />
         </>
       )}
-      {kind !== 'call' && look.corner && <Text style={styles.corner}>{festive ? '🎄' : look.corner}</Text>}
-      {kind !== 'call' && !look.corner && festive && <Text style={styles.corner}>🎄</Text>}
+      {kind !== 'call' && corner && <Text style={styles.corner}>{corner}</Text>}
     </Animated.View>
   );
 }

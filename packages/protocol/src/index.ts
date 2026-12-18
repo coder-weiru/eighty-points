@@ -12,8 +12,8 @@ const cardId = z.string().regex(/^(?:[SHDC](?:[2-9]|10|[JQKA])|BJK|SJK)-[01]$/) 
 const rid = { rid: z.string().max(64).optional() };
 
 /** The table's look, picked by its creator so every player sees the same figures and names. */
-export const WORLD_IDS = ['classic', 'threekingdoms', 'squad', 'watermargin', 'redchamber', 'journeywest'] as const;
-export const THEME_CHOICES = ['auto', 'everyday', 'christmas'] as const;
+export const WORLD_IDS = ['classic', 'threekingdoms', 'squad', 'watermargin', 'redchamber', 'journeywest', 'foursymbols', 'immortals', 'beauties', 'tangpoets', 'liaozhai'] as const;
+export const THEME_CHOICES = ['auto', 'everyday', 'christmas', 'spring', 'midautumn'] as const;
 export type TableLook = { world: (typeof WORLD_IDS)[number]; theme: (typeof THEME_CHOICES)[number] };
 
 

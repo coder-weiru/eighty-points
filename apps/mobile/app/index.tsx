@@ -6,7 +6,7 @@ import { Button } from '../src/components/Button';
 import { Card } from '../src/components/Card';
 import { Felt } from '../src/components/Felt';
 import { Lights } from '../src/components/festive';
-import { autoTheme, phoneLook, setThemeChoice, setWorld, THEMES, useFestive, usePhoneThemeChoice, usePhoneWorld, useThemeId, WORLDS } from '../src/lib/theme';
+import { autoTheme, phoneLook, setThemeChoice, setWorld, THEMES, useFestive, useHoliday, usePhoneThemeChoice, usePhoneWorld, useThemeId, WORLDS } from '../src/lib/theme';
 import { LANGS, setLang, tr, useLang } from '../src/lib/lang';
 import { checkAuthorKey, createTable, deleteAllTables, deleteTable, listAllTables, normalizeCode, previewTable, type AuthorTable } from '../src/lib/api';
 import { tablePath } from '../src/lib/config';
@@ -24,6 +24,7 @@ export default function Home() {
   const [recent, setRecent] = useState<SavedTable[]>([]);
   const [deletable, setDeletable] = useState<Set<string>>(new Set());
   const festive = useFestive();
+  const holiday = useHoliday();
   const choice = usePhoneThemeChoice();
   const themeId = useThemeId();
   const world = usePhoneWorld();
@@ -157,7 +158,7 @@ export default function Home() {
             ))}
           </View>
           <Text style={styles.title}>{tr('80 Points')}</Text>
-          <Text style={styles.subtitle}>{festive ? tr('Merry Christmas! ') : { classic: '', threekingdoms: '天下三分 · ', squad: '穿越大宋 · ', watermargin: '替天行道 · ', redchamber: '大观园里 · ', journeywest: '西天取经 · ' }[world]}{tr('The card game for four friends, two teams and one King suit.')}</Text>
+          <Text style={styles.subtitle}>{festive ? tr('Merry Christmas! ') : holiday === 'spring' ? tr('Happy Spring Festival! ') : holiday === 'midautumn' ? tr('Happy Mid-Autumn! ') : { classic: '夏夜纳凉 · ', threekingdoms: '天下三分 · ', squad: '穿越大宋 · ', watermargin: '替天行道 · ', redchamber: '大观园里 · ', journeywest: '西天取经 · ', foursymbols: '四象护法 · ', immortals: '八仙过海 · ', beauties: '沉鱼落雁 · ', tangpoets: '诗酒唐朝 · ', liaozhai: '聊斋夜话 · ' }[world]}{tr('The card game for four friends, two teams and one King suit.')}</Text>
           <View style={styles.themeWrap}>
             <Pressable style={styles.themeButton} onPress={() => setPicking((p) => !p)} accessibilityRole="button" accessibilityLabel={tr(`World: ${worldLabel}. Theme: ${themeLabel}. Change`)}>
               <Text style={styles.themeButtonText}>⚙️ 🌏 {worldLabel}  ·  🎨 {themeLabel}  ·  🌐 {LANGS.find((l) => l.id === lang)!.name}  {picking ? '▴' : '▾'}</Text>
@@ -182,7 +183,7 @@ export default function Home() {
                     <Chip key={l.id} on={lang === l.id} label={l.name} onPress={() => setLang(l.id)} />
                   ))}
                 </View>
-                <Text style={styles.hint}>{tr('The world sets who sits at the table. The theme decorates any world. Auto turns on Christmas from Dec 1 to Jan 6. Tables you open use these; at a table, everyone sees the world and theme its creator picked.')}</Text>
+                <Text style={styles.hint}>{tr('The world sets who sits at the table. The theme decorates any world. Auto picks Christmas from Dec 1 to Jan 6, Spring Festival around Chinese New Year and Mid-Autumn around the full moon. Tables you open use these; at a table, everyone sees the world and theme its creator picked.')}</Text>
                 <Button small title={tr('Done')} onPress={() => setPicking(false)} />
               </View>
             )}
@@ -190,7 +191,7 @@ export default function Home() {
 
           <View style={styles.panel}>
             <Text style={styles.label}>{tr('Your name')}</Text>
-            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder={tr(`Your name (optional: ${{ classic: 'Bear, Fox', threekingdoms: 'Liu Bei, Guan Yu', squad: 'Captain, Sniper', watermargin: 'Song Jiang, Wu Song', redchamber: 'Baoyu, Daiyu', journeywest: 'Wukong, Bajie' }[world]}…)`)} placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
+            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder={tr(`Your name (optional: ${{ classic: 'Bear, Fox', threekingdoms: 'Liu Bei, Guan Yu', squad: 'Captain, Sniper', watermargin: 'Song Jiang, Wu Song', redchamber: 'Baoyu, Daiyu', journeywest: 'Wukong, Bajie', foursymbols: 'Azure Dragon, White Tiger', immortals: 'Lü Dongbin, Han Xiangzi', beauties: 'Xi Shi, Diaochan', tangpoets: 'Li Bai, Du Fu', liaozhai: 'Xiaoqian, Yingning' }[world]}…)`)} placeholderTextColor="#9aa" maxLength={24} autoCapitalize="words" />
             <Text style={styles.hint}>{tr('Leave it empty to go by your figure\'s name. You can change it later in the lobby.')}</Text>
             {!!author && (
               <View style={styles.testRow}>

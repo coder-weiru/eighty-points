@@ -6,7 +6,8 @@ import { Animated, Easing, StyleSheet, Text, View, type LayoutChangeEvent } from
 import Svg, { Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { resultHeadline } from '../lib/controls';
 import { tr } from '../lib/lang';
-import { useFestive, useWorld } from '../lib/theme';
+import { useFestive, useHoliday, useWorld } from '../lib/theme';
+import { HolidayTop, type Holiday } from './holidays';
 import type { WorldId } from '../lib/themes';
 import { nativeDriver, radius, shadow } from '../theme';
 import { Card } from './Card';
@@ -16,12 +17,17 @@ import { Lights, XMAS } from './festive';
 type Look = { top: string; bottom: string; accent: string; font?: string; confetti: string[] };
 
 const LOOKS: Record<WorldId, Look> = {
-  classic: { top: '#1f6b45', bottom: '#0c3321', accent: '#f2c14e', confetti: ['🎉', '⭐', '♠️', '♥️', '♦️', '♣️'] },
+  classic: { top: '#24336e', bottom: '#0a1026', accent: '#ffe28a', confetti: ['🌙', '✨', '🍉', '⭐', '🪭', '🎉'] },
   threekingdoms: { top: '#9b2323', bottom: '#3f0909', accent: '#f2c14e', font: 'serif', confetti: ['⚔️', '🏮', '🐉', '🪭', '⭐'] },
   squad: { top: '#56633a', bottom: '#222a12', accent: '#e8d36a', font: 'monospace', confetti: ['🎖️', '📻', '⭐', '🪖', '🎉'] },
   watermargin: { top: '#3d5246', bottom: '#141413', accent: '#e0b25a', font: 'serif', confetti: ['🍶', '🌊', '🏴', '🥋', '⭐'] },
   redchamber: { top: '#c8443a', bottom: '#5e1422', accent: '#ffd3dc', font: 'serif', confetti: ['🌸', '🌺', '🪭', '🎐', '✨'] },
   journeywest: { top: '#d39a2f', bottom: '#6e2f0a', accent: '#fff1b8', font: 'serif', confetti: ['☁️', '🐒', '🍑', '🔥', '✨'] },
+  foursymbols: { top: '#2e6f66', bottom: '#14221f', accent: '#f2d98b', font: 'serif', confetti: ['🐉', '🐅', '🔥', '🐢', '☯️'] },
+  immortals: { top: '#2f7fa0', bottom: '#0f2f44', accent: '#ffe7a3', font: 'serif', confetti: ['🍑', '🌊', '☁️', '🪷', '🎋'] },
+  beauties: { top: '#d06a8a', bottom: '#5a1a36', accent: '#ffe3ec', font: 'serif', confetti: ['🌸', '🌙', '🐟', '🪿', '✨'] },
+  tangpoets: { top: '#5a5248', bottom: '#1d1a18', accent: '#f2e6c4', font: 'serif', confetti: ['🖌️', '🌙', '🍶', '📜', '🍂'] },
+  liaozhai: { top: '#2f4a3c', bottom: '#0b1510', accent: '#cfe8d6', font: 'serif', confetti: ['🏮', '🦊', '👻', '🌙', '🕯️'] },
 };
 
 const CHRISTMAS: Pick<Look, 'top' | 'bottom' | 'confetti'> = {
@@ -30,11 +36,21 @@ const CHRISTMAS: Pick<Look, 'top' | 'bottom' | 'confetti'> = {
   confetti: ['🎄', '🎁', '❄️', '⭐', '🔔'],
 };
 
-function useLook(): Look & { festive: boolean } {
+const HOLIDAY: Record<Holiday, Pick<Look, 'top' | 'bottom' | 'confetti'>> = {
+  spring: { top: '#c0262d', bottom: '#6e0d12', confetti: ['🧧', '🏮', '🧨', '🌸', '✨'] },
+  midautumn: { top: '#1f2a5a', bottom: '#0a0f26', confetti: ['🥮', '🌕', '🐇', '🏮', '✨'] },
+};
+
+type ShownLook = Look & { festive: boolean; holiday: Holiday | null };
+
+function useLook(): ShownLook {
   const world = useWorld();
   const festive = useFestive();
+  const holiday = useHoliday();
   const base = LOOKS[world] ?? LOOKS.classic;
-  return festive ? { ...base, ...CHRISTMAS, festive } : { ...base, festive };
+  if (festive) return { ...base, ...CHRISTMAS, festive, holiday };
+  if (holiday) return { ...base, ...HOLIDAY[holiday], festive, holiday };
+  return { ...base, festive, holiday };
 }
 
 /**
@@ -62,7 +78,7 @@ export function ResultPanel({ table, me }: { table: TableView; me: Seat }) {
     <View style={[styles.panel, shadow]}>
       <Backdrop look={look} />
       {cheer && <Confetti emojis={look.confetti} count={over ? 26 : 16} />}
-      <View style={[styles.body, look.festive && { paddingTop: 22 }]}>
+      <View style={[styles.body, (look.festive || look.holiday === 'spring') && { paddingTop: 22 }]}>
         {over && <Trophy happy={!!won} accent={look.accent} />}
         <Text style={[styles.title, font, { color: cheer ? look.accent : '#ffffff' }]}>
           {tr(won === null ? resultHeadline(r, me) : won ? 'Your team won the game!' : 'The other team won the game')}
@@ -126,7 +142,7 @@ function MedalTally({ label, count, accent, glow }: { label: string; count: numb
 }
 
 /** The two-colour backdrop, with a soft glow at the top and lights along it at Christmas. */
-function Backdrop({ look }: { look: Look & { festive: boolean } }) {
+function Backdrop({ look }: { look: ShownLook }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const onLayout = (e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
   return (
@@ -144,6 +160,7 @@ function Backdrop({ look }: { look: Look & { festive: boolean } }) {
         </Svg>
       )}
       {size.w > 0 && look.festive && <Lights width={size.w} />}
+      {size.w > 0 && look.holiday && <HolidayTop width={size.w} kind={look.holiday} />}
     </View>
   );
 }

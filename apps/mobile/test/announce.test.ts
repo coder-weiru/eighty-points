@@ -29,12 +29,27 @@ describe('announcements', () => {
 describe('nudges', () => {
   it('teases the slow player by name, with Christmas lines in the Christmas theme of any world', async () => {
     const { nudgeLine } = await import('../src/lib/announce');
-    expect(nudgeLine('Wei', 0, 'classic')).toBe('Wake up, Wei! Are you still playing?');
+    expect(nudgeLine('Wei', 0, 'classic')).toBe('Wei, the fireflies have finished their dance. Your turn!');
     expect(nudgeLine('Wei', 0, 'classic', true)).toContain('Santa');
     expect(nudgeLine('Wei', 0, 'threekingdoms', true, 'Zhang Fei')).toContain('Santa');
     expect(nudgeLine('Wei', 0, 'threekingdoms', false, 'Zhang Fei')).toBe('Zhang Fei grows impatient! Play your card, Wei!');
     const lines = new Set(Array.from({ length: 9 }, (_, i) => nudgeLine('Wei', i, 'classic', true)));
     expect(lines.size).toBe(9);
     for (const l of lines) expect(l).toContain('Wei');
+  });
+
+  it('gives every world its own lines, all in Chinese too', async () => {
+    const { nudgeLine } = await import('../src/lib/announce');
+    const { translate } = await import('../src/lib/i18n');
+    const { WORLDS } = await import('../src/lib/themes');
+    const firsts = new Set<string>();
+    for (const w of WORLDS) {
+      firsts.add(nudgeLine('Wei', 0, w.id, false, 'Speaker'));
+      for (let i = 0; i < 6; i++) {
+        const line = nudgeLine('Wei', i, w.id, false, 'Speaker');
+        expect(translate('zh', line), `${w.id}: ${line}`).not.toBe(line);
+      }
+    }
+    expect(firsts.size).toBe(WORLDS.length);
   });
 });

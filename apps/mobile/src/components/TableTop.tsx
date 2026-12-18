@@ -1,4 +1,7 @@
-import { useFestive, useWorld } from '../lib/theme';
+import { StyleSheet, View } from 'react-native';
+import { useFestive, useHoliday, useWorld } from '../lib/theme';
+import { HolidayTable } from './holidays';
+import { BeautiesTable, ImmortalsTable, LiaozhaiTable, PoetsTable, SummerTable, SymbolsTable } from './worlds2';
 import { CampMapTable } from './squad';
 import { LiangshanTable } from './waterMargin';
 import { GardenTable } from './redChamber';
@@ -23,11 +26,21 @@ function scallops(c: number, r: number, n: number, depth: number): string {
 }
 
 /**
- * A round antique table seen from above: a polished walnut top with grain and a carved bead rim, covered by a
- * burgundy cloth with gold embroidery and a cream lace edge. Drawn in a 200×200 box and scaled to `size`.
+ * The table seen from above, in the table's world (see worlds2.tsx and the other world files), with 春节 or
+ * Mid-Autumn things laid on it when that theme is on. Drawn in a 200×200 box and scaled to `size`.
+ * The classic world at Christmas is a round walnut table under a burgundy cloth with gold embroidery and lace.
  */
 export function TableTop({ size }: { size: number }) {
-  const c = 100;
+  const holiday = useHoliday();
+  return (
+    <View style={{ width: size, height: size }}>
+      <WorldTable size={size} />
+      {holiday && <HolidayTable size={size} kind={holiday} />}
+    </View>
+  );
+}
+
+function WorldTable({ size }: { size: number }) {
   const festive = useFestive();
   const world = useWorld();
   if (world === 'threekingdoms') return <LacquerTable size={size} festive={festive} />;
@@ -35,6 +48,19 @@ export function TableTop({ size }: { size: number }) {
   if (world === 'watermargin') return <LiangshanTable size={size} festive={festive} />;
   if (world === 'redchamber') return <GardenTable size={size} festive={festive} />;
   if (world === 'journeywest') return <CloudTable size={size} festive={festive} />;
+  if (world === 'foursymbols') return <SymbolsTable size={size} festive={festive} />;
+  if (world === 'immortals') return <ImmortalsTable size={size} festive={festive} />;
+  if (world === 'beauties') return <BeautiesTable size={size} festive={festive} />;
+  if (world === 'tangpoets') return <PoetsTable size={size} festive={festive} />;
+  if (world === 'liaozhai') return <LiaozhaiTable size={size} festive={festive} />;
+  // Summer Night is the classic world; at Christmas it keeps the old burgundy cloth with holly and lace.
+  if (!festive) return <SummerTable size={size} />;
+  return <ChristmasClassic size={size} />;
+}
+
+function ChristmasClassic({ size }: { size: number }) {
+  const c = 100;
+  const festive = true;
   return (
     <Svg width={size} height={size} viewBox="0 0 200 200">
       <Defs>
