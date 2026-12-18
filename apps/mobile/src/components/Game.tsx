@@ -18,7 +18,7 @@ import { Card, CardBack, CARD_H, CARD_W } from './Card';
 import { Hand } from './Hand';
 import { TableTop } from './TableTop';
 import { buzz } from '../lib/buzz';
-import { useFestive, useWorld } from '../lib/theme';
+import { useFestive, useThemeId, useWorld } from '../lib/theme';
 import { setLang, tr, useLang } from '../lib/lang';
 import { SoundButton } from './SoundButton';
 import { EmojiFlight, EMOJI_FLIGHT_MS } from './EmojiFlight';
@@ -69,7 +69,8 @@ export function Game({ table, me, isCreator, last, send, rejected = 0, said = nu
   useQuickLines(said, say);
   const [chatOpen, setChatOpen] = useState(false);
   const festive = useFestive();
-  useNudges(table, say, world, festive);
+  const themeId = useThemeId();
+  useNudges(table, say, world, themeId);
   useEffect(() => {
     if (canCall) buzz('strong');
   }, [canCall]);

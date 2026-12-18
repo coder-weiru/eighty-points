@@ -5,7 +5,8 @@ import { Ellipse, Svg } from 'react-native-svg';
 import { colors, nativeDriver } from '../theme';
 import { CrownIcon } from './art';
 import { SantaHat, Scarf } from './festive';
-import { useFestive, useWorld } from '../lib/theme';
+import { useFestive, useHoliday, useWorld } from '../lib/theme';
+import { HolidayHat, HolidayScarf } from './holidays';
 import { tr } from '../lib/lang';
 import { HeroBody, HeroHead, heroFor } from './heroes';
 import { FigureBody, FigureHead } from './figures';
@@ -57,6 +58,7 @@ export function FigureView({ figure, tint, size, active = false, still = false, 
   const bob = useRef(new Animated.Value(0.5)).current;
   const [blink, setBlink] = useState(false);
   const festive = useFestive();
+  const holiday = useHoliday();
   const world = useWorld();
   const heroes = world !== 'classic';
 
@@ -147,6 +149,7 @@ export function FigureView({ figure, tint, size, active = false, still = false, 
           <Svg width={size} height={bodyH} viewBox="0 0 64 36">
             {heroes ? <HeroBody hero={heroFor(figure, tint, world as Exclude<typeof world, 'classic'>)} /> : <FigureBody figure={figure} {...(tint !== undefined ? { tint } : {})} />}
             {festive && <Scarf seat={tint ?? 0} />}
+            {holiday && <HolidayScarf kind={holiday} />}
           </Svg>
         </View>
         <Animated.View
@@ -161,9 +164,10 @@ export function FigureView({ figure, tint, size, active = false, still = false, 
           <Svg width={size} height={headH} viewBox="0 0 64 56">
             {heroes ? <HeroHead hero={heroFor(figure, tint, world as Exclude<typeof world, 'classic'>)} blink={blink} /> : <FigureHead figure={figure} blink={blink} {...(tint !== undefined ? { tint } : {})} />}
             {festive && <SantaHat />}
+            {holiday && <HolidayHat kind={holiday} />}
           </Svg>
           {host && (
-            <View style={[styles.crown, { top: festive ? -size * 0.3 : -size * 0.16, left: size / 2 - 10 }]}>
+            <View style={[styles.crown, { top: festive || holiday ? -size * 0.3 : -size * 0.16, left: size / 2 - 10 }]}>
               <CrownIcon size={20} />
             </View>
           )}

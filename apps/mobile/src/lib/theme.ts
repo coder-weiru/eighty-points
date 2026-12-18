@@ -3,7 +3,7 @@
  * the table's own look wins (see TableLookProvider). Until they pick, the world is
  * Classic and the theme is "Auto": Christmas from Dec 1 to Jan 6, Everyday otherwise. Any world can be played
  * with any theme. To add a world: add it to WORLDS, then read `useWorld()` where its art differs, and give it
- * Christmas touches where `useFestive()` is true.
+ * Christmas touches where `useFestive()` is true; 春节 and Mid-Autumn touches come from `useHoliday()`.
  */
 import type { TableLook } from '@eighty-points/protocol';
 import { createContext, useContext, useSyncExternalStore } from 'react';
@@ -83,5 +83,10 @@ export const useThemeChoice = (): ThemeChoice => {
 export const useThemeId = (): ThemeId => resolveTheme(useThemeChoice(), new Date());
 
 export const useFestive = () => useThemeId() === 'christmas';
+/** 春节 or Mid-Autumn when that theme is on, else null. */
+export const useHoliday = (): 'spring' | 'midautumn' | null => {
+  const t = useThemeId();
+  return t === 'spring' || t === 'midautumn' ? t : null;
+};
 export const useThreeKingdoms = () => useWorld() === 'threekingdoms';
 export const useSquad = () => useWorld() === 'squad';

@@ -72,6 +72,39 @@ function Face({ h, blink }: { h: Hero; blink: boolean }) {
           <Circle cx={32} cy={47.5} r={3} fill="none" stroke="#d4a537" strokeWidth={1.4} />
         </G>
       )}
+      {h.face === 'tiger' && (
+        <G>
+          <Path d="M15 28 L21 30 M14 34 L20 34.5 M49 28 L43 30 M50 34 L44 34.5 M29 17 L30 22 M35 17 L34 22 M32 16 L32 21" stroke="#3a2a1a" strokeWidth={1.6} strokeLinecap="round" />
+          <Ellipse cx={32} cy={43} rx={8} ry={5.5} fill="#fbfaf6" />
+          <Path d="M29.5 39.5 L34.5 39.5 L32 42.5 Z" fill="#d9707a" />
+          <Path d="M27.5 45 Q32 47.5 36.5 45" stroke={BLACK} strokeWidth={1.3} fill="none" strokeLinecap="round" />
+          <Path d="M24 42 L17 41 M24 44 L17 45.5 M40 42 L47 41 M40 44 L47 45.5" stroke="#8a7a6a" strokeWidth={0.7} />
+        </G>
+      )}
+      {h.face === 'bird' && (
+        <G>
+          <Path d="M27 39 Q32 37 37 39 L32 48 Z" fill="#f2a93b" stroke="#b8752a" strokeWidth={0.8} />
+          <Path d="M28 41.5 L36 41.5" stroke="#b8752a" strokeWidth={0.7} />
+        </G>
+      )}
+      {h.face === 'tortoise' && (
+        <G>
+          <Ellipse cx={32} cy={43} rx={7} ry={4.5} fill="#b9cdb6" />
+          <Circle cx={29.5} cy={41.5} r={0.9} fill="#3a4a3a" />
+          <Circle cx={34.5} cy={41.5} r={0.9} fill="#3a4a3a" />
+          <Path d="M28 45.5 Q32 47.5 36 45.5" stroke={BLACK} strokeWidth={1.2} fill="none" strokeLinecap="round" />
+          {([[22, 22], [42, 22], [32, 18]] as const).map(([x, y]) => <Path key={x} d={`M${x - 3} ${y} l3 -2 l3 2 l0 3 l-3 2 l-3 -2 Z`} fill="none" stroke="#6b8a68" strokeWidth={0.7} />)}
+        </G>
+      )}
+      {h.face === 'qilin' && (
+        <G>
+          <Ellipse cx={32} cy={43} rx={8.5} ry={5.5} fill="#f6e4c0" stroke="#c9a86a" strokeWidth={0.6} />
+          <Ellipse cx={29} cy={42} rx={1.2} ry={1.6} fill="#6b4a2b" />
+          <Ellipse cx={35} cy={42} rx={1.2} ry={1.6} fill="#6b4a2b" />
+          <Path d="M27.5 46 Q32 48.5 36.5 46" stroke={BLACK} strokeWidth={1.3} fill="none" strokeLinecap="round" />
+          {([[17, 33], [47, 33], [20, 40], [44, 40]] as const).map(([x, y]) => <Circle key={`${x}${y}`} cx={x} cy={y} r={1.6} fill="none" stroke="#5a9a6a" strokeWidth={0.7} />)}
+        </G>
+      )}
     </G>
   );
 }
@@ -379,6 +412,65 @@ function HatArt({ h }: { h: Hero }) {
           <Rect x={15} y={19} width={34} height={3.4} rx={1.7} fill={c} />
         </G>
       );
+    case 'tigerears':
+      return (
+        <G>
+          <Path d="M14 22 Q10 8 22 13 Z" fill={c} stroke="#3a2a1a" strokeWidth={0.8} />
+          <Path d="M50 22 Q54 8 42 13 Z" fill={c} stroke="#3a2a1a" strokeWidth={0.8} />
+          <Path d="M15.5 19 Q13.5 12 20 14 Z M48.5 19 Q50.5 12 44 14 Z" fill="#f2b8b8" />
+          <Path d="M22 15 Q32 9 42 15" stroke="#3a2a1a" strokeWidth={0.6} fill="none" />
+          <SvgText x={32} y={22} fontSize={6.5} fontWeight="900" fill="#3a2a1a" textAnchor="middle">王</SvgText>
+        </G>
+      );
+    case 'crest':
+      // A crest of long tail feathers.
+      return (
+        <G>
+          <Path d="M16 27 Q15 13 32 13 Q49 13 48 27 Q44 19 32 19 Q20 19 16 27 Z" fill={c} />
+          <Path d="M30 14 Q22 0 26 -4 Q30 4 32 13 Q34 4 38 -4 Q42 0 34 14 Z" fill={h.plume ?? c} stroke={c} strokeWidth={0.8} />
+          <Circle cx={26} cy={-3} r={2} fill={c} />
+          <Circle cx={38} cy={-3} r={2} fill={c} />
+          <Circle cx={32} cy={4} r={2.4} fill={c} stroke={h.plume} strokeWidth={0.8} />
+        </G>
+      );
+    case 'shell':
+      // A tortoise shell worn as a helmet.
+      return (
+        <G>
+          <Path d="M11 28 Q11 8 32 8 Q53 8 53 28 Q46 20 32 20 Q18 20 11 28 Z" fill={c} stroke="#7fa79a" strokeWidth={1} />
+          <Path d="M27 10 L37 10 L40 16 L32 20 L24 16 Z M17 18 L24 16 M47 18 L40 16 M32 20 L32 20" stroke="#7fa79a" strokeWidth={0.9} fill="none" />
+        </G>
+      );
+    case 'qilinhorn':
+      return (
+        <G>
+          <Path d="M16 27 Q15 13 32 13 Q49 13 48 27 Q44 19 32 19 Q20 19 16 27 Z" fill={h.plume ?? c} />
+          <Path d="M17 22 Q12 26 13 33 M47 22 Q52 26 51 33" stroke={h.plume ?? c} strokeWidth={3} fill="none" strokeLinecap="round" />
+          <Path d="M30 14 Q31 2 34 0 Q34 6 34 14 Z" fill={c} stroke="#8a6d1a" strokeWidth={0.6} />
+          {[16, 22, 42, 48].map((x) => <Path key={x} d={`M${x} 17 q2 -5 4 0`} stroke="#fbfaf6" strokeWidth={0.8} fill="none" opacity={0.7} />)}
+        </G>
+      );
+    case 'foxears':
+      // Black hair in a bun, with a fox spirit's ears peeking out.
+      return (
+        <G>
+          <Path d="M14 18 Q12 4 22 12 Z" fill={c} stroke="#8a5a2a" strokeWidth={0.8} />
+          <Path d="M50 18 Q52 4 42 12 Z" fill={c} stroke="#8a5a2a" strokeWidth={0.8} />
+          <Path d="M15.5 15.5 Q15 8.5 20 12.5 Z M48.5 15.5 Q49 8.5 44 12.5 Z" fill="#f2b8b8" />
+          <Path d="M14 31 Q12 13 32 13 Q52 13 50 31 Q45 21 32 21 Q19 21 14 31 Z" fill={BLACK} />
+          {h.flower && <Circle cx={45} cy={18} r={2.6} fill={h.flower} />}
+        </G>
+      );
+    case 'futou':
+      // A Tang official's black cap with long wings.
+      return (
+        <G>
+          <Path d="M17 26 Q17 12 32 12 Q47 12 47 26 Z" fill={c} />
+          <Rect x={23} y={6} width={18} height={10} rx={5} fill={c} />
+          <Path d="M17 22 L1 18 L1 21 L17 25 Z M47 22 L63 18 L63 21 L47 25 Z" fill={c} />
+          <Rect x={17} y={22} width={30} height={2.6} fill="#d4a537" opacity={0.8} />
+        </G>
+      );
     case 'helmet':
     case 'pheasant':
       return (
@@ -476,6 +568,55 @@ function Pole({ x }: { x: number }) {
 
 function WeaponBack({ h }: { h: Hero }) {
   switch (h.weapon) {
+    case 'crutch':
+      return (
+        <G>
+          <Path d="M52 36 Q49 18 51 4" stroke="#3a3a3a" strokeWidth={2.6} fill="none" strokeLinecap="round" />
+          <Path d="M45 5 Q51 1 57 5" stroke="#3a3a3a" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+          <Circle cx={56} cy={14} r={3.4} fill="#d4a537" stroke="#8a6d1a" strokeWidth={0.6} />
+          <Circle cx={56} cy={9.5} r={2.3} fill="#d4a537" stroke="#8a6d1a" strokeWidth={0.6} />
+        </G>
+      );
+    case 'fishdrum':
+      return (
+        <G>
+          <Path d="M50 34 L54 6" stroke="#b9a07a" strokeWidth={4} strokeLinecap="round" />
+          <Ellipse cx={54} cy={6} rx={2.6} ry={1.2} fill="#8a6d4a" />
+          <Line x1={44} y1={22} x2={58} y2={14} stroke="#6b4a2b" strokeWidth={1.2} />
+        </G>
+      );
+    case 'pipa':
+      return (
+        <G>
+          <Path d="M44 30 Q36 22 44 14 Q52 10 56 18 Q58 26 50 31 Z" fill="#c98a3a" stroke="#7a4a1a" strokeWidth={0.8} />
+          <Line x1={52} y1={14} x2={60} y2={0} stroke="#7a4a1a" strokeWidth={2} strokeLinecap="round" />
+          <Path d="M45 25 L55 15 M46 27 L56 17" stroke="#f2e6c4" strokeWidth={0.4} />
+          <Circle cx={48} cy={23} r={2} fill="#5a3a1a" />
+        </G>
+      );
+    case 'qin':
+      return (
+        <G>
+          <Rect x={2} y={20} width={60} height={8} rx={3} fill="#5a3a1a" stroke="#2b1a0a" strokeWidth={0.6} />
+          {[22, 23.5, 25, 26.5].map((y) => <Line key={y} x1={6} y1={y} x2={58} y2={y} stroke="#f2e6c4" strokeWidth={0.35} />)}
+        </G>
+      );
+    case 'ribbon':
+      return (
+        <G>
+          <Path d="M50 24 Q60 10 50 2 Q38 -4 30 6 Q24 14 12 8 Q4 4 6 -2" stroke="#7fb7e0" strokeWidth={2.6} fill="none" strokeLinecap="round" />
+          <Path d="M50 24 Q58 12 52 4" stroke="#f29bb2" strokeWidth={1.4} fill="none" strokeLinecap="round" />
+        </G>
+      );
+    case 'snake':
+      return (
+        <G>
+          <Path d="M8 34 Q2 20 12 14 Q22 8 14 2 Q10 -1 14 -4" stroke="#3d6a4a" strokeWidth={3.2} fill="none" strokeLinecap="round" />
+          <Circle cx={14} cy={-4} r={3} fill="#3d6a4a" />
+          <Circle cx={15} cy={-5} r={0.8} fill="#f2c14e" />
+          <Path d="M17 -4 L20 -3 M17 -4 L20 -5" stroke="#d62f3a" strokeWidth={0.6} />
+        </G>
+      );
     case 'blade':
       return (
         <G>
@@ -513,7 +654,7 @@ function WeaponBack({ h }: { h: Hero }) {
         <G>
           <Line x1={58} y1={36} x2={58} y2={4} stroke="#d4a537" strokeWidth={2.2} strokeLinecap="round" />
           <Path d="M58 4 Q51 2 53 -4 Q58 -9 63 -4 Q65 2 58 4 Z" fill="none" stroke="#d4a537" strokeWidth={1.6} />
-          {[[53, -2], [63, -2], [55, 2.5], [61, 2.5]].map(([x, y]) => <Circle key={`${x}${y}`} cx={x} cy={y} r={1.6} fill="none" stroke="#d4a537" strokeWidth={0.9} />)}
+          {([[53, -2], [63, -2], [55, 2.5], [61, 2.5]] as const).map(([x, y]) => <Circle key={`${x}${y}`} cx={x} cy={y} r={1.6} fill="none" stroke="#d4a537" strokeWidth={0.9} />)}
         </G>
       );
     case 'goldstaff':
@@ -547,7 +688,7 @@ function WeaponBack({ h }: { h: Hero }) {
           <Line x1={58} y1={36} x2={58} y2={2} stroke="#8a5a2b" strokeWidth={1.8} strokeLinecap="round" />
           <Path d="M58 2 L64 4 L63 9 L58 6 Z" fill="#cfd6dc" stroke="#7a8591" strokeWidth={0.5} />
           <Path d="M54 14 Q58 10 62 14 L61 22 L55 22 Z" fill="#c9a26a" stroke="#8a6d3a" strokeWidth={0.5} />
-          {[[56, 13], [59, 12], [61, 14]].map(([x, y]) => <Circle key={x} cx={x} cy={y} r={1.4} fill="#f29bb2" />)}
+          {([[56, 13], [59, 12], [61, 14]] as const).map(([x, y]) => <Circle key={x} cx={x} cy={y} r={1.4} fill="#f29bb2" />)}
         </G>
       );
     case 'kite':
@@ -661,7 +802,7 @@ function WeaponFront({ h }: { h: Hero }) {
     case 'axes':
       return (
         <G>
-          {[[44, 26, 56, 8, 1], [20, 26, 8, 8, -1]].map(([x1, y1, x2, y2, d]) => (
+          {([[44, 26, 56, 8, 1], [20, 26, 8, 8, -1]] as const).map(([x1, y1, x2, y2, d]) => (
             <G key={x1}>
               <Line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#6b4a2b" strokeWidth={2.2} strokeLinecap="round" />
               <Path d={`M${x2} ${y2} Q${x2! + 8 * d!} ${y2! - 2} ${x2! + 7 * d!} ${y2! + 7} Q${x2! + 3 * d!} ${y2! + 4} ${x2! - 1 * d!} ${y2! + 5} Z`} fill="#cfd6dc" stroke="#7a8591" strokeWidth={0.6} />
@@ -752,7 +893,7 @@ function WeaponFront({ h }: { h: Hero }) {
         <G>
           <Path d="M44 14 Q40 20 43 26 L51 26 Q54 20 50 14 L49 10 L45 10 Z" fill="#fbfaf6" stroke="#b9c4cc" strokeWidth={0.8} />
           <Path d="M47 10 Q46 2 50 -2 M47 8 Q52 4 56 4" stroke="#6b9a3a" strokeWidth={1} fill="none" />
-          {[[49, 1], [52, 4.5], [55, 3.5]].map(([x, y]) => <Ellipse key={x} cx={x} cy={y} rx={0.9} ry={2} fill="#7ab648" transform={`rotate(40 ${x} ${y})`} />)}
+          {([[49, 1], [52, 4.5], [55, 3.5]] as const).map(([x, y]) => <Ellipse key={x} cx={x} cy={y} rx={0.9} ry={2} fill="#7ab648" transform={`rotate(40 ${x} ${y})`} />)}
         </G>
       );
     case 'palmfan':
@@ -770,6 +911,86 @@ function WeaponFront({ h }: { h: Hero }) {
           <Circle cx={47} cy={15.5} r={3.4} fill="#d4a537" stroke="#8a6d1a" strokeWidth={0.6} />
           <Rect x={45.8} y={10} width={2.4} height={3} rx={0.6} fill="#6b4a2b" />
           <Path d="M44 19 Q47 20.5 50 19" stroke="#d62f3a" strokeWidth={1} fill="none" />
+        </G>
+      );
+    case 'feather':
+      return (
+        <G>
+          <Path d="M46 26 Q46 10 58 2 Q58 16 46 26 Z" fill="#f2c14e" stroke="#d62f3a" strokeWidth={0.8} />
+          <Path d="M46 26 Q51 14 57 4" stroke="#d62f3a" strokeWidth={0.7} fill="none" />
+          <Circle cx={54} cy={8} r={1.6} fill="#2e9e8a" />
+        </G>
+      );
+    case 'coin':
+      return (
+        <G>
+          <Circle cx={50} cy={18} r={6} fill="#f2c14e" stroke="#a8761c" strokeWidth={0.8} />
+          <Rect x={48} y={16} width={4} height={4} fill="none" stroke="#a8761c" strokeWidth={0.8} />
+        </G>
+      );
+    case 'lotus':
+      return (
+        <G>
+          <Line x1={48} y1={28} x2={50} y2={10} stroke="#5a8a3a" strokeWidth={1.4} />
+          {[-40, -15, 15, 40].map((a) => <Ellipse key={a} cx={50} cy={6} rx={2.4} ry={5} fill="#f6a0b8" stroke="#d9708a" strokeWidth={0.5} transform={`rotate(${a} 50 10)`} />)}
+          <Circle cx={50} cy={8} r={1.6} fill="#f2c14e" />
+        </G>
+      );
+    case 'castanets':
+      return (
+        <G>
+          {[0, 1, 2].map((i) => <Rect key={i} x={45 + i * 2.5} y={8 + i} width={4} height={14} rx={1} fill="#e8dcc0" stroke="#a08850" strokeWidth={0.6} transform={`rotate(${-12 + i * 8} 50 20)`} />)}
+        </G>
+      );
+    case 'peach':
+      return (
+        <G>
+          <Path d="M50 24 Q41 22 42 15 Q44 8 50 9 Q56 8 58 15 Q59 22 50 24 Z" fill="#f6a0a8" />
+          <Path d="M50 9 Q52 16 50 24" stroke="#e07a8a" strokeWidth={0.6} fill="none" />
+          <Path d="M50 9 Q44 5 41 8 Q45 10 50 9 Z" fill="#6b9a3a" />
+        </G>
+      );
+    case 'silk':
+      return (
+        <G>
+          <Path d="M40 22 Q46 14 52 20 Q58 26 62 18 L62 28 Q56 34 50 28 Q44 22 40 30 Z" fill="#cfe8f2" stroke="#7fb7d9" strokeWidth={0.6} />
+          <Path d="M42 26 Q48 22 52 26" stroke="#7fb7d9" strokeWidth={0.5} fill="none" />
+        </G>
+      );
+    case 'lychee':
+      return (
+        <G>
+          <Path d="M44 24 L56 24 L54 28 L46 28 Z" fill="#d4a537" />
+          {([[47, 21], [52, 21], [49.5, 17.5]] as const).map(([x, y]) => <Circle key={`${x}${y}`} cx={x} cy={y} r={2.8} fill="#d62f3a" stroke="#8a1a1a" strokeWidth={0.5} strokeDasharray="0.8 0.8" />)}
+          <Path d="M50 15 Q53 11 56 12" stroke="#5a8a3a" strokeWidth={0.8} fill="none" />
+        </G>
+      );
+    case 'wine':
+      return (
+        <G>
+          <Path d="M47 12 Q43 18 45 26 L55 26 Q57 18 53 12 Z" fill="#c9b48a" stroke="#7a5a2a" strokeWidth={0.7} />
+          <Rect x={47.5} y={8} width={5} height={4} fill="#b8352f" />
+          <Path d="M44 18 Q40 18 41 23" stroke="#7a5a2a" strokeWidth={0.8} fill="none" />
+          <SvgText x={50} y={22} fontSize={4.5} fill="#3a2a1a" textAnchor="middle">酒</SvgText>
+        </G>
+      );
+    case 'lantern':
+      return (
+        <G>
+          <Line x1={44} y1={26} x2={52} y2={4} stroke="#6b4a2b" strokeWidth={1.2} />
+          <Line x1={52} y1={4} x2={52} y2={8} stroke="#3a2a1a" strokeWidth={0.6} />
+          <Ellipse cx={52} cy={14} rx={5} ry={6} fill="#f4f1ea" stroke="#9fc3df" strokeWidth={0.8} />
+          <Ellipse cx={52} cy={14} rx={3} ry={4} fill="#fff6c8" opacity={0.8} />
+          <Rect x={49.5} y={7.5} width={5} height={1.6} fill="#3a2a1a" />
+          <Rect x={49.5} y={19} width={5} height={1.6} fill="#3a2a1a" />
+        </G>
+      );
+    case 'cricket':
+      return (
+        <G>
+          <Rect x={44} y={16} width={12} height={9} rx={4.5} fill="#c9a86a" stroke="#7a5a2a" strokeWidth={0.7} />
+          <Ellipse cx={50} cy={14} rx={3.4} ry={1.8} fill="#3a2a1a" />
+          <Path d="M47 13 Q44 8 41 8 M53 13 Q56 8 59 8" stroke="#3a2a1a" strokeWidth={0.5} fill="none" />
         </G>
       );
     case 'flute':

@@ -53,3 +53,23 @@ describe('language', () => {
     expect(translate('en', 'Your turn.')).toBe('Your turn.');
   });
 });
+
+describe('Auto picks a holiday by date', () => {
+  it('chooses 春节 around Chinese New Year', () => {
+    expect(autoTheme(new Date(2027, 1, 6))).toBe('spring');
+    expect(autoTheme(new Date(2027, 0, 27))).toBe('spring');
+    expect(autoTheme(new Date(2027, 1, 20))).toBe('spring');
+    expect(autoTheme(new Date(2027, 1, 21))).toBe('everyday');
+    expect(autoTheme(new Date(2028, 0, 20))).toBe('spring');
+  });
+  it('chooses Mid-Autumn around the full moon', () => {
+    expect(autoTheme(new Date(2027, 8, 15))).toBe('midautumn');
+    expect(autoTheme(new Date(2027, 8, 8))).toBe('midautumn');
+    expect(autoTheme(new Date(2027, 8, 19))).toBe('everyday');
+    expect(autoTheme(new Date(2026, 8, 25))).toBe('midautumn');
+  });
+  it('keeps Christmas in December', () => {
+    expect(autoTheme(new Date(2026, 11, 25))).toBe('christmas');
+    expect(autoTheme(new Date(2027, 0, 6))).toBe('christmas');
+  });
+});

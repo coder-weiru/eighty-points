@@ -133,7 +133,7 @@ export function useAnnouncer(table: TableView, say: Say) {
  * When the table has been waiting on one human player for 20 seconds, the player before them teases them out
  * loud, up to three times. Every phone at the table hears it; bots are never nudged.
  */
-export function useNudges(table: TableView, say: Say, world: string, festive: boolean) {
+export function useNudges(table: TableView, say: Say, world: string, festive: string | boolean) {
   const t = table.game?.table ?? null;
   const waitingOn =
     table.status !== 'playing' || !t ? null
